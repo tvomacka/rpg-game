@@ -75,7 +75,7 @@ Mages carry **fuel**, meaning living matter brought along to be drained: bundles
 | Mechanisms (springs, clocks, locks) | seize and stop |
 | Stone and plaster | crumbles at the edges |
 
-A **stopped clock** within the radius shows when a working fired.
+A **stopped clock** within the radius shows when a working fired. From tier 3 up, mechanisms close to the centre seize and stop; weaker workings leave them running.
 
 ### 9. Traces fade on a known schedule
 Fresh for a few hours, readable for one to two days, gone within a week. Withered plants don't recover; trained senses can tell a fresh trace from an old one.
@@ -84,6 +84,7 @@ Fresh for a few hours, readable for one to two days, gone within a week. Withere
 - **Only trained mages can make a working diagram.** Drawing one puts a starting charge into it. Copying the lines without that charge produces nothing.
 - **Scrolls** are portable diagrams. **Anyone** can use a scroll by following it; the scroll is consumed first, so each scroll works once. Making a scroll draws its starting charge at the mage's workshop, which leaves a lasting trace there. Places where scrolls are made are always surrounded by dead gardens.
 - **Chalk circles** can be drawn on a floor or wall and given a **trigger** (for example, someone stepping on it). The working fires when the trigger is met, with nobody present.
+- **A diagram drawn on site leaves two layers.** It takes its starting charge where it is drawn, so besides the strong trace from when it fires there is an older, fainter layer from when it was drawn. A scroll takes its charge at the workshop and leaves only one layer where it is used.
 - **Targeting:** a working meant for one specific person needs a piece of their body (hair, nail, a few drops of blood) worked into the diagram. Without it, the working hits whoever sets it off.
 - **Cost:** triggered and targeted workings are far more expensive than plain scrolls. Who could pay is a question in every case.
 
@@ -240,6 +241,9 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-11-28 | Late medieval technology, no gunpowder. |
 | 2026-11-28 | Discoverable rules are a reward only, never required for main cases. |
 | 2026-11-28 | Traces will be simulated after the MVP; until then clues are placed by hand but stored as data. |
+| 2026-11-28 | A diagram drawn on site takes its starting charge there, leaving an older, fainter layer under the trace from when it fires. |
+| 2026-11-28 | From tier 3 up, mechanisms close to the centre of the draw seize. |
+| 2026-11-28 | First case uses a tier-3 working that exploits Aldric's weak heart. |
 
 ## 14. Influences
 
