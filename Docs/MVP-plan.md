@@ -20,14 +20,14 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 | Clue | Where | How you find it | What it means (by the rules) |
 |---|---|---|---|
-| Plants on the windowsill nearest the desk withered; the far windowsill untouched; the brass inkstand on the desk tarnished | Study | Inspect | A working fired near the desk, not at the door |
+| **Trace around the desk:** plants on the windowsill by the desk withered and the brass inkstand tarnished, fading towards the far windowsill, whose plants are untouched | Study | Inspect | The centre of the draw is at the desk, not at the door |
 | Wall clock beside the desk stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
 | Faint chalk circle under the rug; a few grey hairs in its lines | Study | Inspect the rug (easy to miss) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
 | *Optional:* the circle carries two layers, a strong fresh trace and a faint one about a day old | Study (the circle) | **Arcane Sense** on the circle | The circle was drawn on site the night before the death, the same night Mira lost a few minutes. Not needed for the right ending |
 | Aldric's heart tonic (a bottle of drops) on his desk | Study (desk) | Inspect | Aldric had a weak heart; the healer was half right |
 | Aldric's hairbrush on the study side table, picked clean of hair | Study (side table) | Inspect | Where the hair came from; who has access? (Mira cleans there) |
 | Mira: nauseous, has a gap of a few minutes the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
-| Mira: "The master took drops for his heart. Master Hollen always asked after it." | Kitchen, dialogue | Talk (ask about Aldric's health, or about the tonic once found) | Hollen knew about the weak heart |
+| Mira: "The master took drops for his heart. Master Hollen always asked after it." | Kitchen, dialogue | Talk (ask about Aldric's health, or about the tonic once found) | Hollen knew about the weak heart; whoever commissions a working that exploits a weakness must know it (DESIGN.md rule 3) |
 | Mouldy bread and dried herbs only on one kitchen shelf | Kitchen | Inspect | A second, small working fired here (the memory wipe) |
 | Hollen: "I was at the guild hall all evening" (true) | Yard, dialogue | Talk | A real alibi that only clears him if the death needed someone present |
 | Chalk dust on Hollen's boots | Yard, dialogue/inspect | Inspect Hollen, or ask about it after finding the circle | He was in the study when the circle was drawn |
@@ -40,7 +40,7 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 **Left for later cases:** the mage who drew the circle, and the lender.
 
-This stays at **two NPCs** and eleven clues plus one optional. It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
+This stays at **two NPCs** and about nine clues to inspect (eight plus one optional), plus three things the NPCs say. It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
 
 ## Decided: how the player concludes (DESIGN.md open question 2)
 
@@ -71,7 +71,7 @@ Each milestone is one PR, playable in the editor when merged.
   The two checks show pillar 1 without a full skill system: one passes and one fails by default; the toggle flips them.
 - Inspecting an object can grant a clue; skill-gated clues show extra text only when the check passes
   (Arcane Sense on the stopped clock: "seized by a draw, not broken"; optional: Arcane Sense on the circle reads its two layers).
-- Inspectable clues in the house and yard: windowsill plants (withered near the desk, far sill untouched) and the tarnished inkstand,
+- Inspectable clues in the house and yard: the trace around the desk (withered plants and tarnished inkstand by the desk, far sill untouched),
   stopped clock (9:40 pm), chalk circle with hairs under the rug (optional two-layer trace), Aldric's heart tonic on the desk, picked-clean hairbrush, mouldy kitchen shelf, brazier papers (ledger page + loan note).
 - Scene props the reworked case needs in `FirstCase` (placeholder art is fine): a second study windowsill with healthy
   plants (the comparison), a brass inkstand and a bottle of heart drops on the desk, a side table with Aldric's hairbrush,
@@ -95,7 +95,7 @@ Each milestone is one PR, playable in the editor when merged.
 - Tests: EditMode — every (culprit, method) pair maps to an ending.
 
 **M6 — Make it readable, then playtest**
-- Visual traces: withered plants on the windowsill near the desk (far ones untouched), tarnished inkstand, stopped wall clock
+- Visual traces: the trace around the desk (withered plants and tarnished inkstand, far windowsill untouched), stopped wall clock
   beside the desk, faint chalk circle under the rug, heart tonic on the desk, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
 - Intro text (the sister's request; she is a text intro, not an NPC), clear hover labels, journal hint when nothing is left.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.

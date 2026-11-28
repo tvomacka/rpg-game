@@ -41,8 +41,10 @@ Workings are measured in rough tiers. Each tier needs about ten times the quinte
 | 1 | light, warmth, a small push on a mind | one wilted houseplant |
 | 2 | erase a few minutes of memory, open a lock | a shelf of bread goes mouldy |
 | 3 | erase an evening, heal a serious wound | a room's plants wither, metal tarnishes |
-| 4 | kill a person (targeted), a strong illusion | a room dies, clocks stop, the next room is affected |
+| 4 | kill a healthy person (targeted), a strong illusion | a room dies, clocks stop, the next room is affected |
 | 5 | an effect on a whole building | a garden or street goes dead |
+
+**Exploiting a weakness.** A working that exploits an existing weakness (a weak heart, old wounds, poison already in the body) can kill at a lower tier. The weakness has to be known to whoever commissions the working, so knowing about it is evidence.
 
 ### 4. Richness and how the draw spreads
 - What holds quintessence, from most to least: **living people and animals → plants → recently dead organic matter → worked objects (forged metal, wound springs, carved wood) → raw stone and soil.**
@@ -190,7 +192,7 @@ One small, playable crime scene, with placeholder art. It proves the investigati
 
 - One small hand-built area (a house and its yard, or a village corner).
 - Click-to-move player with the isometric camera.
-- 4–6 inspectable clues, at least one magical trace (e.g. withered plants near the window).
+- About 8–9 inspectable clues plus what the NPCs say, at least one magical trace (e.g. withered plants near the window).
 - 2 NPCs to interview; at least one dialogue option unlocked by a found clue.
 - A minimal journal listing found clues.
 - An ending that differs depending on what you found (at least a right and a wrong conclusion).
@@ -244,6 +246,8 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-11-28 | A diagram drawn on site takes its starting charge there, leaving an older, fainter layer under the trace from when it fires. |
 | 2026-11-28 | From tier 3 up, mechanisms close to the centre of the draw seize. |
 | 2026-11-28 | First case uses a tier-3 working that exploits Aldric's weak heart. |
+| 2026-11-28 | A working that exploits a known weakness can kill at a lower tier; knowing about the weakness is evidence. Tier 4 is killing a healthy person. |
+| 2026-11-28 | MVP case: about 8–9 inspectable clues; the traces around the desk are one clue. |
 
 ## 14. Influences
 
