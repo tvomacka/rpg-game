@@ -1,6 +1,6 @@
 # MVP implementation plan — "The first case"
 
-> Agreed 2026-11-26. Implements DESIGN.md §9. Once agreed, this goes into the repo as `Docs/MVP-plan.md`.
+> Agreed 2026-11-26. Implements DESIGN.md §10. Once agreed, this goes into the repo as `Docs/MVP-plan.md`.
 
 ## Goal
 
@@ -10,32 +10,37 @@ Placeholder art throughout. **No save/load, no character creation, no combat, no
 
 ## The case (content draft)
 
-*Working title: "The Stopped Clock".* Reworked 2026-11-27 to follow the rules of magic (DESIGN.md §3).
+*Working title: "The Stopped Clock".* Reworked 2026-11-27 to follow the rules of magic (DESIGN.md §3); fitted to the cost tiers 2026-11-28.
 
 A cloth merchant, **Aldric**, is found dead in his study one morning. The town healer called it heart failure. His sister doesn't believe it and hires you.
 
-**What really happened:** Aldric's business partner **Hollen** owed Aldric a large debt he couldn't repay. He borrowed from a shady lender to hire a mage, who drew a **triggered chalk circle targeted at Aldric** (using hair from Aldric's hairbrush) under the rug by the desk. To get the mage in at night, Hollen had the maid **Mira** open the yard gate and the front door, then wiped her memory of it with a cheap **Mind scroll** in the kitchen. The next evening Aldric stepped on the rug and the circle fired. Hollen was at the guild hall, a solid alibi.
+**What really happened:** Aldric's business partner **Hollen** owed Aldric a large debt he couldn't repay. Aldric had a weak heart, and Hollen, his partner of many years, knew it. He borrowed from a shady lender to hire a mage, who drew a **triggered chalk circle targeted at Aldric** (using hair from Aldric's hairbrush) under the rug by the desk: a **tier-3 Life working**, a sudden strain on the heart that a healthy man would survive and a weak heart would not. Being triggered and targeted, it was still expensive. To get the mage in at night, Hollen had the maid **Mira** open the yard gate and the front door, then wiped her memory of it with a cheap **Mind scroll** in the kitchen. The next evening Aldric stepped on the rug and the circle fired. Hollen was at the guild hall, a solid alibi.
+
+The study is richly furnished (plants, books, a wooden desk, a rug), so the circle's draw was paid for inside the study and never reached the kitchen; the kitchen trace comes only from the memory-wipe scroll. The healer's "heart failure" is half true, which makes "natural death" a strong red herring.
 
 | Clue | Where | How you find it | What it means (by the rules) |
 |---|---|---|---|
-| Withered plants on the windowsill nearest the desk; the far windowsill is fine | Study | Inspect | A strong working fired near the desk, not at the door |
-| Wall clock stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
+| **Trace around the desk:** plants on the windowsill by the desk withered and the brass inkstand tarnished, fading towards the far windowsill, whose plants are untouched | Study | Inspect | The centre of the draw is at the desk, not at the door |
+| Wall clock beside the desk stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
 | Faint chalk circle under the rug; a few grey hairs in its lines | Study | Inspect the rug (easy to miss) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
+| *Optional:* the circle carries two layers, a strong fresh trace and a faint one about a day old | Study (the circle) | **Arcane Sense** on the circle | The circle was drawn on site the night before the death, the same night Mira lost a few minutes. Not needed for the right ending |
+| Aldric's heart tonic (a bottle of drops) on his desk | Study (desk) | Inspect | Aldric had a weak heart; the healer was half right |
 | Aldric's hairbrush on the study side table, picked clean of hair | Study (side table) | Inspect | Where the hair came from; who has access? (Mira cleans there) |
-| Mira: nauseous, can't account for the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
+| Mira: nauseous, has a gap of a few minutes the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
+| Mira: "The master took drops for his heart. Master Hollen always asked after it." | Kitchen, dialogue | Talk (ask about Aldric's health, or about the tonic once found) | Hollen knew about the weak heart; whoever commissions a working that exploits a weakness must know it (DESIGN.md rule 3) |
 | Mouldy bread and dried herbs only on one kitchen shelf | Kitchen | Inspect | A second, small working fired here (the memory wipe) |
 | Hollen: "I was at the guild hall all evening" (true) | Yard, dialogue | Talk | A real alibi that only clears him if the death needed someone present |
 | Chalk dust on Hollen's boots | Yard, dialogue/inspect | Inspect Hollen, or ask about it after finding the circle | He was in the study when the circle was drawn |
-| Half-burnt papers in the yard brazier: torn ledger page (Hollen's debt) and a loan note from a lender | Yard | Inspect | Motive, plus the money for an expensive triggered ritual |
+| Half-burnt papers in the yard brazier: torn ledger page (Hollen's debt) and a loan note from a lender | Yard | Inspect | Motive, plus the money for an expensive triggered, targeted working |
 
-**Conclusion panel:** culprit = Hollen; method = triggered, targeted chalk circle (Life school).
-- **Right:** Hollen + triggered circle.
+**Conclusion panel:** culprit = Hollen; method = triggered, targeted Life working exploiting a weak heart.
+- **Right:** Hollen + triggered, targeted Life working exploiting a weak heart.
 - **Partial:** Hollen + a method that needed him present (his alibi makes the case collapse in court).
-- **Wrong:** Mira (she was used); "natural death"; anyone + "scroll".
+- **Wrong:** Mira (she was used); "natural death" (the weak heart makes it tempting); anyone + "scroll".
 
 **Left for later cases:** the mage who drew the circle, and the lender.
 
-This stays at **two NPCs** and about nine clues. It teaches the core rules through play: centre of the draw, stopped clock, triggers, targeting, Mind symptoms, and money.
+This stays at **two NPCs** and about nine clues to inspect (eight plus one optional), plus three things the NPCs say. It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
 
 ## Decided: how the player concludes (DESIGN.md open question 2)
 
@@ -65,12 +70,12 @@ Each milestone is one PR, playable in the editor when merged.
 - Runtime `CaseState`: found clues, fires `OnClueFound`. Fixed `PlayerSkills` (Arcane Sense, Medicine) + debug toggle.
   The two checks show pillar 1 without a full skill system: one passes and one fails by default; the toggle flips them.
 - Inspecting an object can grant a clue; skill-gated clues show extra text only when the check passes
-  (Arcane Sense on the stopped clock: "seized by a draw, not broken").
-- Inspectable clues in the house and yard: withered windowsill plants (near desk vs far), stopped clock (9:40 pm),
-  chalk circle with hairs under the rug, picked-clean hairbrush, mouldy kitchen shelf, brazier papers (ledger page + loan note).
+  (Arcane Sense on the stopped clock: "seized by a draw, not broken"; optional: Arcane Sense on the circle reads its two layers).
+- Inspectable clues in the house and yard: the trace around the desk (withered plants and tarnished inkstand by the desk, far sill untouched),
+  stopped clock (9:40 pm), chalk circle with hairs under the rug (optional two-layer trace), Aldric's heart tonic on the desk, picked-clean hairbrush, mouldy kitchen shelf, brazier papers (ledger page + loan note).
 - Scene props the reworked case needs in `FirstCase` (placeholder art is fine): a second study windowsill with healthy
-  plants (the comparison), a side table with Aldric's hairbrush, a kitchen shelf with bread and herbs (the second trace),
-  and a wall clock with a readable stopped time.
+  plants (the comparison), a brass inkstand and a bottle of heart drops on the desk, a side table with Aldric's hairbrush,
+  a kitchen shelf with bread and herbs (the second trace), and a wall clock close to the desk with a readable stopped time.
 - Journal UI (J key + button): list of found clues with text; "new clue" notification.
 - Tests: EditMode — clue granted once, skill gate pass/fail, event fires.
 
@@ -78,19 +83,20 @@ Each milestone is one PR, playable in the editor when merged.
 - Yarn Spinner DialogueRunner + line/option presenters (placeholder UI).
 - Yarn commands/functions bridging to the case: `<<add_clue "id">>`, `has_clue("id")`, `skill("Medicine")`.
 - Write Mira's and Hollen's dialogue (still two NPCs), including options that only appear after finding clues:
-  **Medicine** on Mira recognises a Mind working; Hollen gives his true guild-hall alibi; his chalk-dusted boots can be
+  **Medicine** on Mira recognises a Mind working; Mira says the master took drops for his heart and Master Hollen always
+  asked after it; Hollen gives his true guild-hall alibi; his chalk-dusted boots can be
   inspected, or raised once the chalk circle is found.
 - Tests: EditMode for the bridge functions.
 
 **M5 — Conclusion and endings**
 - "Close the case" panel in the journal: pick culprit + method, confirm.
-- Ending lookup from (culprit, method) → ending text screen → restart. Right: Hollen + triggered, targeted chalk circle;
+- Ending lookup from (culprit, method) → ending text screen → restart. Right: Hollen + triggered, targeted Life working exploiting a weak heart;
   partial: Hollen + a method that needed him present; wrong: Mira, "natural death", anyone + "scroll".
 - Tests: EditMode — every (culprit, method) pair maps to an ending.
 
 **M6 — Make it readable, then playtest**
-- Visual traces: withered plants on the windowsill near the desk (far one healthy), stopped wall clock,
-  faint chalk circle under the rug, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
+- Visual traces: the trace around the desk (withered plants and tarnished inkstand, far windowsill untouched), stopped wall clock
+  beside the desk, faint chalk circle under the rug, heart tonic on the desk, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
 - Intro text (the sister's request; she is a text intro, not an NPC), clear hover labels, journal hint when nothing is left.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.
 
