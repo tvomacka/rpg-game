@@ -154,7 +154,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
   options or clues (in the spirit of VtM Bloodlines disciplines).
 - No classes.
 
-## 8. World
+## 8. World map and exploration
 
 - Medieval setting, high magic. Wilderness with creatures, camps, settlements, dungeons, ruins.
 - Not all areas are safe for a weak character; not everything is visible — some locations exist
