@@ -1,7 +1,7 @@
 # rpg-game — Design
 
 > Single source of truth for the game. Replaces README gameplay sections, Docs/ideas.md and InternalDocs/*.
-> Status: draft 3 (2026-11-27). Sections marked **OPEN** need a decision.
+> Status: draft 4 (2026-11-28). Sections marked **OPEN** need a decision.
 
 ## 1. Pitch
 
@@ -33,7 +33,40 @@ All magic runs on one resource, **quintessence**, present in everything. Nobody 
 ### 2. Traces are centred on the diagram
 Every working has a **diagram**: a circle drawn on a surface, or the one on a scroll. Quintessence is drawn from around the diagram at the moment it fires, so the damage is centred **on the diagram, not on the target**. With a scroll, that is where its user stood.
 
-### 3. How materials react to the draw
+### 3. Cost tiers
+Workings are measured in rough tiers. Each tier needs about ten times the quintessence of the one below. Players reason in tiers, never exact numbers.
+
+| Tier | Example working | Typical trace in an ordinary room |
+|---|---|---|
+| 1 | light, warmth, a small push on a mind | one wilted houseplant |
+| 2 | erase a few minutes of memory, open a lock | a shelf of bread goes mouldy |
+| 3 | erase an evening, heal a serious wound | a room's plants wither, metal tarnishes |
+| 4 | kill a person (targeted), a strong illusion | a room dies, clocks stop, the next room is affected |
+| 5 | an effect on a whole building | a garden or street goes dead |
+
+### 4. Richness and how the draw spreads
+- What holds quintessence, from most to least: **living people and animals → plants → recently dead organic matter → worked objects (forged metal, wound springs, carved wood) → raw stone and soil.**
+- The draw starts at the diagram and spreads outward until the working is paid for. **It takes from plants, dead matter and objects first. It only reaches living creatures when those run out, or when a diagram is deliberately made to draw from them.**
+- **So the size of a trace depends on both the working's strength and how rich the surroundings were.** The same tier-3 working leaves a small trace in a greenhouse and a huge one in a stone cellar.
+- What a working takes from its own target is lost, never recovered, so magic is never a free source of energy.
+- Drained places recover only as new life grows back: weeks, not hours.
+
+### 5. The conduit: mages, scrolls and danger
+- **Mage training is learning to be a conduit:** letting the drawn quintessence flow through you into the working without it being taken from you.
+- If the surroundings can't pay for a working, the conduit becomes the source. **A mage who runs short is drained, often fatally.** A trained mage feels the flow running dry and **can stop the working** before that happens.
+- A **scroll** has a crude conduit built into its diagram by the mage who made it. That shields an untrained user at first, but **a scroll cannot be stopped**: if the surroundings run dry, the rest is taken from the person using it.
+- A **triggered circle** has nobody at its centre. If its surroundings can't pay, it takes from whoever set it off.
+- **Any working strong enough can kill:** by design (a diagram made to draw from people: murder), or by carelessness (casting where there is too little else to draw from: manslaughter).
+
+### 6. Fuel
+Mages carry **fuel**, meaning living matter brought along to be drained: bundles of moss, potted herbs, and in darker trades caged birds. The law requires enough fuel for the strength of any working cast near people. A drained person shows greyed hair, sudden aging and exhaustion, which Medicine tells apart from the heart-failure death of a Life working's target.
+
+### 7. Known and discoverable rules
+- **Known rules** are what any trained investigator knows: taught in the opening, and allowed to be required by main cases.
+- **Discoverable rules** are learned through the player's own experiments (practice scrolls, test materials, a pocket watch, the notebook). Examples: exact richness of materials, how far a draw spreads, how fast traces fade, how hiding magic leaves its own trace, and clocks as detectors. **They are never required for a main case.** They reward the player with shortcuts, extra dialogue options, more precise Arcane Sense readings and optional cases.
+- **Folk beliefs** are things the world gets wrong ("the trace forms around the caster", "iron blocks magic"). The town watch and the healer believe them; a player who experiments knows better.
+
+### 8. How materials react to the draw
 | Material | Reaction |
 |---|---|
 | Living plants and animals | wither, sicken, die at the centre |
@@ -44,17 +77,17 @@ Every working has a **diagram**: a circle drawn on a surface, or the one on a sc
 
 A **stopped clock** within the radius shows when a working fired.
 
-### 4. Traces fade on a known schedule
+### 9. Traces fade on a known schedule
 Fresh for a few hours, readable for one to two days, gone within a week. Withered plants don't recover; trained senses can tell a fresh trace from an old one.
 
-### 5. Diagrams, scrolls and triggers
+### 10. Diagrams, scrolls and triggers
 - **Only trained mages can make a working diagram.** Drawing one puts a starting charge into it. Copying the lines without that charge produces nothing.
 - **Scrolls** are portable diagrams. **Anyone** can use a scroll by following it; the scroll is consumed first, so each scroll works once. Making a scroll draws its starting charge at the mage's workshop, which leaves a lasting trace there. Places where scrolls are made are always surrounded by dead gardens.
 - **Chalk circles** can be drawn on a floor or wall and given a **trigger** (for example, someone stepping on it). The working fires when the trigger is met, with nobody present.
 - **Targeting:** a working meant for one specific person needs a piece of their body (hair, nail, a few drops of blood) worked into the diagram. Without it, the working hits whoever sets it off.
 - **Cost:** triggered and targeted workings are far more expensive than plain scrolls. Who could pay is a question in every case.
 
-### 6. Schools and what they leave on the target
+### 11. Schools and what they leave on the target
 | School | What it does | Signs on the target |
 |---|---|---|
 | Life | drains or restores vitality | drained death looks like heart failure; pallor; cold skin |
@@ -62,19 +95,30 @@ Fresh for a few hours, readable for one to two days, gone within a week. Withere
 | Matter | changes or binds objects | warped, fused or unnaturally clean materials |
 | Sight | illusions | a faint shimmer; witnesses repeat the same detail word for word |
 
-### 7. Hiding magic is magic
+### 12. Hiding magic is magic
 A working that hides traces draws quintessence too and leaves its own fainter trace. A place that is suspiciously free of ordinary decay (no dust, no wilting) is itself a clue.
 
-### 8. What magic cannot do
+### 13. What magic cannot do
 - No raising the dead, and no reading a dead person's memories.
 - No seeing into the past.
 - No reliable lie detection.
 - **No spell reveals who cast or commissioned a working.** Magic shows *what*, *where*, *when* and *how strongly*. *Who* is always found by investigation.
 
-### 9. The investigator's senses
+### 14. The investigator's senses
 Arcane Sense reads a trace: its strength, age, school and centre, within the rules above. It never names a person. Medicine reads the signs on a body or a witness.
 
-## 4. Not in this game (for now)
+## 4. The world
+
+- **Technology: late medieval.** Spring clocks, printing, mills, glass. No gunpowder.
+- **Magic doesn't replace technology.** It damages its surroundings and is expensive, so everyday life runs on craft. Magic is used for what craft can't do: minds, healing, and crime.
+- **Clocks are magic detectors.** A draw stops mechanisms, so cheap clockwork "tickers" guard bank vaults, courtrooms and bedrooms. Clockmakers matter, and a stopped clock is everyday evidence.
+- **Printing can't copy magic.** Mages remain craftsmen with a guild monopoly; black-market scrolls are valuable and traceable.
+- **Mages live apart.** Casting needs fuel and is dangerous near people, and people fear them, so mages live in secluded places: solitary towers, abandoned castles, the edge of the forest. Their surroundings show it: dead gardens and bare trees.
+- **Law:** casting near people without enough fuel is a crime, and drawing from a person is murder. Scroll trade is licensed; there is a black market.
+- **Land is a resource.** Forests, farms and noble gardens hold quintessence. Drain rights, ruined harvests and dead zones are sources of conflict.
+- **Healing has a price.** Healing a person costs a garden's worth of life, so hospitals keep greenhouses, and a healer working in a crowded room endangers everyone around.
+
+## 5. Not in this game (for now)
 
 Explicit, so they stop creeping back in:
 
@@ -85,7 +129,7 @@ Explicit, so they stop creeping back in:
 - Seasons and weather — **deferred**, not rejected; revisit after the first playable region.
 - Crafting and trading — deferred until the investigation loop is fun.
 
-## 5. Core loop
+## 6. Core loop
 
 **Investigation loop (one case):**
 1. *Hook* — a case reaches you (a commission, a rumour, a body).
@@ -99,7 +143,7 @@ Explicit, so they stop creeping back in:
 **Exploration loop (between cases):** travel → notice something → follow it → find a location,
 side case or reward → it feeds back into skills, reputation or future cases.
 
-## 6. Player character
+## 7. Player character
 
 - **Races:** humans, dwarves, elves, halflings (classic set; final list **OPEN**).
 - **Attributes:** strength, dexterity, intelligence, … (final list **OPEN**).
@@ -110,7 +154,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
   options or clues (in the spirit of VtM Bloodlines disciplines).
 - No classes.
 
-## 7. World
+## 8. World
 
 - Medieval setting, high magic. Wilderness with creatures, camps, settlements, dungeons, ruins.
 - Not all areas are safe for a weak character; not everything is visible — some locations exist
@@ -122,7 +166,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
   loaded as needed. Lets each region be hand-built and tested on its own.
 - Day/night cycle: in scope after MVP (NPC schedules make it matter for investigations).
 
-## 8. Systems
+## 9. Systems
 
 | System | Role | When |
 |---|---|---|
@@ -139,7 +183,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
 | Day/night | NPC schedules, lighting | After MVP |
 | Seasons/weather, crafting, trading | — | Deferred |
 
-## 9. MVP — "The first case"
+## 10. MVP — "The first case"
 
 One small, playable crime scene, with placeholder art. It proves the investigation loop, not the engine.
 
@@ -154,7 +198,7 @@ Done when a stranger can play it in 10–15 minutes and reach a conclusion witho
 
 The case content, milestones and verification steps are in **[Docs/MVP-plan.md](Docs/MVP-plan.md)**.
 
-## 10. Tech stack
+## 11. Tech stack
 
 - Unity 6.3 LTS, URP, new Input System, Cinemachine (orthographic follow), AI Navigation (NavMesh) for click-to-move.
 - Yarn Spinner for dialogue (variables and commands drive clues and game state).
@@ -163,13 +207,13 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
   play-mode tests only where they pay for themselves.
 - PC (Windows) first.
 
-## 11. Open questions
+## 12. Open questions
 
 1. **Final lists** of races, attributes and skills (investigation skills first).
 2. **Deduction UI:** how the player states a conclusion (journal board, accusation dialogue, …).
 3. **Region travel:** walk to the edge, or a travel map between known places?
 
-## 12. Decision log
+## 13. Decision log
 
 | Date | Decision |
 |---|---|
@@ -190,8 +234,14 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-11-27 | Only trained mages can make diagrams and scrolls; anyone can use a scroll, once. |
 | 2026-11-27 | Chalk circles can be triggered (fire with nobody present) and targeted (needs a piece of the target's body); both cost far more than a plain scroll. |
 | 2026-11-27 | First case reworked around a triggered, targeted chalk circle drawn by a mage Hollen hired. |
+| 2026-11-28 | Cost tiers, each about ten times the one below; richness order; living creatures are drained last unless a diagram is made to draw from them. |
+| 2026-11-28 | Mage training means being a conduit and being able to stop a working; scrolls can't be stopped; running short is fatal. |
+| 2026-11-28 | Mages carry fuel, required by law near people; mages live apart. |
+| 2026-11-28 | Late medieval technology, no gunpowder. |
+| 2026-11-28 | Discoverable rules are a reward only, never required for main cases. |
+| 2026-11-28 | Traces will be simulated after the MVP; until then clues are placed by hand but stored as data. |
 
-## 13. Influences
+## 14. Influences
 
 Elder Scrolls (freedom, rich world), Fallout 1 & 2 (isometric, many solutions), Planescape: Torment
 (dialogue as gameplay), VtM Bloodlines (abilities that open dialogue).

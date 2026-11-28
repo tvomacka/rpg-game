@@ -1,6 +1,6 @@
 # MVP implementation plan — "The first case"
 
-> Agreed 2026-11-26. Implements DESIGN.md §9. Once agreed, this goes into the repo as `Docs/MVP-plan.md`.
+> Agreed 2026-11-26. Implements DESIGN.md §10. Once agreed, this goes into the repo as `Docs/MVP-plan.md`.
 
 ## Goal
 
@@ -18,11 +18,11 @@ A cloth merchant, **Aldric**, is found dead in his study one morning. The town h
 
 | Clue | Where | How you find it | What it means (by the rules) |
 |---|---|---|---|
-| Withered plants on the windowsill nearest the desk; the far windowsill is fine | Study | Inspect | A strong working fired near the desk, not at the door |
+| Plants on the windowsill nearest the desk are dead and dried out; those on the far windowsill are only wilting | Study | Inspect | A strong working fired near the desk, not at the door |
 | Wall clock stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
 | Faint chalk circle under the rug; a few grey hairs in its lines | Study | Inspect the rug (easy to miss) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
 | Aldric's hairbrush on the study side table, picked clean of hair | Study (side table) | Inspect | Where the hair came from; who has access? (Mira cleans there) |
-| Mira: nauseous, can't account for the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
+| Mira: nauseous, has a gap of a few minutes the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
 | Mouldy bread and dried herbs only on one kitchen shelf | Kitchen | Inspect | A second, small working fired here (the memory wipe) |
 | Hollen: "I was at the guild hall all evening" (true) | Yard, dialogue | Talk | A real alibi that only clears him if the death needed someone present |
 | Chalk dust on Hollen's boots | Yard, dialogue/inspect | Inspect Hollen, or ask about it after finding the circle | He was in the study when the circle was drawn |
@@ -66,9 +66,9 @@ Each milestone is one PR, playable in the editor when merged.
   The two checks show pillar 1 without a full skill system: one passes and one fails by default; the toggle flips them.
 - Inspecting an object can grant a clue; skill-gated clues show extra text only when the check passes
   (Arcane Sense on the stopped clock: "seized by a draw, not broken").
-- Inspectable clues in the house and yard: withered windowsill plants (near desk vs far), stopped clock (9:40 pm),
+- Inspectable clues in the house and yard: windowsill plants (dead near the desk, wilting on the far sill), stopped clock (9:40 pm),
   chalk circle with hairs under the rug, picked-clean hairbrush, mouldy kitchen shelf, brazier papers (ledger page + loan note).
-- Scene props the reworked case needs in `FirstCase` (placeholder art is fine): a second study windowsill with healthy
+- Scene props the reworked case needs in `FirstCase` (placeholder art is fine): a second study windowsill with wilting
   plants (the comparison), a side table with Aldric's hairbrush, a kitchen shelf with bread and herbs (the second trace),
   and a wall clock with a readable stopped time.
 - Journal UI (J key + button): list of found clues with text; "new clue" notification.
@@ -89,7 +89,7 @@ Each milestone is one PR, playable in the editor when merged.
 - Tests: EditMode — every (culprit, method) pair maps to an ending.
 
 **M6 — Make it readable, then playtest**
-- Visual traces: withered plants on the windowsill near the desk (far one healthy), stopped wall clock,
+- Visual traces: dead plants on the windowsill near the desk (far ones only wilting), stopped wall clock,
   faint chalk circle under the rug, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
 - Intro text (the sister's request; she is a text intro, not an NPC), clear hover labels, journal hint when nothing is left.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.
