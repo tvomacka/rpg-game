@@ -124,6 +124,12 @@ namespace RpgGame.Editor
                 Name = "Prop_WallClock",
                 Parts = new[] { new Part(Dungeon + "/Models/plate.fbx", 0.6f, new Vector3(0f, 1.8f, 0f), new Vector3(-90f, 0f, 0f)) },
             },
+            // M3 case props. No hairbrush or inkstand in KayKit: a small cutting board reads as a paddle brush, and a
+            // small jar as an ink pot.
+            Single("Prop_SideTable", Furniture + "/Models/table_small.fbx"),
+            Single("Prop_HeartDrops", Dungeon + "/Models/bottle_A_labeled_brown.fbx", 0.5f),
+            Single("Prop_Inkstand", Restaurant + "/Models/jar_A_small.fbx", 0.45f),
+            Single("Prop_Hairbrush", Restaurant + "/Models/cuttingboard.fbx", 0.3f),
 
             // Kitchen
             Single("Prop_KitchenTable", Dungeon + "/Models/table_medium.fbx"),
@@ -132,6 +138,8 @@ namespace RpgGame.Editor
             Single("Prop_Barrel", Dungeon + "/Models/barrel_large.fbx", 0.5f),
             Single("Prop_Keg", Dungeon + "/Models/keg.fbx", 0.5f),
             Single("Prop_Crates", Dungeon + "/Models/crates_stacked.fbx", 0.5f),
+            Single("Prop_Bread", Restaurant + "/Models/food_ingredient_bun.fbx", 0.6f),
+            Single("Prop_Herbs", Restaurant + "/Models/food_ingredient_lettuce.fbx", 0.4f),
             new()
             {
                 // No hearth or (non-modern) stove in KayKit: a stone arch wall piece as the chimney breast,
@@ -157,6 +165,8 @@ namespace RpgGame.Editor
                     new Part(Dungeon + "/Models/torch_lit.fbx", 0.7f, new Vector3(0f, 0.5f, 0f)),
                 },
             },
+            // Half-burnt papers in the brazier: the restaurant's menu card is a single sheet.
+            Single("Prop_Papers", Restaurant + "/Models/menu.fbx", 0.5f),
             // Hexagon fences are modelled off-centre along Z; turned to run along X and recentred on the pivot.
             new() { Name = "Prop_Fence", Recenter = true, Parts = new[] { new Part(Hexagon + "/Models/fence_wood_straight.fbx", HexagonKitScale, euler: new Vector3(0f, 90f, 0f)) } },
             new() { Name = "Prop_FenceGate", Recenter = true, Parts = new[] { new Part(Hexagon + "/Models/fence_wood_straight_gate.fbx", HexagonKitScale, euler: new Vector3(0f, 90f, 0f)) } },

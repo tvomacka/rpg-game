@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Brazier
   Action: 0
-  InspectText: An iron brazier, full of grey ash.
+  InspectText: An iron brazier full of grey ash. Some of the papers in it didn't
+    burn all the way.
+  Clues:
+  - {fileID: 11400000, guid: 08e03f40943c43dbad7ad1d1f883e246, type: 2}

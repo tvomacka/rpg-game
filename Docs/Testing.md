@@ -61,6 +61,7 @@ walks the player into the study, clicks the kitchen, and writes `TestResults/Scr
 `CaptureInteractInPlayMode` inspects the wall clock and hovers the desk, writing `M2-Interact.png` (the UI canvas
 is switched to Screen Space – Camera for the shot, because overlay UI doesn't render into a RenderTexture);
 `CaptureArtInPlayMode` zooms out with the player in the study so all three characters are in frame, writing `011-FirstCase-art.png`.
+`CaptureJournalInPlayMode` finds a few clues, reveals the chalk circle, inspects the clock and opens the journal, writing `M3-Journal.png`.
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
 

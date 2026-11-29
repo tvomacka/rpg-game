@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bb1b81b3506a9c4995ee6bcd0a11d55, type: 3}
+  m_Name: Study_SideTable
+  m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
+  DisplayName: Side table with hairbrush
+  Action: 0
+  InspectText: A small side table by the wall. Aldric's hairbrush lies on it, picked
+    clean of every hair.
+  Clues:
+  - {fileID: 11400000, guid: 8e627c45efbc43ac9814ee7c68dc661d, type: 2}

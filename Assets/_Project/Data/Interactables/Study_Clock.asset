@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Wall clock
   Action: 0
-  InspectText: A plain wall clock in a brass case. Its hands have stopped.
+  InspectText: A plain wall clock in a brass case, hung beside the desk. Its hands
+    have stopped at twenty to ten.
+  Clues:
+  - {fileID: 11400000, guid: c7a6ce9af17c49238b375a213158e0d8, type: 2}

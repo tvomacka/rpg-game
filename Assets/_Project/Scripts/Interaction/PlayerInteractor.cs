@@ -1,3 +1,4 @@
+using RpgGame.Investigation;
 using RpgGame.Movement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -20,6 +21,8 @@ namespace RpgGame.Interaction
         [SerializeField] private InteractionSettings _settings;
         [SerializeField] private InteractionUi _ui;
         [SerializeField] private ClickMarker _marker;
+        [Tooltip("Optional. Without it, inspecting shows the object's text and grants no clues.")]
+        [SerializeField] private CaseRunner _case;
 
         private PendingInteraction<Interactable> _pending;
         private InteractionPointResolver _resolver;
@@ -130,11 +133,16 @@ namespace RpgGame.Interaction
             }
             else
             {
-                body = target.Definition != null ? target.Definition.InspectText : string.Empty;
+                InteractableDefinition def = target.Definition;
+                string text = def != null ? def.InspectText : string.Empty;
+                body = _case != null && def != null ? _case.Inspect(text, def.Clues) : text;
             }
 
             _popupOrigin = transform.position;
             if (_ui != null) _ui.ShowPopup(target.DisplayName, body);
+            if (target.Action == InteractionKind.Inspect)
+                foreach (IInspectHandler handler in target.GetComponents<IInspectHandler>())
+                    handler.OnInspected();
         }
 
         private void TurnTowardsTarget()
