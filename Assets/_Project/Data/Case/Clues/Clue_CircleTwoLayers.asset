@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: circle_two_layers
   Title: "Two layers in the circle"
-  Text: "The circle holds two layers: a strong, fresh one from when it fired, and under it a faint one about a day older, from when it was drawn. The faint layer means it was drawn here, on the spot."
+  Text: "The circle holds two layers of trace: a strong one, about half a day old, and under it a faint one, about a day and a half old."
   Optional: 1
   Check:
     HasCheck: 1

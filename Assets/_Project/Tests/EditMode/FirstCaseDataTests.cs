@@ -84,6 +84,37 @@ namespace RpgGame.Tests.EditMode
                 Assert.That(_case.FindClue(id).IsMagical, Is.False, $"{id} isn't a trace");
         }
 
+        /// <summary>
+        /// DESIGN.md §6: skills decide what you notice, never what you conclude. Clue and inspect texts say what is
+        /// seen, measured or read; the meaning is the player's. A crude word guard, not a proof.
+        /// </summary>
+        [Test]
+        public void ClueAndInspectTexts_ObserveButDontConclude()
+        {
+            var texts = new System.Collections.Generic.List<(string Where, string Text)>();
+            foreach (ClueDefinition c in _case.Clues)
+            {
+                texts.Add(($"clue '{c.Id}' text", c.Text));
+                texts.Add(($"clue '{c.Id}' check text", c.CheckText));
+            }
+
+            foreach (string guid in AssetDatabase.FindAssets("t:InteractableDefinition", new[] { "Assets/_Project/Data/Interactables" }))
+            {
+                var d = AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                texts.Add(($"inspect text of '{d.name}'", d.InspectText));
+            }
+
+            var conclusion = new System.Text.RegularExpressions.Regex(
+                @"\b(means?|meaning|therefore|thus|hence|because|proves?|must have|clearly|obviously|which shows|from when|someone|so (it|he|she|they|the))\b",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            foreach ((string where, string text) in texts)
+            {
+                if (string.IsNullOrEmpty(text)) continue;
+                System.Text.RegularExpressions.Match m = conclusion.Match(text);
+                Assert.That(m.Success, Is.False, $"The {where} draws a conclusion ('{m.Value}'): \"{text}\"");
+            }
+        }
+
         [Test]
         public void TheCase_HasItsSuspectsMethodsAndEndings()
         {

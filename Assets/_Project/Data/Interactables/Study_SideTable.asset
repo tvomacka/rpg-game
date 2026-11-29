@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Side table with hairbrush
   Action: 0
-  InspectText: A small side table by the wall. Aldric's hairbrush lies on it, picked
-    clean of every hair.
+  InspectText: "A small side table by the wall. Aldric's hairbrush lies on it; its bristles are completely clean."
   Clues:
   - {fileID: 11400000, guid: 8e627c45efbc43ac9814ee7c68dc661d, type: 2}

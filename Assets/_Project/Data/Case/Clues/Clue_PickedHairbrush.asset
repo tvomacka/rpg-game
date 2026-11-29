@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: picked_hairbrush
   Title: "Picked-clean hairbrush"
-  Text: "Aldric's hairbrush lies on the study side table. It has been picked clean: not a single hair is left in the bristles."
+  Text: "Aldric's hairbrush lies on the study side table. Its bristles are completely clean: not a single hair in them."
   Optional: 0
   Check:
     HasCheck: 0

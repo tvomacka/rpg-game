@@ -20,7 +20,7 @@ MonoBehaviour:
     HasCheck: 1
     Skill: 0
     MinRank: 1
-  CheckText: "The spring was seized by a draw, not broken. Something drew quintessence here at 9:40 pm."
+  CheckText: "The spring was seized by a draw, not broken. The hands stopped at 9:40 pm."
   FoundOnlyIfCheckPasses: 0
   IsMagical: 1
   Trace:

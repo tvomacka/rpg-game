@@ -387,7 +387,7 @@ namespace RpgGame.Editor
 
             Interactable sideTable = MakeInteractable("Study_SideTable", props, new Vector3(-4.35f, 0f, -0.6f),
                 Definition("Study_SideTable", "Side table with hairbrush", InteractionKind.Inspect,
-                    "A small side table by the wall. Aldric's hairbrush lies on it, picked clean of every hair.",
+                    "A small side table by the wall. Aldric's hairbrush lies on it; its bristles are completely clean.",
                     Clue("picked_hairbrush")),
                 interactionPoint: new Vector3(-3.4f, 0f, -0.6f));
             GameObject table = Place("Prop_SideTable", sideTable.transform, Vector3.zero);
