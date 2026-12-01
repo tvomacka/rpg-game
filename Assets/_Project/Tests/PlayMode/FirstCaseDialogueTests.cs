@@ -70,7 +70,13 @@ namespace RpgGame.Tests.PlayMode
         {
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            Assert.That(_ui.OptionTexts, Has.None.Contains("chalk dust"), "Chalk dust offered before the circle was found");
+            Assert.That(_ui.OptionTexts, Has.None.Contains("chalk"), "Chalk named before the circle was found");
+            yield return Choose("Look him over");
+            yield return UntilOptions();
+            Assert.That(_ui.Transcript, Has.None.Contains("chalk"), "Looking him over named chalk");
+            Assert.That(_case.State.HasClue("chalk_dust_boots"), Is.True);
+            Assert.That(ClueText.Title(_case.Definition.FindClue("chalk_dust_boots"), _case.Definition), Is.EqualTo("Pale dust on Hollen's boots"));
+            Assert.That(_ui.OptionTexts, Has.None.Contains("chalk"), "Chalk named before the circle was found");
             Assert.That(_ui.OptionTexts, Has.Some.Contains("Where were you"));
             yield return Choose("That's all for now");
             yield return UntilEnded();

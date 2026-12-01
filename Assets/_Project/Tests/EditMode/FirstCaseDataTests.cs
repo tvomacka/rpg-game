@@ -79,6 +79,18 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
+        /// Hollen can be looked over before the circle is found, so his boots' clue says what is seen (pale dust),
+        /// not what it is: naming chalk is the player's step (owner, PR #23).
+        /// </summary>
+        [Test]
+        public void HollensBoots_AreDescribed_NotIdentified()
+        {
+            ClueDefinition boots = _case.FindClue("chalk_dust_boots");
+            Assert.That(boots.Title, Is.EqualTo("Pale dust on Hollen's boots"));
+            Assert.That(boots.Title + " " + boots.Text, Does.Not.Contain("chalk").IgnoreCase);
+        }
+
+        /// <summary>
         /// Mira's lost minutes are the night the kitchen scroll was used (its trace age), and Hollen's true alibi covers
         /// the time the clock stopped. Hours count from the midnight that starts the day Aldric died.
         /// </summary>

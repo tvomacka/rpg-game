@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Clue_ChalkDustBoots
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: chalk_dust_boots
-  Title: "Chalk dust on Hollen's boots"
-  Text: "Pale chalk dust is worked into the welts and toes of Hollen's boots."
+  Title: "Pale dust on Hollen's boots"
+  Text: "Pale dust is worked into the welts and toes of Hollen's boots."
   Facts: []
   RecordedOnlyAfterAnyOf: []
   Optional: 0
