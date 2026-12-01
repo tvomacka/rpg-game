@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: stopped_clock
   Title: "Stopped clock"
-  Text: "The wall clock beside the desk stopped at {stopped_at}. Its spring is seized solid."
+  Text: "The wall clock beside the desk stopped at {time:stopped_at}. Its spring is seized solid."
   Facts:
   - Key: stopped_at
     Value: "9:40"

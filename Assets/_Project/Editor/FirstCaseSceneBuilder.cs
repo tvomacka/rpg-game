@@ -361,7 +361,7 @@ namespace RpgGame.Editor
 
             Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-4.3f, 0f, NorthInner),
                 Definition("Study_Clock", "Wall clock", InteractionKind.Inspect,
-                    "A plain wall clock in a brass case, hung beside the desk. Its hands have stopped at {stopped_at}.",
+                    "A plain wall clock in a brass case, hung beside the desk. Its hands have stopped at {time:stopped_at}.",
                     Clue("stopped_clock")),
                 interactionPoint: new Vector3(-4.3f, 0f, 0.9f));
             GameObject clockModel = Place("Prop_WallClock", clock.transform, Vector3.zero); // hangs 1.8 m up, face toward −z

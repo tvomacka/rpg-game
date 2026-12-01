@@ -21,6 +21,7 @@ namespace RpgGame.Investigation
     /// <item><c>{key}</c>: a <see cref="ClueFact"/> of the given clues, else of any clue in the case. <c>{Key}</c> capitalises it.</item>
     /// <item><c>{age:working}</c>: how old that working's trace is, from its <see cref="TraceData.AgeHours"/> ("about half a day").</item>
     /// <item><c>{layers:working}</c>: how many workings left a trace at that working's diagram ("two").</item>
+    /// <item><c>{time:key}</c>: the fact <c>key</c>, an "H:MM" time, spoken period style ("twenty to ten").</item>
     /// </list>
     /// Unknown placeholders are left as they are, so validation can find them.
     /// </summary>
@@ -34,7 +35,9 @@ namespace RpgGame.Investigation
             return Placeholder.Replace(text, m =>
             {
                 string name = m.Groups[1].Value, arg = m.Groups[2].Success ? m.Groups[2].Value : null;
-                string value = arg == null ? Fact(name, caseDef, local) : Derived(name.ToLowerInvariant(), arg, caseDef);
+                string value = arg == null ? Fact(name, caseDef, local)
+                    : name.Equals("time", StringComparison.OrdinalIgnoreCase) ? SpokenTime(Fact(arg, caseDef, local))
+                    : Derived(name.ToLowerInvariant(), arg, caseDef);
                 if (value == null) return m.Value;
                 return char.IsUpper(name[0]) ? Capitalise(value) : value;
             });
@@ -50,7 +53,11 @@ namespace RpgGame.Investigation
                 if (c == null) continue;
                 if (c.Facts != null)
                     foreach (ClueFact f in c.Facts)
-                        if (!string.IsNullOrEmpty(f?.Value)) yield return f.Value;
+                        if (!string.IsNullOrEmpty(f?.Value))
+                        {
+                            yield return f.Value;
+                            if (SpokenTime(f.Value) is { } spoken) yield return spoken;
+                        }
                 if (c.IsMagical && c.Trace != null && !string.IsNullOrEmpty(c.Trace.WorkingId)) workings.Add(c.Trace.WorkingId);
             }
 
@@ -60,6 +67,43 @@ namespace RpgGame.Investigation
                 yield return Derived("layers", w, caseDef) + " layers";
             }
         }
+
+        /// <summary>An "H:MM" (24-hour) time spoken period style; null if it isn't one.</summary>
+        public static string SpokenTime(string hhmm)
+        {
+            string[] parts = hhmm?.Split(':');
+            if (parts == null || parts.Length != 2 || !int.TryParse(parts[0], out int h) || !int.TryParse(parts[1], out int m) ||
+                h < 0 || h > 23 || m < 0 || m > 59)
+                return null;
+            return SpokenTime(h, m);
+        }
+
+        /// <summary>
+        /// Period style, from a 24-hour time: "nine o'clock", "a quarter past nine", "half past nine", "twenty to ten",
+        /// "seven minutes past nine". Midnight and noon by name: "midnight", "a quarter to noon", "ten past midnight".
+        /// </summary>
+        public static string SpokenTime(int hour, int minute)
+        {
+            if (minute == 0) return hour == 0 ? "midnight" : hour == 12 ? "noon" : $"{HourWord(hour)} o'clock";
+            bool past = minute <= 30;
+            int minutes = past ? minute : 60 - minute;
+            string hourWord = HourWord(past ? hour : (hour + 1) % 24);
+            string amount = minutes switch
+            {
+                15 => "a quarter",
+                30 => "half",
+                1 => "one minute",
+                _ => minutes % 5 == 0 ? NumberWord(minutes) : $"{NumberWord(minutes)} minutes",
+            };
+            return $"{amount} {(past ? "past" : "to")} {hourWord}";
+        }
+
+        private static string HourWord(int hour) => hour switch
+        {
+            0 => "midnight",
+            12 => "noon",
+            _ => NumberWord(hour % 12),
+        };
 
         /// <summary>Rough, as Arcane Sense reads it: hours, then half days.</summary>
         public static string RoughAge(float hours)
@@ -78,6 +122,9 @@ namespace RpgGame.Investigation
         {
             0 => "no", 1 => "one", 2 => "two", 3 => "three", 4 => "four", 5 => "five",
             6 => "six", 7 => "seven", 8 => "eight", 9 => "nine", 10 => "ten",
+            11 => "eleven", 12 => "twelve", 13 => "thirteen", 14 => "fourteen", 15 => "fifteen",
+            16 => "sixteen", 17 => "seventeen", 18 => "eighteen", 19 => "nineteen", 20 => "twenty",
+            > 20 and < 30 => "twenty-" + NumberWord(n - 20),
             _ => n.ToString(CultureInfo.InvariantCulture),
         };
 

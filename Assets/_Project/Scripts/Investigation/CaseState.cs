@@ -13,6 +13,7 @@ namespace RpgGame.Investigation
         private readonly List<ClueDefinition> _found = new();
         private readonly HashSet<string> _foundIds = new();
         private readonly HashSet<string> _findings = new(); // clue ids whose skill finding has been revealed
+        private readonly List<ClueDefinition> _pending = new(); // seen, waiting for something abnormal (see IsRecordable)
 
         public CaseState(CaseDefinition definition = null) => Definition = definition;
 
@@ -24,7 +25,7 @@ namespace RpgGame.Investigation
         /// <summary>A clue was found for the first time.</summary>
         public event Action<ClueDefinition> OnClueFound;
 
-        /// <summary>A found clue gained a line (its skill finding).</summary>
+        /// <summary>The journal changed for a clue the player already knew of: a skill finding was added, or an ordinary sight seen earlier is now recorded.</summary>
         public event Action<ClueDefinition> OnClueUpdated;
 
         public bool HasClue(string id) => id != null && _foundIds.Contains(id);
@@ -50,10 +51,19 @@ namespace RpgGame.Investigation
         {
             if (clue == null || string.IsNullOrEmpty(clue.Id) || HasClue(clue)) return false;
             if (clue.FoundOnlyIfCheckPasses) return TryRevealFinding(clue, skills);
-            if (!IsRecordable(clue)) return false;
+            if (!IsRecordable(clue))
+            {
+                // Seen, but just plants for now: remembered silently, added once something abnormal is found.
+                if (!_pending.Contains(clue)) _pending.Add(clue);
+                return false;
+            }
+
             Found(clue);
             return true;
         }
+
+        /// <summary>Seen, but not recorded yet (an ordinary sight before anything abnormal). Not in the journal.</summary>
+        public bool IsPending(ClueDefinition clue) => _pending.Contains(clue);
 
         /// <summary>
         /// The player meets <paramref name="clue"/>, by inspecting something or (M4) in dialogue. The single entry point:
@@ -94,6 +104,24 @@ namespace RpgGame.Investigation
             _found.Add(clue);
             _foundIds.Add(clue.Id);
             OnClueFound?.Invoke(clue);
+            RecordPendingNowRecordable();
+        }
+
+        /// <summary>
+        /// Ordinary sights remembered silently are added as soon as what they waited for is found. They were seen
+        /// earlier, so it's a journal update (<see cref="OnClueUpdated"/>), not a new find.
+        /// </summary>
+        private void RecordPendingNowRecordable()
+        {
+            for (int i = 0; i < _pending.Count; i++)
+            {
+                ClueDefinition clue = _pending[i];
+                if (HasClue(clue) || !IsRecordable(clue)) continue;
+                _pending.RemoveAt(i--);
+                _found.Add(clue);
+                _foundIds.Add(clue.Id);
+                OnClueUpdated?.Invoke(clue);
+            }
         }
     }
 }

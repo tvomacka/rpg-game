@@ -94,7 +94,7 @@ namespace RpgGame.Tests.PlayMode
             string finding = ClueText.Finding(clock, _case.Definition);
             Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding));
             Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition) + "\n" + finding));
-            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: Stopped clock"));
+            Assert.That(_journal.NotificationText, Does.Contain("Journal updated: Stopped clock"));
         }
 
         [UnityTest, Timeout(30000)]
@@ -243,11 +243,11 @@ namespace RpgGame.Tests.PlayMode
         }
 
         /// <summary>
-        /// Owner decision (2026-12-01): separate, neutral clues. The far-window herbs on their own only show the popup;
-        /// once an abnormal trace is found, looking at them again records them. No clue states the gradient.
+        /// Owner decision: separate, neutral clues. Far-window herbs seen first are remembered silently and added
+        /// the moment the first abnormal trace is found, with "Journal updated". No clue states the gradient.
         /// </summary>
         [UnityTest, Timeout(60000)]
-        public IEnumerator FarWindowHerbs_AreRecordedOnlyAfterAnAbnormalTrace()
+        public IEnumerator FarWindowHerbsSeenFirst_AreAdded_WhenTheFirstAbnormalTraceIsFound()
         {
             ClueDefinition healthy = _case.Definition.FindClue("healthy_herbs");
 
@@ -255,18 +255,27 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.PopupBody, Is.EqualTo(Find("Study_FarSill").Definition.InspectText), "The popup still shows");
             Assert.That(_case.State.HasClue(healthy), Is.False, "Recorded before anything abnormal was found");
             Assert.That(_journal.Entries, Is.Empty);
+            Assert.That(_journal.IsNotificationVisible, Is.False, "Remembered silently");
 
             yield return Inspect("Study_Plants");
             Assert.That(_case.State.HasClue("withered_herbs"), Is.True);
-            Assert.That(_journal.NotificationText, Is.EqualTo("New clue: Withered herbs (desk window)"));
-            Assert.That(_case.State.HasClue(healthy), Is.False, "Not recorded just because a trace was found later");
-
-            yield return Inspect("Study_FarSill");
-            Assert.That(_case.State.HasClue(healthy), Is.True, "Looking again after a trace should record them");
-            Assert.That(_journal.NotificationText, Does.StartWith("New clue: Healthy herbs (far window)")); // "(+1 more)" if the last one still shows
+            Assert.That(_case.State.HasClue(healthy), Is.True, "Not added when the first abnormal trace was found");
+            Assert.That(_journal.NotificationText,
+                Is.EqualTo("New clue: Withered herbs (desk window) · Journal updated: Healthy herbs (far window)"));
             Assert.That(_journal.EntryText("healthy_herbs"), Is.EqualTo(healthy.Text));
             foreach (JournalEntryView e in _journal.Entries)
                 Assert.That(e.Body, Does.Not.Contain("strongest").And.Not.Contain("fades"), "A clue states the gradient");
+        }
+
+        /// <summary>Abnormal trace first: looking at the far window afterwards records the herbs as a new clue.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator FarWindowHerbsSeenAfterAnAbnormalTrace_AreANewClue()
+        {
+            yield return Inspect("Study_Plants");
+            yield return Inspect("Study_FarSill");
+            Assert.That(_case.State.HasClue("healthy_herbs"), Is.True);
+            Assert.That(_journal.NotificationText, Does.StartWith("New clue: Healthy herbs (far window)"));
+            Assert.That(_journal.NotificationText, Does.Not.Contain("Journal updated"));
         }
 
         [Test]

@@ -89,6 +89,52 @@ namespace RpgGame.Tests.EditMode
             Assert.That(ClueFacts.Resolve("{age:w_drawn}", c), Is.EqualTo("about two days and a half"));
         }
 
+        [TestCase(9, 0, "nine o'clock")]
+        [TestCase(21, 0, "nine o'clock")]
+        [TestCase(9, 15, "a quarter past nine")]
+        [TestCase(9, 30, "half past nine")]
+        [TestCase(21, 40, "twenty to ten")]
+        [TestCase(9, 45, "a quarter to ten")]
+        [TestCase(9, 5, "five past nine")]
+        [TestCase(9, 25, "twenty-five past nine")]
+        [TestCase(9, 55, "five to ten")]
+        [TestCase(9, 7, "seven minutes past nine")]
+        [TestCase(9, 1, "one minute past nine")]
+        [TestCase(9, 59, "one minute to ten")]
+        [TestCase(9, 33, "twenty-seven minutes to ten")]
+        [TestCase(0, 0, "midnight")]
+        [TestCase(12, 0, "noon")]
+        [TestCase(23, 45, "a quarter to midnight")]
+        [TestCase(0, 10, "ten past midnight")]
+        [TestCase(11, 50, "ten to noon")]
+        [TestCase(12, 30, "half past noon")]
+        [TestCase(12, 40, "twenty to one")]
+        [TestCase(1, 0, "one o'clock")]
+        public void SpokenTime_ReadsPeriodStyle(int hour, int minute, string expected) =>
+            Assert.That(ClueFacts.SpokenTime(hour, minute), Is.EqualTo(expected));
+
+        [TestCase("9:40", "twenty to ten")]
+        [TestCase("21:40", "twenty to ten")]
+        [TestCase("0:00", "midnight")]
+        [TestCase("9:4", "four minutes past nine")]
+        [TestCase("nine", null)]
+        [TestCase("24:00", null)]
+        [TestCase("9:60", null)]
+        [TestCase("", null)]
+        public void SpokenTime_ParsesTheStoredValue(string stored, string expected) =>
+            Assert.That(ClueFacts.SpokenTime(stored), Is.EqualTo(expected));
+
+        [Test]
+        public void ATimeFact_IsSpokenInTexts_FromTheOneStoredValue()
+        {
+            ClueDefinition clock = Clue("clock", "It stopped at {time:stopped_at}.", ("stopped_at", "9:40"));
+            CaseDefinition c = Case(clock);
+            Assert.That(ClueText.BaseText(clock, c), Is.EqualTo("It stopped at twenty to ten."));
+            clock.Facts[0].Value = "10:15";
+            Assert.That(ClueText.BaseText(clock, c), Is.EqualTo("It stopped at a quarter past ten."));
+            Assert.That(ClueFacts.AllValues(c), Does.Contain("a quarter past ten"), "The spoken time counts as a data value");
+        }
+
         [TestCase(1f, "about an hour")]
         [TestCase(3f, "about three hours")]
         [TestCase(12.5f, "about half a day")]

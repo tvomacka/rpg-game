@@ -251,18 +251,48 @@ namespace RpgGame.Tests.EditMode
             Assert.That(found, Is.Empty);
         }
 
+        /// <summary>Seen first: remembered silently, then added the moment the first abnormal trace is found.</summary>
         [Test]
-        public void HealthyHerbs_AreRecorded_AfterAnyAbnormalTrace([Values(0, 1, 2)] int which)
+        public void HealthyHerbsSeenFirst_AreAdded_WhenTheFirstAbnormalTraceIsFound([Values(0, 1, 2)] int which)
         {
             (ClueDefinition healthy, ClueDefinition[] abnormal) = FarWindow();
             var state = new CaseState();
-            state.Notice(healthy, null); // looked at first: nothing is remembered ...
-            state.Notice(abnormal[which], null);
-            Assert.That(state.HasClue(healthy), Is.False, "... so finding a trace doesn't record the herbs by itself");
+            var found = new List<ClueDefinition>();
+            var updated = new List<ClueDefinition>();
+            state.OnClueFound += found.Add;
+            state.OnClueUpdated += updated.Add;
 
-            state.Notice(healthy, null); // looked at again, now that something abnormal is known
-            Assert.That(state.HasClue(healthy), Is.True, $"Not recorded after {abnormal[which].Id}");
+            state.Notice(healthy, null);
+            Assert.That(state.HasClue(healthy), Is.False, "Not in the journal yet");
+            Assert.That(state.IsPending(healthy), Is.True, "Remembered silently");
+            Assert.That(found, Is.Empty);
+
+            state.Notice(abnormal[which], null);
+            Assert.That(state.HasClue(healthy), Is.True, $"Not added when {abnormal[which].Id} was found");
+            Assert.That(state.IsPending(healthy), Is.False);
+            Assert.That(found, Is.EqualTo(new[] { abnormal[which] }), "Only the abnormal trace is a new clue");
+            Assert.That(updated, Is.EqualTo(new[] { healthy }), "The herbs come in as a journal update");
             Assert.That(state.FoundClues, Is.EqualTo(new[] { abnormal[which], healthy }));
+
+            state.Notice(abnormal[(which + 1) % 3], null);
+            Assert.That(updated, Is.EqualTo(new[] { healthy }), "Added once");
+        }
+
+        /// <summary>Abnormal trace first: looking at the herbs afterwards records them as an ordinary new clue.</summary>
+        [Test]
+        public void HealthyHerbsSeenAfterAnAbnormalTrace_AreANewClue()
+        {
+            (ClueDefinition healthy, ClueDefinition[] abnormal) = FarWindow();
+            var state = new CaseState();
+            var found = new List<ClueDefinition>();
+            var updated = new List<ClueDefinition>();
+            state.OnClueFound += found.Add;
+            state.OnClueUpdated += updated.Add;
+
+            state.Notice(abnormal[2], null);
+            state.Notice(healthy, null);
+            Assert.That(found, Is.EqualTo(new[] { abnormal[2], healthy }));
+            Assert.That(updated, Is.Empty);
         }
 
         [Test]

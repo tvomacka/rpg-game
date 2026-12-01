@@ -29,7 +29,8 @@ namespace RpgGame.Investigation
         [SerializeField, Min(0.5f)] private float _notificationSeconds = 3.5f;
 
         private readonly List<JournalEntryView> _entries = new();
-        private readonly List<string> _recent = new(); // titles in the notification currently showing
+        private readonly List<string> _recent = new(); // new clues in the notification currently showing
+        private readonly List<string> _recentUpdates = new(); // journal updates in it
         private InputAction _toggle;
         private InputAction _cancel;
         private float _notificationUntil;
@@ -99,6 +100,7 @@ namespace RpgGame.Investigation
             {
                 _notification.SetActive(false);
                 _recent.Clear();
+                _recentUpdates.Clear();
             }
         }
 
@@ -131,24 +133,38 @@ namespace RpgGame.Investigation
         private void HandleClueFound(ClueDefinition clue)
         {
             Rebuild();
-            if (_notification == null) return;
             _recent.Add(ClueText.Title(clue, _case.Definition));
-            // The latest by name; any others found while it shows are counted, so the line stays short.
-            _notificationText.text = "New clue: " + ClueText.Title(clue, _case.Definition) + (_recent.Count > 1 ? $" (+{_recent.Count - 1} more)" : "");
+            ShowNotification();
+        }
+
+        /// <summary>
+        /// The journal changed for something already known (a skill finding, or herbs seen earlier now recorded):
+        /// "Journal updated", not counted as a new clue.
+        /// </summary>
+        private void HandleClueUpdated(ClueDefinition clue)
+        {
+            Rebuild();
+            _recentUpdates.Add(ClueText.Title(clue, _case.Definition));
+            ShowNotification();
+        }
+
+        /// <summary>
+        /// One line for whatever happened while it shows: the latest of each kind by name, the rest counted, e.g.
+        /// "New clue: Withered herbs (desk window) · Journal updated: Healthy herbs (far window)".
+        /// </summary>
+        private void ShowNotification()
+        {
+            if (_notification == null) return;
+            var parts = new List<string>();
+            if (_recent.Count > 0) parts.Add("New clue: " + Latest(_recent));
+            if (_recentUpdates.Count > 0) parts.Add("Journal updated: " + Latest(_recentUpdates));
+            _notificationText.text = string.Join(" · ", parts);
             _notification.SetActive(true);
             _notificationUntil = Time.unscaledTime + _notificationSeconds;
         }
 
-        /// <summary>A found clue gained a line: say so, without counting it as a new clue.</summary>
-        private void HandleClueUpdated(ClueDefinition clue)
-        {
-            Rebuild();
-            if (_notification == null) return;
-            _recent.Clear();
-            _notificationText.text = "Journal updated: " + ClueText.Title(clue, _case.Definition);
-            _notification.SetActive(true);
-            _notificationUntil = Time.unscaledTime + _notificationSeconds;
-        }
+        private static string Latest(List<string> titles) =>
+            titles[titles.Count - 1] + (titles.Count > 1 ? $" (+{titles.Count - 1} more)" : "");
 
         private void Rebuild()
         {
