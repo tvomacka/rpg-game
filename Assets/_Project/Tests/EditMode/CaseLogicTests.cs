@@ -128,48 +128,103 @@ namespace RpgGame.Tests.EditMode
             Assert.That(skills.Passes(new SkillCheck(Skill.Medicine)), Is.False, "Medicine should fail by default");
         }
 
-        // ---------- Text ----------
+        // ---------- Skill findings: one path, shown once, written for good ----------
+
+        private static readonly Skill[] BothSkills = { Skill.ArcaneSense, Skill.Medicine };
+
+        /// <summary>A clue whose check adds a line (the clock), on either skill.</summary>
+        private ClueDefinition Reading(Skill skill) =>
+            Clue("reading_" + skill, new SkillCheck(skill), skill + " reading");
+
+        [Test, TestCaseSource(nameof(BothSkills))]
+        public void APassedCheck_ShowsTheSameLineInThePopupAndTheJournal(Skill skill)
+        {
+            ClueDefinition clue = Reading(skill);
+            var state = new CaseState();
+            var skills = new PlayerSkills(1, 1);
+
+            Assert.That(state.Notice(clue, skills), Is.True);
+            string finding = ClueText.Finding(clue);
+            Assert.That(finding, Is.EqualTo($"[{SkillNames.Of(skill)}] {skill} reading"));
+            Assert.That(ClueText.Inspect("Looked at.", new[] { clue }, state), Is.EqualTo("Looked at.\n\n" + finding));
+            Assert.That(ClueText.Journal(clue, state), Is.EqualTo(clue.Text + "\n" + finding));
+        }
+
+        [Test, TestCaseSource(nameof(BothSkills))]
+        public void AFinding_StaysAfterTheSkillIsToggledOff(Skill skill)
+        {
+            ClueDefinition clue = Reading(skill);
+            var state = new CaseState();
+            var skills = new PlayerSkills(1, 1);
+            state.Notice(clue, skills);
+            string journal = ClueText.Journal(clue, state);
+
+            skills.Toggle(skill);
+            Assert.That(ClueText.Journal(clue, state), Is.EqualTo(journal), "The journal changed when the skill went away");
+            Assert.That(state.Notice(clue, skills), Is.False, "Inspecting again without the skill changes nothing");
+            Assert.That(ClueText.Journal(clue, state), Is.EqualTo(journal));
+            Assert.That(ClueText.Inspect("Looked at.", new[] { clue }, state), Does.EndWith(ClueText.Finding(clue)),
+                "What was learned is still shown");
+        }
+
+        [Test, TestCaseSource(nameof(BothSkills))]
+        public void AFailedCheck_RecordsNothing_AndALaterPassRevealsIt(Skill skill)
+        {
+            ClueDefinition clue = Reading(skill);
+            var state = new CaseState();
+            var skills = new PlayerSkills(0, 0);
+            var updated = new List<ClueDefinition>();
+            state.OnClueUpdated += updated.Add;
+
+            Assert.That(state.Notice(clue, skills), Is.False);
+            Assert.That(state.HasClue(clue), Is.True, "The plain clue is still found");
+            Assert.That(state.HasFinding(clue), Is.False);
+            Assert.That(ClueText.Inspect("Looked at.", new[] { clue }, state), Is.EqualTo("Looked at."), "Nothing extra shown");
+            Assert.That(ClueText.Journal(clue, state), Is.EqualTo(clue.Text), "Nothing extra recorded");
+
+            skills.Toggle(skill);
+            Assert.That(state.Notice(clue, skills), Is.True, "Re-inspecting with the skill should reveal it");
+            Assert.That(ClueText.Journal(clue, state), Does.EndWith(ClueText.Finding(clue)));
+            Assert.That(updated, Is.EqualTo(new[] { clue }), "The found clue gained a line");
+            Assert.That(state.Notice(clue, skills), Is.False, "Revealed once");
+        }
 
         [Test]
-        public void ArcaneSenseText_ShowsOnlyWhenTheCheckPasses()
+        public void ASkillOnlyClue_IsWrittenWithItsSkillMark_ExactlyAsShown()
         {
-            ClueDefinition clock = Clue("stopped_clock", new SkillCheck(Skill.ArcaneSense), "seized by a draw, not broken");
-            var skills = new PlayerSkills(arcaneSense: 1, medicine: 0);
+            ClueDefinition layers = Clue("circle_two_layers", new SkillCheck(Skill.ArcaneSense), gated: true);
+            var state = new CaseState();
 
-            string pass = ClueText.Journal(clock, skills);
-            Assert.That(pass, Does.StartWith(clock.Text));
-            Assert.That(pass, Does.Contain("[Arcane Sense] seized by a draw, not broken"));
+            Assert.That(state.Notice(layers, new PlayerSkills(0, 0)), Is.False);
+            Assert.That(state.HasClue(layers), Is.False, "A failed check finds nothing");
+
+            var skills = new PlayerSkills(1, 0);
+            var found = new List<ClueDefinition>();
+            state.OnClueFound += found.Add;
+            Assert.That(state.Notice(layers, skills), Is.True);
+            Assert.That(found, Is.EqualTo(new[] { layers }), "Found once");
+            string finding = ClueText.Finding(layers);
+            Assert.That(finding, Is.EqualTo("[Arcane Sense] circle_two_layers text"));
+            Assert.That(ClueText.Journal(layers, state), Is.EqualTo(finding), "Journal = what the popup showed");
+            Assert.That(ClueText.Inspect("A chalk circle.", new[] { layers }, state), Is.EqualTo("A chalk circle.\n\n" + finding));
 
             skills.Toggle(Skill.ArcaneSense);
-            Assert.That(ClueText.Journal(clock, skills), Is.EqualTo(clock.Text));
+            Assert.That(ClueText.Journal(layers, state), Is.EqualTo(finding), "Stays after the skill is gone");
         }
 
         [Test]
-        public void MedicineText_ShowsOnlyWhenTheCheckPasses()
+        public void AFirstMeetingWithTheSkill_IsOneNewClue_NotAnUpdate()
         {
-            ClueDefinition mira = Clue("mira_mind_working", new SkillCheck(Skill.Medicine), "a Mind working, not illness");
-            var skills = new PlayerSkills(arcaneSense: 1, medicine: 0);
-            Assert.That(ClueText.Journal(mira, skills), Does.Not.Contain("Mind working"));
-            skills.Toggle(Skill.Medicine);
-            Assert.That(ClueText.Journal(mira, skills), Does.Contain("[Medicine] a Mind working, not illness"));
-        }
-
-        [Test]
-        public void InspectText_AddsSkillReadings_ForFoundCluesOnly()
-        {
-            ClueDefinition circle = Clue("chalk_circle");
-            ClueDefinition layers = Clue("circle_two_layers", new SkillCheck(Skill.ArcaneSense), gated: true);
-            ClueDefinition[] clues = { circle, layers };
-
-            var untrained = new PlayerSkills(0, 0);
+            ClueDefinition clock = Reading(Skill.ArcaneSense);
             var state = new CaseState();
-            foreach (ClueDefinition c in clues) state.TryGrant(c, untrained);
-            Assert.That(ClueText.Inspect("A chalk circle.", clues, state, untrained), Is.EqualTo("A chalk circle."));
+            var found = new List<ClueDefinition>();
+            var updated = new List<ClueDefinition>();
+            state.OnClueFound += found.Add;
+            state.OnClueUpdated += updated.Add;
 
-            var trained = new PlayerSkills(1, 0);
-            foreach (ClueDefinition c in clues) state.TryGrant(c, trained);
-            Assert.That(ClueText.Inspect("A chalk circle.", clues, state, trained),
-                Is.EqualTo("A chalk circle.\n\n[Arcane Sense] circle_two_layers text"));
+            state.Notice(clock, new PlayerSkills(1, 0));
+            Assert.That(found, Is.EqualTo(new[] { clock }));
+            Assert.That(updated, Is.Empty);
         }
 
         // ---------- Clues that build up from observations ----------
@@ -258,7 +313,7 @@ namespace RpgGame.Tests.EditMode
 
                 Assert.That(state.HasClue(trace), Is.EqualTo(unusual), $"After {string.Join(", ", seenSoFar)}: found?");
                 Assert.That(state.HasSeen(trace, "comparison"), Is.EqualTo(bothSills), $"After {string.Join(", ", seenSoFar)}: comparison?");
-                string text = ClueText.Journal(trace, skills, state);
+                string text = ClueText.Journal(trace, state);
                 foreach (string s in seenSoFar)
                     Assert.That(text, Does.Contain(trace.FindObservation(s).Text), $"Line for {s} missing");
                 Assert.That(text.Contains("fades"), Is.EqualTo(bothSills));

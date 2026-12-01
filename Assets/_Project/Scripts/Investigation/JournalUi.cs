@@ -7,8 +7,8 @@ namespace RpgGame.Investigation
 {
     /// <summary>
     /// Placeholder uGUI journal: a panel listing the found clues with their text (J key or the Journal button), and a
-    /// short "New clue" notification whenever one is found. Entries are rebuilt from <see cref="ClueText.Journal"/>,
-    /// so toggling a skill changes what they say.
+    /// short "New clue" notification whenever one is found. Entries are rebuilt from what the case has recorded
+    /// (<see cref="ClueText.Journal"/>): a skill finding, once written, stays even if the skill is toggled off.
     /// </summary>
     public sealed class JournalUi : MonoBehaviour
     {
@@ -75,7 +75,6 @@ namespace RpgGame.Investigation
             if (_subscribed || _case == null || _case.State == null) return;
             _case.State.OnClueFound += HandleClueFound;
             _case.State.OnClueUpdated += HandleClueUpdated;
-            _case.Skills.Changed += HandleSkillChanged;
             _subscribed = true;
             Rebuild();
         }
@@ -88,7 +87,6 @@ namespace RpgGame.Investigation
                 _case.State.OnClueFound -= HandleClueFound;
                 _case.State.OnClueUpdated -= HandleClueUpdated;
             }
-            if (_case.Skills != null) _case.Skills.Changed -= HandleSkillChanged;
             _subscribed = false;
         }
 
@@ -152,8 +150,6 @@ namespace RpgGame.Investigation
             _notificationUntil = Time.unscaledTime + _notificationSeconds;
         }
 
-        private void HandleSkillChanged(Skill _) => Rebuild();
-
         private void Rebuild()
         {
             if (_entryTemplate == null || _entryParent == null || _case == null || _case.State == null) return;
@@ -165,7 +161,7 @@ namespace RpgGame.Investigation
             {
                 JournalEntryView view = Instantiate(_entryTemplate, _entryParent);
                 view.name = "Entry_" + clue.Id;
-                view.Show(clue.Id, clue.Title, ClueText.Journal(clue, _case.Skills, _case.State));
+                view.Show(clue.Id, clue.Title, ClueText.Journal(clue, _case.State));
                 view.gameObject.SetActive(true);
                 _entries.Add(view);
             }

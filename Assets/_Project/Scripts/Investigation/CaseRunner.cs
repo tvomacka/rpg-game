@@ -29,11 +29,17 @@ namespace RpgGame.Investigation
         {
             if (clues != null)
                 foreach (ClueDefinition clue in clues)
-                    State.TryGrant(clue, Skills);
+                    Notice(clue);
             if (observations != null)
                 foreach (ObservationRef o in observations)
                     State.Observe(o.Clue, o.Observation);
-            return ClueText.Inspect(inspectText, clues, State, Skills);
+            return ClueText.Inspect(inspectText, clues, State);
         }
+
+        /// <summary>
+        /// The player meets <paramref name="clue"/> (see <see cref="CaseState.Notice"/>). Inspection uses it now;
+        /// dialogue in M4 (Medicine on Mira) must use it too, so skill findings behave the same everywhere.
+        /// </summary>
+        public bool Notice(ClueDefinition clue) => State.Notice(clue, Skills);
     }
 }

@@ -52,24 +52,48 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_journal.IsOpen, Is.False);
         }
 
+        /// <summary>
+        /// Owner rule (PR #20): what a skill reveals is shown in the popup, marked with the skill, with exactly the
+        /// journal's text, and written for good: toggling the skill off later doesn't take it back.
+        /// </summary>
         [UnityTest, Timeout(30000)]
-        public IEnumerator TogglingArcaneSense_ChangesWhatTheClockReveals()
+        public IEnumerator ArcaneSenseOnTheClock_IsShownAndWrittenTheSame_AndStaysWhenToggledOff()
         {
-            yield return Inspect("Study_Clock");
+            yield return Inspect("Study_Clock"); // Arcane Sense is trained by default
             _journal.Open();
+            ClueDefinition clock = _case.Definition.FindClue("stopped_clock");
+            string finding = ClueText.Finding(clock);
+            Assert.That(finding, Does.StartWith("[Arcane Sense] ").And.Contain("seized by a draw, not broken").And.Contain("9:40"));
 
-            // Arcane Sense is trained by default: the clock was seized by a draw.
-            Assert.That(_ui.PopupBody, Does.Contain("[Arcane Sense]").And.Contain("seized by a draw, not broken"));
-            string trained = _journal.EntryText("stopped_clock");
-            Assert.That(trained, Does.Contain("seized by a draw, not broken").And.Contain("9:40"));
-
-            _debugSkills.Toggle(Skill.ArcaneSense);
-            string untrained = _journal.EntryText("stopped_clock");
-            Assert.That(untrained, Does.Not.Contain("seized by a draw"), "Untrained Arcane Sense still reads the draw");
-            Assert.That(untrained, Is.EqualTo(_case.Definition.FindClue("stopped_clock").Text));
+            Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding), "The popup must show the finding");
+            string journal = _journal.EntryText("stopped_clock");
+            Assert.That(journal, Is.EqualTo(clock.Text + "\n" + finding), "The journal must hold exactly what the popup showed");
 
             _debugSkills.Toggle(Skill.ArcaneSense);
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(trained));
+            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(journal), "Toggling the skill off took the finding back");
+            yield return Inspect("Study_Clock");
+            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(journal), "Re-inspecting without the skill changed the journal");
+            Assert.That(_ui.PopupBody, Does.EndWith(finding), "What was learned is still shown");
+        }
+
+        /// <summary>A failed check shows and records nothing; inspecting again with the skill reveals and records it.</summary>
+        [UnityTest, Timeout(40000)]
+        public IEnumerator AFailedClockCheck_RecordsNothing_AndReinspectingWithTheSkillRevealsIt()
+        {
+            ClueDefinition clock = _case.Definition.FindClue("stopped_clock");
+            _debugSkills.Toggle(Skill.ArcaneSense); // untrained
+            yield return Inspect("Study_Clock");
+            Assert.That(_ui.PopupBody, Is.EqualTo(Find("Study_Clock").Definition.InspectText), "Something extra was shown");
+            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(clock.Text), "Something extra was recorded");
+
+            _debugSkills.Toggle(Skill.ArcaneSense); // trained: nothing changes until the player looks again
+            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(clock.Text));
+
+            yield return Inspect("Study_Clock");
+            string finding = ClueText.Finding(clock);
+            Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding));
+            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(clock.Text + "\n" + finding));
+            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: Stopped clock"));
         }
 
         [UnityTest, Timeout(30000)]
@@ -96,17 +120,24 @@ namespace RpgGame.Tests.PlayMode
         }
 
         [UnityTest, Timeout(40000)]
-        public IEnumerator ArcaneSenseOnTheCircle_FindsTheOlderLayer_OnlyWhenTrained()
+        public IEnumerator ArcaneSenseOnTheCircle_TheOlderLayer_FailsQuietly_ThenIsRevealedAndKept()
         {
+            ClueDefinition layers = _case.Definition.FindClue("circle_two_layers");
             yield return Inspect("Study_Rug");
             _debugSkills.Toggle(Skill.ArcaneSense); // untrained
             yield return Inspect("Study_ChalkCircle");
-            Assert.That(_case.State.HasClue("circle_two_layers"), Is.False, "Found the older layer without Arcane Sense");
+            Assert.That(_case.State.HasClue(layers), Is.False, "Found the older layer without Arcane Sense");
+            Assert.That(_ui.PopupBody, Does.Not.Contain("[Arcane Sense]"), "A failed check showed something");
 
             _debugSkills.Toggle(Skill.ArcaneSense); // trained again
             yield return Inspect("Study_ChalkCircle");
-            Assert.That(_case.State.HasClue("circle_two_layers"), Is.True);
-            Assert.That(_ui.PopupBody, Does.Contain("[Arcane Sense]").And.Contain("two layers"));
+            string finding = ClueText.Finding(layers);
+            Assert.That(finding, Does.StartWith("[Arcane Sense] ").And.Contain("two layers"));
+            Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding));
+            Assert.That(_journal.EntryText("circle_two_layers"), Is.EqualTo(finding), "Journal differs from the popup");
+
+            _debugSkills.Toggle(Skill.ArcaneSense);
+            Assert.That(_journal.EntryText("circle_two_layers"), Is.EqualTo(finding), "Lost when the skill was toggled off");
         }
 
         /// <summary>

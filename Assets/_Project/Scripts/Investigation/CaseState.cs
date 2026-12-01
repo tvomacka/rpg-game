@@ -14,6 +14,7 @@ namespace RpgGame.Investigation
         private readonly List<ClueDefinition> _found = new();
         private readonly HashSet<string> _foundIds = new();
         private readonly Dictionary<string, List<string>> _seen = new(); // clue id → observation ids, in the order seen
+        private readonly HashSet<string> _findings = new(); // clue ids whose skill finding has been revealed
 
         public CaseState(CaseDefinition definition = null) => Definition = definition;
 
@@ -43,14 +44,47 @@ namespace RpgGame.Investigation
         }
 
         /// <summary>
-        /// Grants <paramref name="clue"/> unless it's already found, or it needs a skill check the player fails.
-        /// Returns true only when it was newly found.
+        /// Grants <paramref name="clue"/> unless it's already found. A clue that only a skill can find goes through
+        /// <see cref="TryRevealFinding"/> instead. Returns true only when it was newly found.
         /// </summary>
         public bool TryGrant(ClueDefinition clue, PlayerSkills skills)
         {
             if (clue == null || string.IsNullOrEmpty(clue.Id) || HasClue(clue)) return false;
-            if (clue.FoundOnlyIfCheckPasses && (skills == null || !skills.Passes(clue.Check))) return false;
+            if (clue.FoundOnlyIfCheckPasses) return TryRevealFinding(clue, skills);
             Found(clue);
+            return true;
+        }
+
+        /// <summary>
+        /// The player meets <paramref name="clue"/>, by inspecting something or (M4) in dialogue. The single entry point:
+        /// its skill finding is tried first (recorded for good if the check passes now), then the clue is granted.
+        /// Finding first, so a first meeting with the skill is one new clue, not "new" then "updated".
+        /// Returns true if the skill finding was revealed just now.
+        /// </summary>
+        public bool Notice(ClueDefinition clue, PlayerSkills skills)
+        {
+            bool revealed = TryRevealFinding(clue, skills);
+            TryGrant(clue, skills);
+            return revealed;
+        }
+
+        /// <summary>The clue's skill finding was revealed. Once recorded it stays, whatever the skills do later.</summary>
+        public bool HasFinding(ClueDefinition clue) => clue != null && clue.Id != null && _findings.Contains(clue.Id);
+
+        /// <summary>
+        /// The one path for everything a skill reveals (Arcane Sense on the clock and the circle; Medicine on Mira in
+        /// M4). If the check passes now and the finding isn't recorded yet, it's recorded for good: the clue is found
+        /// with it, or a found clue gains it (<see cref="OnClueUpdated"/>). A failed check records nothing, so a
+        /// later attempt with the skill can still reveal it. Returns true only when something was newly revealed.
+        /// </summary>
+        public bool TryRevealFinding(ClueDefinition clue, PlayerSkills skills)
+        {
+            if (clue == null || string.IsNullOrEmpty(clue.Id) || !clue.Check.HasCheck || HasFinding(clue)) return false;
+            if (skills == null || !skills.Passes(clue.Check)) return false;
+
+            _findings.Add(clue.Id);
+            if (HasClue(clue)) OnClueUpdated?.Invoke(clue);
+            else Found(clue);
             return true;
         }
 
