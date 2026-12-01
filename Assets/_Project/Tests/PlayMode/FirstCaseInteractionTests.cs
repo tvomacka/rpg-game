@@ -155,6 +155,11 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.IsPopupOpen, Is.True, "Talk popup never opened");
             Assert.That(_ui.PopupTitle, Is.EqualTo("Mira"));
             Assert.That(_ui.PopupBody, Is.EqualTo("Mira has nothing to say yet."));
+            // Facing is aimed from where the player stopped; sliding on after arrival would leave it off target.
+            Vector3 stoppedAt = _mover.transform.position;
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.That(FirstCaseMovementTests.FlatDistance(_mover.transform.position, stoppedAt), Is.LessThan(0.01f),
+                "Player slid on after arriving");
 
             float deadline = Time.time + 3f;
             while (_interactor.IsTurning && Time.time < deadline) yield return null;

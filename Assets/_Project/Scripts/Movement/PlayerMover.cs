@@ -30,5 +30,16 @@ namespace RpgGame.Movement
         }
 
         public bool MoveTo(Vector3 destination) => enabled && _agent.isOnNavMesh && _agent.SetDestination(destination);
+
+        /// <summary>
+        /// Stands still right here. ResetPath alone leaves the agent's velocity, so it slides on for a few centimetres
+        /// (more on a long frame), and anything aimed from the stop point (e.g. facing a talk partner) ends up off.
+        /// </summary>
+        public void Stop()
+        {
+            if (!_agent.isOnNavMesh) return;
+            _agent.ResetPath();
+            _agent.velocity = Vector3.zero;
+        }
     }
 }
