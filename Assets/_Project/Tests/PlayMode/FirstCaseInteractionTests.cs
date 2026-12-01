@@ -151,15 +151,15 @@ namespace RpgGame.Tests.PlayMode
         }
 
         [UnityTest, Timeout(30000)]
-        public IEnumerator ClickingMira_TurnsThePlayerToFaceHer_AndShowsThePlaceholderLine()
+        public IEnumerator ClickingMira_TurnsThePlayerToFaceHer_AndStartsHerDialogue()
         {
             Interactable mira = Find("NPC_Mira");
             Assert.That(_input.HandleClick(ScreenPointOf(mira)).Rejection, Is.EqualTo(ClickRejection.HandledByInteractable));
 
-            yield return WaitForPopup();
-            Assert.That(_ui.IsPopupOpen, Is.True, "Talk popup never opened");
-            Assert.That(_ui.PopupTitle, Is.EqualTo("Mira"));
-            Assert.That(_ui.PopupBody, Is.EqualTo("Mira has nothing to say yet."));
+            yield return WaitForDialogue();
+            Assert.That(Dialogue.IsRunning, Is.True, "Talking to Mira never started her dialogue");
+            Assert.That(Dialogue.CurrentNode, Is.EqualTo("Mira"));
+            Assert.That(_ui.IsPopupOpen, Is.False, "The placeholder popup opened instead");
             // Facing is aimed from where the player stopped; sliding on after arrival would leave it off target.
             Vector3 stoppedAt = _mover.transform.position;
             for (int i = 0; i < 10; i++) yield return null;
@@ -177,7 +177,7 @@ namespace RpgGame.Tests.PlayMode
         }
 
         [UnityTest, Timeout(40000)]
-        public IEnumerator Mira_TurnsToFaceThePlayer_ThenBackWhenThePopupCloses()
+        public IEnumerator Mira_TurnsToFaceThePlayer_ThenBackWhenTheTalkEnds()
         {
             Interactable mira = Find("NPC_Mira");
             var facing = mira.GetComponent<NpcFacing>();
@@ -185,8 +185,8 @@ namespace RpgGame.Tests.PlayMode
             float restYaw = mira.transform.eulerAngles.y;
 
             _input.HandleClick(ScreenPointOf(mira));
-            yield return WaitForPopup();
-            Assert.That(_ui.IsPopupOpen, Is.True, "Talk popup never opened");
+            yield return WaitForDialogue();
+            Assert.That(Dialogue.IsRunning, Is.True, "Talking to Mira never started her dialogue");
             Assert.That(facing.IsFacingSomeone, Is.True);
 
             yield return WaitUntilSettled(facing);
@@ -196,9 +196,14 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(miraForward.y, Is.EqualTo(0f).Within(1e-4f), "Mira tilted: she should only turn about Y");
             Assert.That(Vector3.Angle(miraForward, toPlayer), Is.LessThan(5f), "Mira isn't facing the player");
 
-            // Close the popup by clicking elsewhere (Esc and walking away go through the same close path).
-            _input.HandleClick(_camera.WorldToScreenPoint(mira.InteractionPoint.position));
-            Assert.That(_ui.IsPopupOpen, Is.False);
+            // End the talk the way Esc does. A click in the world is ignored while talking.
+            Assert.That(_input.HandleClick(_camera.WorldToScreenPoint(mira.InteractionPoint.position)).Rejection,
+                Is.EqualTo(ClickRejection.InConversation));
+            Assert.That(facing.IsFacingSomeone, Is.True, "A world click ended the talk");
+            _interactor.CancelAndDismiss();
+            float ended = Time.time + 3f;
+            while (Dialogue.IsRunning && Time.time < ended) yield return null;
+            Assert.That(Dialogue.IsRunning, Is.False, "The talk didn't end");
             Assert.That(facing.IsFacingSomeone, Is.False);
 
             yield return WaitUntilSettled(facing);
@@ -264,6 +269,15 @@ namespace RpgGame.Tests.PlayMode
         {
             float deadline = Time.time + ActionTimeoutSeconds;
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
+        }
+
+        private static RpgGame.Dialogue.CaseDialogue Dialogue => Object.FindAnyObjectByType<RpgGame.Dialogue.CaseDialogue>();
+
+        private IEnumerator WaitForDialogue()
+        {
+            Assert.That(Dialogue, Is.Not.Null, "Scene has no CaseDialogue");
+            float deadline = Time.time + ActionTimeoutSeconds;
+            while (!Dialogue.IsRunning && Time.time < deadline) yield return null;
         }
     }
 }

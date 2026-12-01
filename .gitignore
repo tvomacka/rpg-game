@@ -104,3 +104,6 @@ InitTestScene*.unity*
 
 # Local test runner output (run-unity.ps1)
 /[Tt]est[Rr]esults/
+
+# Yarn Spinner's generated command/function list: machine-specific paths. The Yarn project uses Assets/_Project/Dialogue/CaseBridge.ysls.json.
+/ProjectSettings/Packages/dev.yarnspinner/*.generated.ysls.json

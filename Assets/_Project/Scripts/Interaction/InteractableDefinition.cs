@@ -26,5 +26,8 @@ namespace RpgGame.Interaction
 
         [Tooltip("Inspect only: clues the player finds by inspecting this. Several objects may grant the same clue; it's found once.")]
         public ClueDefinition[] Clues = new ClueDefinition[0];
+
+        [Tooltip("Talk only: the Yarn node that starts this person's dialogue. Empty: the placeholder talk line.")]
+        public string DialogueNode;
     }
 }

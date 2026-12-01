@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using RpgGame.CameraControl;
+using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
 using RpgGame.Movement;
@@ -18,6 +19,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Yarn.Unity;
 using Object = UnityEngine.Object;
 
 namespace RpgGame.Editor
@@ -43,6 +45,7 @@ namespace RpgGame.Editor
         private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
         private const string PlayerSkillsPath = "Assets/_Project/Data/PlayerSkills.asset";
         private const string ChalkCircleMeshPath = MaterialsFolder + "/ChalkCircle.asset";
+        public const string YarnProjectPath = "Assets/_Project/Dialogue/FirstCase.yarnproject";
 
         /// <summary>Centre of the chalk circle under the rug. The circle clues' trace data uses the same point.</summary>
         public static readonly Vector3 ChalkCircleCentre = new(-2.6f, 0f, 0.4f);
@@ -138,7 +141,8 @@ namespace RpgGame.Editor
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             InteractionUi ui = BuildInteractionUi();
             CaseRunner runner = BuildCase(caseDef);
-            AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner);
+            CaseDialogue dialogue = BuildDialogue(runner);
+            AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner, dialogue);
             BuildJournalUi(actions, runner);
 
             BakeNavMesh(level.GetComponent<NavMeshSurface>());
@@ -462,10 +466,10 @@ namespace RpgGame.Editor
             // People, facing into the space they stand in.
             Transform npcs = NotWalkableGroup("NPCs", level);
             Npc("NPC_Mira", npcs, new Vector3(3.9f, 0f, 0.6f), yaw: 250f, settings,
-                Definition("NPC_Mira", "Mira", InteractionKind.Talk, null),
+                WithDialogue(Definition("NPC_Mira", "Mira", InteractionKind.Talk, null), "Mira"),
                 interactionPoint: new Vector3(2.7f, 0f, 1f));
             Npc("NPC_Hollen", npcs, new Vector3(-8f, 0f, -7.5f), yaw: 120f, settings, // watching the path from the gate
-                Definition("NPC_Hollen", "Hollen", InteractionKind.Talk, null),
+                WithDialogue(Definition("NPC_Hollen", "Hollen", InteractionKind.Talk, null), "Hollen"),
                 interactionPoint: new Vector3(-6.9f, 0f, -6.9f));
         }
 
@@ -726,6 +730,18 @@ namespace RpgGame.Editor
             return definition;
         }
 
+        /// <summary>A person's Yarn node, set only if the definition has none yet (edited values are kept).</summary>
+        private static InteractableDefinition WithDialogue(InteractableDefinition definition, string node)
+        {
+            if (string.IsNullOrEmpty(definition.DialogueNode))
+            {
+                definition.DialogueNode = node;
+                EditorUtility.SetDirty(definition);
+            }
+
+            return definition;
+        }
+
         /// <summary>
         /// Height of the window's sill, read from the mesh: drop a ray down the middle of a window piece and take
         /// the lowest upward face above knee height (lower ones are the stones at the wall's foot).
@@ -931,7 +947,8 @@ namespace RpgGame.Editor
         // ---------- Interaction: player components and UI ----------
 
         private static void AddPlayerInteraction(GameObject player, InputActionAsset actions, InteractionSettings settings,
-                                                 InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner)
+                                                 InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner,
+                                                 CaseDialogue dialogue)
         {
             var interactor = player.AddComponent<PlayerInteractor>();
             SetRef(interactor, "_actions", actions);
@@ -940,6 +957,7 @@ namespace RpgGame.Editor
             SetRef(interactor, "_ui", ui);
             SetRef(interactor, "_marker", marker);
             SetRef(interactor, "_case", runner);
+            SetRef(interactor, "_dialogue", dialogue);
             SetRef(player.GetComponent<ClickToMoveInput>(), "_interactor", interactor);
 
             var hover = player.AddComponent<InteractionHover>();
@@ -957,6 +975,104 @@ namespace RpgGame.Editor
             SetRef(runner, "_case", caseDef);
             SetRef(runner, "_skills", GetOrCreatePlayerSkills());
             return runner;
+        }
+
+        // ---------- Dialogue (M4) ----------
+
+        /// <summary>
+        /// The DialogueRunner with the case's Yarn project, the bridge to the case (<see cref="CaseDialogue"/>) and the
+        /// placeholder dialogue UI: its own canvas, a panel at the bottom centre with the speaker, the line, the
+        /// options and a Continue button. The presenter sits on the always-active canvas (the runner skips inactive
+        /// presenters); only the panel is shown and hidden.
+        /// </summary>
+        private static CaseDialogue BuildDialogue(CaseRunner caseRunner)
+        {
+            var project = AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath)
+                          ?? throw new InvalidOperationException($"Missing Yarn project at {YarnProjectPath}");
+            if (project.Program == null)
+                throw new InvalidOperationException($"{YarnProjectPath} has no compiled program; fix the Yarn errors first.");
+
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
+                        ?? throw new InvalidOperationException("Built-in LegacyRuntime font not found.");
+            var canvasGo = new GameObject("DialogueUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 5; // over the interaction popup, under the journal
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            var gold = new Color(1f, 0.85f, 0.45f);
+            var paper = new Color(0.92f, 0.9f, 0.86f);
+
+            RectTransform panel = UiPanel("Panel", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
+            panel.anchoredPosition = new Vector2(0f, 40f);
+            panel.sizeDelta = new Vector2(1000f, 0f);
+            var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(32, 32, 22, 22);
+            layout.spacing = 12f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            FitToContent(panel.gameObject, horizontal: false);
+
+            Text speaker = UiText("Speaker", panel, font, 28, FontStyle.Bold, gold);
+            Text line = UiText("Line", panel, font, 26, FontStyle.Normal, paper);
+
+            var options = new GameObject("Options", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            options.SetParent(panel, false);
+            var optionsLayout = options.GetComponent<VerticalLayoutGroup>();
+            optionsLayout.spacing = 6f;
+            optionsLayout.childControlWidth = optionsLayout.childControlHeight = true;
+            optionsLayout.childForceExpandWidth = true;
+            optionsLayout.childForceExpandHeight = false;
+
+            // Option template: a full-width button whose label wraps and sets its height.
+            RectTransform option = UiPanel("OptionTemplate", options, new Color(0.2f, 0.16f, 0.1f, 0.95f), raycastTarget: true);
+            var optionButton = option.gameObject.AddComponent<Button>();
+            optionButton.targetGraphic = option.GetComponent<Image>();
+            var optionColors = optionButton.colors;
+            optionColors.highlightedColor = new Color(1.4f, 1.3f, 1f);
+            optionButton.colors = optionColors;
+            var optionLayout = option.gameObject.AddComponent<HorizontalLayoutGroup>();
+            optionLayout.padding = new RectOffset(16, 16, 8, 8);
+            optionLayout.childControlWidth = optionLayout.childControlHeight = true;
+            optionLayout.childForceExpandWidth = true;
+            optionLayout.childForceExpandHeight = false;
+            UiText("Label", option, font, 24, FontStyle.Normal, new Color(1f, 0.92f, 0.7f));
+            option.gameObject.SetActive(false);
+
+            (Button continueButton, _) = UiButton("Continue", panel, "Continue (Space)", font, 22);
+            var continueSize = continueButton.gameObject.AddComponent<LayoutElement>();
+            continueSize.preferredHeight = 44f;
+
+            var presenter = canvasGo.AddComponent<DialogueUi>();
+            SetRef(presenter, "_panel", panel.gameObject);
+            SetRef(presenter, "_speakerRoot", speaker.gameObject);
+            SetRef(presenter, "_speaker", speaker);
+            SetRef(presenter, "_line", line);
+            SetRef(presenter, "_continueButton", continueButton);
+            SetRef(presenter, "_optionParent", options);
+            SetRef(presenter, "_optionTemplate", optionButton);
+            panel.gameObject.SetActive(false);
+
+            var go = new GameObject("Dialogue");
+            var storage = go.AddComponent<InMemoryVariableStorage>();
+            var runner = go.AddComponent<DialogueRunner>();
+            var so = new SerializedObject(runner);
+            (so.FindProperty("yarnProject") ?? throw new InvalidOperationException("DialogueRunner has no 'yarnProject'.")).objectReferenceValue = project;
+            (so.FindProperty("variableStorage") ?? throw new InvalidOperationException("DialogueRunner has no 'variableStorage'.")).objectReferenceValue = storage;
+            SerializedProperty presenters = so.FindProperty("dialoguePresenters") ?? throw new InvalidOperationException("DialogueRunner has no 'dialoguePresenters'.");
+            presenters.arraySize = 1;
+            presenters.GetArrayElementAtIndex(0).objectReferenceValue = presenter;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            runner.autoStart = false;
+
+            var dialogue = go.AddComponent<CaseDialogue>();
+            SetRef(dialogue, "_runner", runner);
+            SetRef(dialogue, "_case", caseRunner);
+            return dialogue;
         }
 
         /// <summary>

@@ -135,6 +135,48 @@ namespace RpgGame.Tests.PlayMode
             yield return Capture(cam, "M3-Journal.png");
         }
 
+        /// <summary>
+        /// M4: talking to Hollen in the yard after the chalk circle is found: his greeting, and his questions with the
+        /// chalk-dust one the circle unlocks.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureDialogueInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var runner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
+            var dialogue = Object.FindAnyObjectByType<RpgGame.Dialogue.DialogueUi>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+            foreach (string id in new[] { "chalk_circle", "heart_tonic" }) runner.Notice(runner.Definition.FindClue(id));
+
+            Interactable hollen = null;
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                if (it.name == "NPC_Hollen") hollen = it;
+            interactor.Interact(hollen);
+            float deadline = Time.time + 30f;
+            while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+            {
+                if (dialogue.IsWaitingOnLine) dialogue.Advance(); // his last line stays on screen above the options
+                yield return null;
+            }
+
+            Assert.That(dialogue.IsWaitingOnOptions, Is.True, "Hollen's questions never came up");
+            yield return new WaitForSeconds(1.5f); // camera settles, Hollen turns
+
+            Camera cam = Camera.main;
+            var canvas = dialogue.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera; // overlay UI doesn't render into a camera's RenderTexture
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 1f;
+            var journal = Object.FindAnyObjectByType<RpgGame.Investigation.JournalUi>().GetComponent<Canvas>();
+            journal.renderMode = RenderMode.ScreenSpaceCamera;
+            journal.worldCamera = cam;
+            journal.planeDistance = 1.2f;
+
+            yield return Capture(cam, "M4-Dialogue.png");
+        }
+
         // ---------- helpers ----------
 
         private static void RequireGraphics()

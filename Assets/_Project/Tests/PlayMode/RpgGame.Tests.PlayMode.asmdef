@@ -1,8 +1,9 @@
-﻿{
+{
     "name": "RpgGame.Tests.PlayMode",
     "rootNamespace": "RpgGame.Tests",
     "references": [
         "RpgGame",
+        "YarnSpinner.Unity",
         "Unity.Cinemachine",
         "UnityEngine.TestRunner"
     ],
@@ -11,7 +12,8 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "YarnSpinner.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

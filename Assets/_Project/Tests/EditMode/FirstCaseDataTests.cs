@@ -10,11 +10,12 @@ namespace RpgGame.Tests.EditMode
     {
         private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
 
-        /// <summary>Every inspectable clue in the plan's case table. Dialogue clues arrive with M4.</summary>
+        /// <summary>Every clue in the plan's case table: the inspectable ones, then what Mira and Hollen say and show (M4).</summary>
         private static readonly string[] PlanClues =
         {
             "withered_herbs", "tarnished_inkstand", "healthy_herbs", "stopped_clock", "chalk_circle", "circle_two_layers",
             "heart_tonic", "picked_hairbrush", "mouldy_shelf", "brazier_papers",
+            "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots",
         };
 
         private CaseDefinition _case;
@@ -58,6 +59,47 @@ namespace RpgGame.Tests.EditMode
             ClueDefinition layers = _case.FindClue("circle_two_layers");
             Assert.That(layers.Check.HasCheck && layers.Check.Skill == Skill.ArcaneSense, Is.True);
             Assert.That(layers.FoundOnlyIfCheckPasses, Is.True, "The older layer is only found with Arcane Sense");
+        }
+
+        /// <summary>
+        /// The plan (M4): Medicine recognises a Mind working in Mira. Her clue is what she says, found by anyone; the
+        /// Medicine finding adds only the reading, not her times again.
+        /// </summary>
+        [Test]
+        public void TheMedicineCheck_IsOnMirasLostTime()
+        {
+            ClueDefinition mira = _case.FindClue("mira_lost_time");
+            Assert.That(mira.Check.HasCheck && mira.Check.Skill == Skill.Medicine, Is.True);
+            Assert.That(mira.FoundOnlyIfCheckPasses, Is.False, "What she says is heard without Medicine");
+            Assert.That(ClueText.FindingText(mira, _case), Does.Contain("Mind working"));
+            Assert.That(ClueText.BaseText(mira, _case), Does.Contain("eleven o'clock").And.Contain("a quarter past eleven"));
+            Assert.That(ClueText.FindingText(mira, _case), Does.Not.Contain("eleven"));
+            foreach (string id in new[] { "mira_heart_drops", "hollen_alibi", "chalk_dust_boots" })
+                Assert.That(_case.FindClue(id).Check.HasCheck, Is.False, $"{id} needs no skill");
+        }
+
+        /// <summary>
+        /// Mira's lost minutes are the night the kitchen scroll was used (its trace age), and Hollen's true alibi covers
+        /// the time the clock stopped. Hours count from the midnight that starts the day Aldric died.
+        /// </summary>
+        [Test]
+        public void TheDialogueTimes_FitTheTraces()
+        {
+            static float Hours(string hhmm) => int.Parse(hhmm.Split(':')[0]) + int.Parse(hhmm.Split(':')[1]) / 60f;
+            static string FactOf(ClueDefinition c, string key) => c.Facts.First(f => f.Key == key).Value;
+
+            float stopped = Hours(FactOf(_case.FindClue("stopped_clock"), "stopped_at")) + 12f; // "9:40" in the evening
+            float arrival = stopped + _case.FindClue("stopped_clock").Trace.AgeHours;           // the next morning
+            float wipe = arrival - _case.FindClue("mouldy_shelf").Trace.AgeHours + 24f;         // as a time of day, the night before
+            ClueDefinition mira = _case.FindClue("mira_lost_time");
+            Assert.That(wipe, Is.InRange(Hours(FactOf(mira, "last_bell")), Hours(FactOf(mira, "next_bell"))),
+                "The kitchen scroll fired outside Mira's lost minutes");
+            Assert.That(_case.FindClue("circle_two_layers").Trace.AgeHours, Is.EqualTo(_case.FindClue("mouldy_shelf").Trace.AgeHours).Within(1f),
+                "The circle was drawn while Mira's minutes were lost");
+
+            ClueDefinition alibi = _case.FindClue("hollen_alibi");
+            Assert.That(stopped, Is.InRange(Hours(FactOf(alibi, "hall_from")), Hours(FactOf(alibi, "hall_until"))),
+                "Hollen's true alibi must cover the moment the circle fired");
         }
 
         /// <summary>DESIGN.md §3 and the plan: what each working was, as the trace data must say it.</summary>
@@ -184,7 +226,7 @@ namespace RpgGame.Tests.EditMode
                     $"'{clue.Id}' finding \"{finding}\" repeats what the player already reads");
             }
 
-            Assert.That(checkedFindings, Is.EqualTo(2), "The clock and the circle's layers have skill findings");
+            Assert.That(checkedFindings, Is.EqualTo(3), "The clock, the circle's layers and Mira have skill findings");
         }
 
         [Test]

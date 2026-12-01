@@ -62,6 +62,7 @@ walks the player into the study, clicks the kitchen, and writes `TestResults/Scr
 is switched to Screen Space – Camera for the shot, because overlay UI doesn't render into a RenderTexture);
 `CaptureArtInPlayMode` zooms out with the player in the study so all three characters are in frame, writing `011-FirstCase-art.png`.
 `CaptureJournalInPlayMode` finds a few clues, reveals the chalk circle, inspects the clock and opens the journal, writing `M3-Journal.png`.
+`CaptureDialogueInPlayMode` finds the chalk circle and the heart drops, then talks to Hollen up to his questions (the chalk-dust one included), writing `M4-Dialogue.png`.
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
 
@@ -96,3 +97,12 @@ so from the command line leave out `-nographics`:
 & 'C:\Program Files\Unity\Hub\Editor\6000.3.5f2\Editor\Unity.exe' -batchmode -projectPath . `
   -executeMethod RpgGame.Editor.PlaceholderArtLineup.RenderFromCommandLine -logFile TestResults\lineup.log
 ```
+
+## Dialogue (Yarn Spinner)
+
+Mira's and Hollen's dialogue is in `Assets/_Project/Dialogue/*.yarn`, compiled by `FirstCase.yarnproject`. The case bridge
+(`add_clue`, `has_clue`, `has_finding`, `skill`, `finding`, `fact`, `fact_time`) is registered at runtime by `DialogueBridge`;
+Yarn learns their types from `Assets/_Project/Dialogue/CaseBridge.ysls.json`, so **a new or changed bridge function must be added there too**
+(otherwise inline ones like `{fact_time("...")}` fail with "Can't determine the type of the expression").
+`DialogueScriptTests` (EditMode) checks the scripts against the case: every clue and fact they name exists, only bridge functions
+are called, and no line types a fact (time, amount, label) or any digit by hand.

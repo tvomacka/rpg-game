@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36402576d66e47ddb25a81c63b9de1b9, type: 3}
+  m_Name: Clue_MiraLostTime
+  m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
+  Id: mira_lost_time
+  Title: "Mira: the night before last"
+  Text: "Mira has felt sick since yesterday morning. The night before last she was banking the kitchen fire when the bell rang {time:last_bell}. The next thing she knew, it was ringing {time:next_bell} and she was standing in the kitchen with her shawl on, cold, as if she had just come in from outside."
+  Facts:
+  - Key: last_bell
+    Value: "23:00"
+  - Key: next_bell
+    Value: "23:15"
+  RecordedOnlyAfterAnyOf: []
+  Optional: 0
+  Check:
+    HasCheck: 1
+    Skill: 1
+    MinRank: 1
+  CheckText: "Nausea together with a stretch of lost time is what a Mind working leaves on a person."
+  FoundOnlyIfCheckPasses: 0
+  IsMagical: 0
+  Trace:
+    WorkingId:
+    DiagramPosition: {x: 0, y: 0, z: 0}
+    Tier: 1
+    AgeHours: 0
+    School: 0
+    AffectedObjects: []
