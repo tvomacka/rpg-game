@@ -384,6 +384,9 @@ namespace RpgGame.Editor
                     deskTrace, "far_sill"),
                 interactionPoint: new Vector3(-4.4f, 0f, -2.1f));
             PlantRow(farSill.transform);
+            // Owner (PR #20): it can also be looked at from the yard, through the window. An explicit second point, not a
+            // fallback: the player uses whichever of the two is the shorter walk.
+            AddExtraInteractionPoint(farSill, "InteractionPoint_Outside", new Vector3(-4.6f, 0f, -3.9f));
 
             Interactable sideTable = MakeInteractable("Study_SideTable", props, new Vector3(-4.35f, 0f, -0.6f),
                 Definition("Study_SideTable", "Side table with hairbrush", InteractionKind.Inspect,
@@ -644,6 +647,19 @@ namespace RpgGame.Editor
             SetRef(interactable, "_definition", definition);
             SetRef(interactable, "_interactionPoint", point);
             return interactable;
+        }
+
+        /// <summary>Another explicit place the object can be used from (e.g. outside under a window).</summary>
+        private static void AddExtraInteractionPoint(Interactable interactable, string name, Vector3 position)
+        {
+            var point = new GameObject(name).transform;
+            point.SetParent(interactable.transform, false);
+            point.position = position;
+            var so = new SerializedObject(interactable);
+            SerializedProperty list = so.FindProperty("_extraInteractionPoints");
+            list.arraySize++;
+            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = point;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>

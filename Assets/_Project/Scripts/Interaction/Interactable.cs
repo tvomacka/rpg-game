@@ -13,6 +13,9 @@ namespace RpgGame.Interaction
         [SerializeField] private InteractableDefinition _definition;
         [Tooltip("Where the player stands to use this. Empty: the nearest NavMesh point within range.")]
         [SerializeField] private Transform _interactionPoint;
+        [Tooltip("More places it can be used from, e.g. outside under a window. The player goes to the nearest reachable " +
+                 "one. Each is explicit: nothing is ever guessed through a wall.")]
+        [SerializeField] private Transform[] _extraInteractionPoints = new Transform[0];
 
         private Renderer[] _renderers = new Renderer[0];
         private MaterialPropertyBlock _block;
@@ -20,8 +23,23 @@ namespace RpgGame.Interaction
         public InteractableDefinition Definition => _definition;
         public string DisplayName => _definition != null ? _definition.DisplayName : name;
         public InteractionKind Action => _definition != null ? _definition.Action : InteractionKind.Inspect;
+        /// <summary>The main interaction point (inside, for things in the house).</summary>
         public Transform InteractionPoint => _interactionPoint;
         public Vector3? InteractionPointPosition => _interactionPoint != null ? _interactionPoint.position : null;
+
+        /// <summary>The main point first, then the extras. Empty if it has none (then the resolver's fallback applies).</summary>
+        public System.Collections.Generic.IReadOnlyList<Transform> InteractionPoints
+        {
+            get
+            {
+                var all = new System.Collections.Generic.List<Transform>();
+                if (_interactionPoint != null) all.Add(_interactionPoint);
+                if (_extraInteractionPoints != null)
+                    foreach (Transform t in _extraInteractionPoints)
+                        if (t != null) all.Add(t);
+                return all;
+            }
+        }
         public bool IsHighlighted { get; private set; }
 
         /// <summary>Top centre of the object's visible bounds: where the hover label sits.</summary>
@@ -77,10 +95,12 @@ namespace RpgGame.Interaction
 
         private void OnDrawGizmosSelected()
         {
-            if (_interactionPoint == null) return;
             Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere(_interactionPoint.position, 0.3f);
-            Gizmos.DrawLine(_interactionPoint.position, transform.position);
+            foreach (Transform p in InteractionPoints)
+            {
+                Gizmos.DrawWireSphere(p.position, 0.3f);
+                Gizmos.DrawLine(p.position, transform.position);
+            }
         }
     }
 }

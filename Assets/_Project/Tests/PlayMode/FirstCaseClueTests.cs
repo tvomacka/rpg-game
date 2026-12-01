@@ -110,62 +110,106 @@ namespace RpgGame.Tests.PlayMode
         }
 
         /// <summary>
-        /// PR #20: clicking the far sill from the yard used to inspect it through the wall. The player must walk in
-        /// through the door, and nothing may be seen or shown until they stand at its interaction point in the study.
+        /// Owner (PR #20): the far sill can be looked at from the yard, through the window. Clicked from the yard, the
+        /// player uses the explicit outside point, never enters, and sees the same healthy herbs, which on their own
+        /// still make no journal entry.
         /// </summary>
         [UnityTest, Timeout(40000)]
-        public IEnumerator ClickingTheFarSillFromTheYard_WalksIntoTheStudyBeforeAnythingAppears()
+        public IEnumerator ClickingTheFarSillFromTheYard_InspectsItThroughTheWindow_WithoutEntering()
         {
             var input = Object.FindAnyObjectByType<RpgGame.Movement.ClickToMoveInput>();
             var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
             Interactable sill = Find("Study_FarSill");
+            Transform outside = OutsidePoint(sill);
             ClueDefinition trace = _case.Definition.FindClue("desk_trace");
             Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard), "The player should start in the yard");
 
             Vector3 screen = Camera.main.WorldToScreenPoint(sill.GetComponentInChildren<Collider>().bounds.center);
             Assert.That(input.HandleClick(screen).Rejection, Is.EqualTo(RpgGame.Movement.ClickRejection.HandledByInteractable),
                 "The click didn't reach the far sill");
-            Assert.That(RoomOf(_interactor.PendingDestination), Is.EqualTo(Room.Study), "Walking to a spot outside the study");
+            Assert.That(FirstCaseMovementTests.FlatDistance(_interactor.PendingDestination, outside.position), Is.LessThan(0.5f),
+                "From the yard the player should use the point under the window");
 
-            bool wentThroughTheDoor = false;
             float deadline = Time.time + 25f;
             while (!_ui.IsPopupOpen && Time.time < deadline)
             {
-                Assert.That(_case.State.HasSeen(trace, "far_sill"), Is.False,
-                    $"Seen from {RoomOf(mover.transform.position)} at {mover.transform.position}");
-                if (RoomOf(mover.transform.position) == Room.Study) wentThroughTheDoor = true;
+                Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard), "Went into the house");
+                Assert.That(_case.State.HasSeen(trace, "far_sill"), Is.False, "Seen before arriving");
                 yield return null;
             }
 
             Assert.That(_ui.IsPopupOpen, Is.True, "The far sill was never inspected");
-            Assert.That(wentThroughTheDoor, Is.True);
-            Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Study), "Inspected from outside the study");
-            Assert.That(FirstCaseMovementTests.FlatDistance(mover.transform.position, sill.InteractionPoint.position), Is.LessThan(0.6f));
-            Assert.That(_case.State.HasSeen(trace, "far_sill"), Is.True);
+            Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard));
+            Assert.That(FirstCaseMovementTests.FlatDistance(mover.transform.position, outside.position), Is.LessThan(0.6f));
+            Assert.That(_ui.PopupBody, Is.EqualTo(sill.Definition.InspectText));
+            Assert.That(_case.State.HasSeen(trace, "far_sill"), Is.True, "Same observation as from inside");
             Assert.That(_case.State.HasClue(trace), Is.False, "Healthy plants alone shouldn't make a journal entry");
             _journal.Open();
             Assert.That(_journal.Entries, Is.Empty);
         }
 
-        /// <summary>No interaction may snap to a spot in another room (through a wall or window) — checked for all.</summary>
+        /// <summary>From inside the study the inside point is the shorter walk, so that one is used.</summary>
+        [UnityTest, Timeout(40000)]
+        public IEnumerator InspectingTheFarSillFromTheStudy_UsesTheInsidePoint()
+        {
+            var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
+            Interactable sill = Find("Study_FarSill");
+            Assert.That(mover.Agent.Warp(FirstCaseMovementTests.StudyPoint), Is.True);
+            yield return null;
+
+            Assert.That(_interactor.Interact(sill), Is.True);
+            Assert.That(FirstCaseMovementTests.FlatDistance(_interactor.PendingDestination, sill.InteractionPoint.position), Is.LessThan(0.5f),
+                "From the study the player should use the inside point");
+            float deadline = Time.time + 15f;
+            while (!_ui.IsPopupOpen && Time.time < deadline)
+            {
+                Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Study), "Left the study");
+                yield return null;
+            }
+
+            Assert.That(_ui.IsPopupOpen, Is.True);
+            Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Study));
+        }
+
+        /// <summary>
+        /// Nothing is used through a wall: every explicit point is on the NavMesh where it was placed, and in the object's
+        /// own room. The only exception is the far sill's point under its window, which the owner asked for.
+        /// </summary>
         [Test]
-        public void EveryInteractionPoint_ResolvesToItself_InTheObjectsRoom()
+        public void EveryInteractionPoint_ResolvesToItself_InAnAllowedRoom()
         {
             var resolver = new InteractionPointResolver(new RpgGame.Movement.UnityNavMeshSampler(), 0.5f, 2.5f);
             Vector3 start = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>().transform.position;
+            var throughAWindow = new Dictionary<string, Room> { ["Study_FarSill"] = Room.Yard };
+            var seenExceptions = new HashSet<string>();
+
             foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                Assert.That(it.InteractionPoint, Is.Not.Null, $"{it.name} has no interaction point");
-                Assert.That(resolver.TryResolve(it.InteractionPointPosition, it.transform.position, out Vector3 dest), Is.True,
-                    $"{it.name}'s interaction point is off the NavMesh");
-                Assert.That(FirstCaseMovementTests.FlatDistance(dest, it.InteractionPoint.position), Is.LessThan(0.5f),
-                    $"{it.name} resolves away from its interaction point");
-                Assert.That(RoomOf(dest), Is.EqualTo(ExpectedRoom(it.name)), $"{it.name} is used from the wrong room");
+                Assert.That(it.InteractionPoint, Is.Not.Null, $"{it.name} has no main interaction point");
+                Assert.That(RoomOf(it.InteractionPoint.position), Is.EqualTo(ExpectedRoom(it.name)),
+                    $"{it.name}'s main point isn't in its own room");
+                foreach (Transform point in it.InteractionPoints)
+                {
+                    Assert.That(resolver.TryResolve(point.position, it.transform.position, out Vector3 dest), Is.True,
+                        $"{it.name}/{point.name} is off the NavMesh");
+                    Assert.That(FirstCaseMovementTests.FlatDistance(dest, point.position), Is.LessThan(0.5f),
+                        $"{it.name}/{point.name} resolves away from where it was placed");
 
-                var path = new UnityEngine.AI.NavMeshPath();
-                UnityEngine.AI.NavMesh.CalculatePath(start, dest, UnityEngine.AI.NavMesh.AllAreas, path);
-                Assert.That(path.status, Is.EqualTo(UnityEngine.AI.NavMeshPathStatus.PathComplete), $"Can't walk to {it.name}");
+                    Room room = RoomOf(dest);
+                    if (room != ExpectedRoom(it.name))
+                    {
+                        Assert.That(throughAWindow.TryGetValue(it.name, out Room allowed) && allowed == room, Is.True,
+                            $"{it.name}/{point.name} is used from the {room}, through a wall");
+                        seenExceptions.Add(it.name);
+                    }
+
+                    var path = new UnityEngine.AI.NavMeshPath();
+                    UnityEngine.AI.NavMesh.CalculatePath(start, dest, UnityEngine.AI.NavMesh.AllAreas, path);
+                    Assert.That(path.status, Is.EqualTo(UnityEngine.AI.NavMeshPathStatus.PathComplete), $"Can't walk to {it.name}/{point.name}");
+                }
             }
+
+            Assert.That(seenExceptions, Is.EquivalentTo(throughAWindow.Keys), "The far sill should have its window point");
         }
 
         /// <summary>The owner's pacing: far sill (nothing yet), desk sill (entry + comparison), desk (inkstand line).</summary>
@@ -243,6 +287,14 @@ namespace RpgGame.Tests.PlayMode
         }
 
         // ---------- helpers ----------
+
+        private static Transform OutsidePoint(Interactable it)
+        {
+            foreach (Transform p in it.InteractionPoints)
+                if (p != it.InteractionPoint) return p;
+            Assert.Fail($"{it.name} has no second interaction point");
+            return null;
+        }
 
         private enum Room { Study, Kitchen, Yard }
 
