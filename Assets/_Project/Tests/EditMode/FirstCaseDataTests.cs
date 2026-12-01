@@ -51,7 +51,8 @@ namespace RpgGame.Tests.EditMode
             ClueDefinition clock = _case.FindClue("stopped_clock");
             Assert.That(clock.Check.HasCheck && clock.Check.Skill == Skill.ArcaneSense, Is.True);
             Assert.That(clock.CheckText, Does.Contain("seized by a draw, not broken"));
-            Assert.That(clock.CheckText, Does.Contain("9:40"));
+            Assert.That(ClueText.BaseText(clock, _case), Does.Contain("9:40"), "The stop time is in the base text");
+            Assert.That(ClueText.FindingText(clock, _case), Does.Not.Contain("9:40"), "...and not repeated by the finding");
 
             ClueDefinition layers = _case.FindClue("circle_two_layers");
             Assert.That(layers.Check.HasCheck && layers.Check.Skill == Skill.ArcaneSense, Is.True);
@@ -144,6 +145,44 @@ namespace RpgGame.Tests.EditMode
                 Assert.That(d.Observations[0].Clue, Is.SameAs(trace));
                 Assert.That(d.Observations[0].Observation, Is.EqualTo(observation));
             }
+        }
+
+        /// <summary>
+        /// Owner rule (PR #20): a skill finding adds only what the skill reveals. Checked against everything the player
+        /// already reads with it: the clue's base text and the inspect text of every object that carries the clue.
+        /// Also: no text (clue or inspect) leaves a placeholder unfilled.
+        /// </summary>
+        [Test]
+        public void SkillFindings_AddOnlyWhatTheSkillReveals_AndEveryFactResolves()
+        {
+            var values = new System.Collections.Generic.List<string>(ClueFacts.AllValues(_case));
+            var definitions = new System.Collections.Generic.List<RpgGame.Interaction.InteractableDefinition>();
+            foreach (string guid in AssetDatabase.FindAssets("t:InteractableDefinition", new[] { "Assets/_Project/Data/Interactables" }))
+                definitions.Add(AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>(AssetDatabase.GUIDToAssetPath(guid)));
+
+            foreach (RpgGame.Interaction.InteractableDefinition d in definitions)
+            {
+                var onIt = new System.Collections.Generic.List<ClueDefinition>(d.Clues);
+                foreach (ObservationRef o in d.Observations) onIt.Add(o.Clue);
+                Assert.That(CaseValidation.Unresolved(ClueFacts.Resolve(d.InspectText, _case, onIt)), Is.Null,
+                    $"{d.name}'s inspect text has a placeholder its clues don't fill");
+            }
+
+            int checkedFindings = 0;
+            foreach (ClueDefinition clue in _case.Clues)
+            {
+                string finding = ClueText.FindingText(clue, _case);
+                if (finding == null) continue;
+                checkedFindings++;
+                var seen = new System.Text.StringBuilder(ClueText.BaseText(clue, _case));
+                foreach (RpgGame.Interaction.InteractableDefinition d in definitions)
+                    if (System.Array.IndexOf(d.Clues, clue) >= 0)
+                        seen.Append(' ').Append(ClueFacts.Resolve(d.InspectText, _case, d.Clues));
+                Assert.That(CaseValidation.FindingRepeats(finding, seen.ToString(), values), Is.Empty,
+                    $"'{clue.Id}' finding \"{finding}\" repeats what the player already reads");
+            }
+
+            Assert.That(checkedFindings, Is.EqualTo(2), "The clock and the circle's layers have skill findings");
         }
 
         [Test]

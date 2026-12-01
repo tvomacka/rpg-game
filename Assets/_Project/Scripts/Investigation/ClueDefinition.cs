@@ -21,6 +21,9 @@ namespace RpgGame.Investigation
         [Tooltip("Optional: lines found one at a time on different objects, each added to this entry (see ClueObservation).")]
         public System.Collections.Generic.List<ClueObservation> Observations = new();
 
+        [Tooltip("Values its texts (and its objects' inspect texts) insert as {key}, so each is written once.")]
+        public System.Collections.Generic.List<ClueFact> Facts = new();
+
         [Tooltip("Not needed for the right ending.")]
         public bool Optional;
 

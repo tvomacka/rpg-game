@@ -33,7 +33,13 @@ namespace RpgGame.Investigation
             if (observations != null)
                 foreach (ObservationRef o in observations)
                     State.Observe(o.Clue, o.Observation);
-            return ClueText.Inspect(inspectText, clues, State);
+            // The object's text may insert facts from any clue on it, including clues it only adds observations to.
+            var onIt = new List<ClueDefinition>();
+            if (clues != null) onIt.AddRange(clues);
+            if (observations != null)
+                foreach (ObservationRef o in observations)
+                    if (o.Clue != null && !onIt.Contains(o.Clue)) onIt.Add(o.Clue);
+            return ClueText.Inspect(inspectText, onIt, State);
         }
 
         /// <summary>

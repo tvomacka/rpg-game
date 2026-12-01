@@ -46,7 +46,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_journal.IsOpen, Is.True);
             Assert.That(_journal.Entries.Count, Is.EqualTo(1));
             Assert.That(_journal.Entries[0].Title, Is.EqualTo("Stopped clock"));
-            Assert.That(_journal.EntryText("stopped_clock"), Does.StartWith(_case.Definition.FindClue("stopped_clock").Text));
+            Assert.That(_journal.EntryText("stopped_clock"), Does.StartWith(ClueText.BaseText(_case.Definition.FindClue("stopped_clock"), _case.Definition)));
 
             _journal.Toggle();
             Assert.That(_journal.IsOpen, Is.False);
@@ -62,12 +62,13 @@ namespace RpgGame.Tests.PlayMode
             yield return Inspect("Study_Clock"); // Arcane Sense is trained by default
             _journal.Open();
             ClueDefinition clock = _case.Definition.FindClue("stopped_clock");
-            string finding = ClueText.Finding(clock);
-            Assert.That(finding, Does.StartWith("[Arcane Sense] ").And.Contain("seized by a draw, not broken").And.Contain("9:40"));
+            string finding = ClueText.Finding(clock, _case.Definition);
+            Assert.That(finding, Is.EqualTo("[Arcane Sense] The spring was seized by a draw, not broken."),
+                "The finding adds only what the skill reveals; the stop time is in the base text");
 
             Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding), "The popup must show the finding");
             string journal = _journal.EntryText("stopped_clock");
-            Assert.That(journal, Is.EqualTo(clock.Text + "\n" + finding), "The journal must hold exactly what the popup showed");
+            Assert.That(journal, Is.EqualTo(ClueText.BaseText(clock, _case.Definition) + "\n" + finding), "The journal must hold exactly what the popup showed");
 
             _debugSkills.Toggle(Skill.ArcaneSense);
             Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(journal), "Toggling the skill off took the finding back");
@@ -83,16 +84,16 @@ namespace RpgGame.Tests.PlayMode
             ClueDefinition clock = _case.Definition.FindClue("stopped_clock");
             _debugSkills.Toggle(Skill.ArcaneSense); // untrained
             yield return Inspect("Study_Clock");
-            Assert.That(_ui.PopupBody, Is.EqualTo(Find("Study_Clock").Definition.InspectText), "Something extra was shown");
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(clock.Text), "Something extra was recorded");
+            Assert.That(_ui.PopupBody, Is.EqualTo(ClueFacts.Resolve(Find("Study_Clock").Definition.InspectText, _case.Definition, new[] { clock })), "Something extra was shown");
+            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition)), "Something extra was recorded");
 
             _debugSkills.Toggle(Skill.ArcaneSense); // trained: nothing changes until the player looks again
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(clock.Text));
+            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition)));
 
             yield return Inspect("Study_Clock");
-            string finding = ClueText.Finding(clock);
+            string finding = ClueText.Finding(clock, _case.Definition);
             Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding));
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(clock.Text + "\n" + finding));
+            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition) + "\n" + finding));
             Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: Stopped clock"));
         }
 
@@ -131,8 +132,8 @@ namespace RpgGame.Tests.PlayMode
 
             _debugSkills.Toggle(Skill.ArcaneSense); // trained again
             yield return Inspect("Study_ChalkCircle");
-            string finding = ClueText.Finding(layers);
-            Assert.That(finding, Does.StartWith("[Arcane Sense] ").And.Contain("two layers"));
+            string finding = ClueText.Finding(layers, _case.Definition);
+            Assert.That(finding, Does.StartWith("[Arcane Sense] ").And.Contain("two layers").And.Not.Contain("{"));
             Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding));
             Assert.That(_journal.EntryText("circle_two_layers"), Is.EqualTo(finding), "Journal differs from the popup");
 

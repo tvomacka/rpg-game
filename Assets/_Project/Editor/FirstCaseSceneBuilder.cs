@@ -47,7 +47,8 @@ namespace RpgGame.Editor
         /// <summary>Centre of the chalk circle under the rug. The circle clues' trace data uses the same point.</summary>
         public static readonly Vector3 ChalkCircleCentre = new(-2.6f, 0f, 0.4f);
         private const float ChalkCircleRadius = 0.5f;
-        private const int StoppedHour = 9, StoppedMinute = 40; // 9:40 pm, when the circle fired
+        /// <summary>The fact on the stopped-clock clue that the clock face shows ("9:40"); the clue texts insert the same value.</summary>
+        private const string StoppedAtFact = "stopped_at";
 
         private const int IgnoreRaycastLayer = 2;
         private const int NotWalkableArea = 1; // built-in NavMesh area index
@@ -354,18 +355,18 @@ namespace RpgGame.Editor
             // Heart drops: their own interactable on the desk (a sibling, so the desk's highlight doesn't include them).
             Interactable drops = MakeInteractable("Study_HeartDrops", props, new Vector3(-2.35f, deskTop, 1.75f),
                 Definition("Study_HeartDrops", "Heart drops", InteractionKind.Inspect,
-                    "A small brown bottle with a healer's label: \"Ten drops at night, for the heart.\" Half of it is gone.",
+                    "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone.",
                     Clue("heart_tonic")),
                 interactionPoint: new Vector3(-2.3f, 0f, 0.8f));
             Place("Prop_HeartDrops", drops.transform, Vector3.zero);
 
             Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-4.3f, 0f, NorthInner),
                 Definition("Study_Clock", "Wall clock", InteractionKind.Inspect,
-                    "A plain wall clock in a brass case, hung beside the desk. Its hands have stopped at twenty to ten.",
+                    "A plain wall clock in a brass case, hung beside the desk. Its hands have stopped at {stopped_at}.",
                     Clue("stopped_clock")),
                 interactionPoint: new Vector3(-4.3f, 0f, 0.9f));
             GameObject clockModel = Place("Prop_WallClock", clock.transform, Vector3.zero); // hangs 1.8 m up, face toward −z
-            BuildClockFace(clock.transform, PlaceholderArtBuilder.RendererBounds(clockModel), mats);
+            BuildClockFace(clock.transform, PlaceholderArtBuilder.RendererBounds(clockModel), mats, StoppedAt(Clue("stopped_clock")));
 
             // The window is the second of four pieces in the north wall: centred at x = −5.2 + 1.5 × 2.6.
             float windowX = -HouseWidth / 2f - WallThickness / 2f + 1.5f * (HouseWidth + WallThickness) / 4f;
@@ -493,6 +494,19 @@ namespace RpgGame.Editor
             return b;
         }
 
+        /// <summary>The clock's stop time, read from the clue's fact ("H:MM") so the face and the texts share one value.</summary>
+        private static (int Hour, int Minute) StoppedAt(ClueDefinition clock)
+        {
+            string value = null;
+            foreach (ClueFact f in clock.Facts)
+                if (f.Key == StoppedAtFact) value = f.Value;
+            string[] parts = value?.Split(':');
+            if (parts == null || parts.Length != 2 || !int.TryParse(parts[0], out int h) || !int.TryParse(parts[1], out int m) ||
+                h < 0 || h > 23 || m < 0 || m > 59)
+                throw new InvalidOperationException($"Clue '{clock.Id}' needs a '{StoppedAtFact}' fact like \"9:40\", has \"{value}\".");
+            return (h, m);
+        }
+
         /// <summary>Three potted plants in a row along a sill (local +x).</summary>
         private static void PlantRow(Transform sill)
         {
@@ -505,7 +519,7 @@ namespace RpgGame.Editor
         /// Hands and quarter marks on the plate the clock is made of, so the stopped time reads from the camera.
         /// The face looks toward −z; seen from the room, 12 is up (+y) and 3 is to the right (+x).
         /// </summary>
-        private static void BuildClockFace(Transform clock, Bounds face, Materials mats)
+        private static void BuildClockFace(Transform clock, Bounds face, Materials mats, (int Hour, int Minute) time)
         {
             Vector3 centre = clock.InverseTransformPoint(face.center);
             centre.z = clock.InverseTransformPoint(face.min).z - 0.006f; // just in front of the plate
@@ -513,8 +527,8 @@ namespace RpgGame.Editor
 
             for (int h = 0; h < 12; h += 3)
                 ClockPiece($"Mark_{(h == 0 ? 12 : h)}", clock, centre, h * 30f, radius * 0.78f, radius * 0.14f, 0.03f, mats.ClockHand);
-            float minuteAngle = StoppedMinute * 6f;
-            float hourAngle = (StoppedHour % 12 + StoppedMinute / 60f) * 30f;
+            float minuteAngle = time.Minute * 6f;
+            float hourAngle = (time.Hour % 12 + time.Minute / 60f) * 30f;
             ClockPiece("HourHand", clock, centre, hourAngle, radius * 0.27f, radius * 0.54f, 0.04f, mats.ClockHand);
             ClockPiece("MinuteHand", clock, centre, minuteAngle, radius * 0.37f, radius * 0.74f, 0.025f, mats.ClockHand);
         }

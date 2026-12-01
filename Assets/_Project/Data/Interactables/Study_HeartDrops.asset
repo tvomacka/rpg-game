@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Heart drops
   Action: 0
-  InspectText: 'A small brown bottle with a healer''s label: "Ten drops at night,
-    for the heart." Half of it is gone.'
+  InspectText: "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone."
   Clues:
   - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}

@@ -132,9 +132,9 @@ namespace RpgGame.Investigation
         {
             Rebuild();
             if (_notification == null) return;
-            _recent.Add(clue.Title);
+            _recent.Add(ClueText.Title(clue, _case.Definition));
             // The latest by name; any others found while it shows are counted, so the line stays short.
-            _notificationText.text = "New clue: " + clue.Title + (_recent.Count > 1 ? $" (+{_recent.Count - 1} more)" : "");
+            _notificationText.text = "New clue: " + ClueText.Title(clue, _case.Definition) + (_recent.Count > 1 ? $" (+{_recent.Count - 1} more)" : "");
             _notification.SetActive(true);
             _notificationUntil = Time.unscaledTime + _notificationSeconds;
         }
@@ -145,7 +145,7 @@ namespace RpgGame.Investigation
             Rebuild();
             if (_notification == null) return;
             _recent.Clear();
-            _notificationText.text = "Journal updated: " + clue.Title;
+            _notificationText.text = "Journal updated: " + ClueText.Title(clue, _case.Definition);
             _notification.SetActive(true);
             _notificationUntil = Time.unscaledTime + _notificationSeconds;
         }
@@ -161,7 +161,7 @@ namespace RpgGame.Investigation
             {
                 JournalEntryView view = Instantiate(_entryTemplate, _entryParent);
                 view.name = "Entry_" + clue.Id;
-                view.Show(clue.Id, clue.Title, ClueText.Journal(clue, _case.State));
+                view.Show(clue.Id, ClueText.Title(clue, _case.Definition), ClueText.Journal(clue, _case.State));
                 view.gameObject.SetActive(true);
                 _entries.Add(view);
             }

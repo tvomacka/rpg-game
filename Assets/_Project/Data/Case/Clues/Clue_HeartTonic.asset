@@ -14,7 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: heart_tonic
   Title: "Heart tonic"
-  Text: "A bottle of heart drops stands on Aldric's desk, half used. The label is in the town healer's hand: \"Ten drops at night, for the heart.\""
+  Text: "A bottle of heart drops stands on Aldric's desk, {amount} used. The label is in the town healer's hand: \"{label}\""
+  Facts:
+  - Key: label
+    Value: "Ten drops at night, for the heart."
+  - Key: amount
+    Value: "half"
   Optional: 0
   Check:
     HasCheck: 0

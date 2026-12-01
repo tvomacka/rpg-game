@@ -138,7 +138,10 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.IsPopupOpen, Is.True, "Inspect popup never opened");
             Assert.That(_ui.PopupTitle, Is.EqualTo(clock.DisplayName));
             // M3 appends what the player's skills notice (the clock's Arcane Sense reading) after the object's own text.
-            Assert.That(_ui.PopupBody, Does.StartWith(clock.Definition.InspectText));
+            // Facts like the stop time are filled in from the clue data.
+            Assert.That(_ui.PopupBody, Does.StartWith(RpgGame.Investigation.ClueFacts.Resolve(
+                clock.Definition.InspectText, null, clock.Definition.Clues)));
+            Assert.That(_ui.PopupBody, Does.Not.Contain("{"), "A placeholder was left in the popup");
             Assert.That(FirstCaseMovementTests.FlatDistance(_mover.transform.position, clock.InteractionPoint.position),
                 Is.LessThan(0.6f), "Popup opened before the player got there");
 

@@ -42,11 +42,73 @@ namespace RpgGame.Investigation
                 if (clue.IsMagical) ValidateTrace(clue, who, workings, errors);
             }
 
+            // Facts: every placeholder resolves, and a skill finding adds only what the skill reveals.
+            var values = new List<string>(ClueFacts.AllValues(c));
+            foreach (ClueDefinition clue in c.Clues)
+            {
+                if (clue == null) continue;
+                string who = $"Clue '{clue.Id}'";
+                var texts = new List<string> { clue.Title, clue.Text, clue.CheckText };
+                foreach (ClueObservation o in clue.Observations) texts.Add(o?.Text);
+                foreach (string t in texts)
+                    if (Unresolved(ClueFacts.Resolve(t, c, new[] { clue })) is { } p) errors.Add($"{who}: unknown placeholder {p}.");
+
+                foreach (string r in FindingRepeats(ClueText.FindingText(clue, c), ClueText.BaseText(clue, c), values))
+                    errors.Add($"{who}: its skill finding repeats {r} from its base text.");
+            }
+
             ValidateIds(c.Suspects, s => s.Id, "suspect", errors);
             ValidateIds(c.Methods, m => m.Id, "method", errors);
             ValidateIds(c.Endings, e => e.Id, "ending", errors);
             return errors;
         }
+
+        private static readonly System.Text.RegularExpressions.Regex PlaceholderLeft = new(@"\{[A-Za-z_]+(:[A-Za-z0-9_]+)?\}");
+        private static readonly System.Text.RegularExpressions.Regex NumberOrTime = new(@"\d+(?::\d\d)?");
+
+        /// <summary>A placeholder still in a resolved text, or null.</summary>
+        public static string Unresolved(string resolved)
+        {
+            if (string.IsNullOrEmpty(resolved)) return null;
+            System.Text.RegularExpressions.Match m = PlaceholderLeft.Match(resolved);
+            return m.Success ? m.Value : null;
+        }
+
+        /// <summary>
+        /// What a skill finding repeats from the base text the player already reads (owner rule, PR #20): a whole
+        /// sentence, a data value (a fact, a trace age, a layer count) or a number/time. A finding adds only what the
+        /// skill reveals. Returns a description of each repeat; empty if none.
+        /// </summary>
+        public static List<string> FindingRepeats(string finding, string baseText, IEnumerable<string> dataValues)
+        {
+            var repeats = new List<string>();
+            if (string.IsNullOrWhiteSpace(finding) || string.IsNullOrWhiteSpace(baseText)) return repeats;
+            string f = Normalise(finding), b = Normalise(baseText);
+
+            foreach (string sentence in finding.Split('.', '!', '?', ':', ';'))
+            {
+                string s = Normalise(sentence);
+                if (s.Length > 3 && b.Contains(s)) repeats.Add($"the sentence \"{sentence.Trim()}\"");
+            }
+
+            if (dataValues != null)
+                foreach (string v in dataValues)
+                {
+                    string n = Normalise(v);
+                    if (n.Length > 0 && f.Contains(n) && b.Contains(n)) repeats.Add($"the value \"{v}\"");
+                }
+
+            foreach (System.Text.RegularExpressions.Match m in NumberOrTime.Matches(finding))
+                if (NumberOrTime.Matches(baseText) is { } inBase)
+                    foreach (System.Text.RegularExpressions.Match x in inBase)
+                        if (x.Value == m.Value) repeats.Add($"the number \"{m.Value}\"");
+            return repeats;
+        }
+
+        private static string Normalise(string s) =>
+            System.Text.RegularExpressions.Regex.Replace(
+                System.Text.RegularExpressions.Regex.Replace((s ?? string.Empty).ToLowerInvariant(), @"[^a-z0-9:]", " "),
+                @"\s+", " ").Trim();
 
         private static void ValidateObservations(ClueDefinition clue, string who, List<string> errors)
         {
