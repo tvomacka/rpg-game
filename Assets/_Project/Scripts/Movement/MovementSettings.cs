@@ -22,12 +22,19 @@ namespace RpgGame.Movement
         [Tooltip("How close to the destination counts as arrived, in metres.")]
         [Min(0f)] public float StoppingDistance = 0.1f;
 
+        [Tooltip("Local avoidance. It steers round other moving agents, but it also treats the NavMesh edge as an " +
+                 "obstacle: with it on, a path that turns at a door jamb runs along the edge and the agent brakes " +
+                 "to well under half speed in the doorway (issue #21). Off while the player is the only moving " +
+                 "agent; walls, props and NPCs are already baked into the NavMesh, so the path goes round them.")]
+        public ObstacleAvoidanceType ObstacleAvoidance = ObstacleAvoidanceType.NoObstacleAvoidance;
+
         public void ApplyTo(NavMeshAgent agent)
         {
             agent.speed = MoveSpeed;
             agent.angularSpeed = AngularSpeed;
             agent.acceleration = Acceleration;
             agent.stoppingDistance = StoppingDistance;
+            agent.obstacleAvoidanceType = ObstacleAvoidance;
         }
     }
 }

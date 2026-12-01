@@ -117,7 +117,7 @@ namespace RpgGame.Interaction
         private void Run(Interactable target)
         {
             if (target == null) return; // destroyed while we walked
-            _mover.Agent.ResetPath();
+            _mover.Stop();
 
             string body;
             if (target.Action == InteractionKind.Talk)
