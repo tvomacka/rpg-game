@@ -16,3 +16,4 @@ MonoBehaviour:
   AngularSpeed: 720
   Acceleration: 20
   StoppingDistance: 0.1
+  ObstacleAvoidance: 0
