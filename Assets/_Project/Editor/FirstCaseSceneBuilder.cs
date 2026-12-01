@@ -443,10 +443,10 @@ namespace RpgGame.Editor
             float shelfY = ClosestSurface(shelves, shelfLine, 1.1f);
             GameObject bread = Place("Prop_Bread", shelf.transform, new Vector3(-0.4f, 0f, 0.375f));
             bread.name = "Bread";
-            SitOn(bread, shelfY, top: false);
+            FitOnShelf(bread, shelves, shelfY);
             GameObject herbs = Place("Prop_Herbs", shelf.transform, new Vector3(0.3f, 0f, 0.375f), yaw: 60f);
             herbs.name = "Herbs";
-            SitOn(herbs, shelfY, top: false);
+            FitOnShelf(herbs, shelves, shelfY);
 
             // Yard.
             Interactable brazier = MakeInteractable("Yard_Brazier", props, new Vector3(-7f, 0f, -5f),
@@ -467,6 +467,30 @@ namespace RpgGame.Editor
             Npc("NPC_Hollen", npcs, new Vector3(-8f, 0f, -7.5f), yaw: 120f, settings, // watching the path from the gate
                 Definition("NPC_Hollen", "Hollen", InteractionKind.Talk, null),
                 interactionPoint: new Vector3(-6.9f, 0f, -6.9f));
+        }
+
+        /// <summary>
+        /// Puts <paramref name="item"/> on a shelf of <paramref name="shelves"/> at height <paramref name="shelfY"/>,
+        /// scaled down to the shelf's depth if needed and kept behind its front edge. Nothing may hang over the front:
+        /// it would carve the NavMesh in front of the shelf (PR #22's doorway test walks right past it).
+        /// </summary>
+        private static void FitOnShelf(GameObject item, GameObject shelves, float shelfY)
+        {
+            Bounds shelf = PlaceholderArtBuilder.RendererBounds(shelves);
+            Bounds b = SolidBounds(item);
+            float depth = shelf.size.z * 0.9f;
+            if (b.size.z > depth) item.transform.localScale *= depth / b.size.z;
+            b = SolidBounds(item);
+            item.transform.position += Vector3.forward * (shelf.center.z - b.center.z); // centred in depth
+            SitOn(item, shelfY, top: false);
+        }
+        /// <summary>Renderers and colliders together: a rotated box collider reaches further than its mesh, and the bake uses colliders.</summary>
+        private static Bounds SolidBounds(GameObject go)
+        {
+            Bounds b = PlaceholderArtBuilder.RendererBounds(go);
+            Physics.SyncTransforms();
+            foreach (Collider c in go.GetComponentsInChildren<Collider>()) b.Encapsulate(c.bounds);
+            return b;
         }
 
         /// <summary>Three potted plants in a row along a sill (local +x).</summary>
