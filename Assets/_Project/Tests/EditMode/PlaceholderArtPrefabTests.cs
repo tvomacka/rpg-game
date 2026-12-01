@@ -24,10 +24,12 @@ namespace RpgGame.Tests.EditMode
             // Study
             "Prop_Desk", "Prop_Chair", "Prop_Rug", "Prop_PlantPot_Small", "Prop_PlantPot_Large",
             "Prop_Bookshelf", "Prop_Ledger", "Prop_WallClock",
+            "Prop_SideTable", "Prop_HeartDrops", "Prop_Inkstand", "Prop_Hairbrush",
             // Kitchen
             "Prop_KitchenTable", "Prop_Stool", "Prop_KitchenShelves", "Prop_Barrel", "Prop_Keg", "Prop_Crates", "Prop_Hearth",
+            "Prop_Bread", "Prop_Herbs",
             // Yard
-            "Prop_Brazier", "Prop_Fence", "Prop_FenceGate",
+            "Prop_Brazier", "Prop_Fence", "Prop_FenceGate", "Prop_Papers",
             // House pieces
             "House_Wall", "House_WallDoorway", "House_WallWindow", "House_WallLow", "House_Floor",
         };

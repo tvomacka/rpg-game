@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b36f867f7744518b2e625807ca40aad, type: 3}
+  m_Name: FirstCase
+  m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.CaseDefinition
+  Id: stopped_clock
+  Title: "The Stopped Clock"
+  Clues:
+  - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
+  - {fileID: 11400000, guid: 829ffd7953454c7ebffe437e8c63211a, type: 2}
+  - {fileID: 11400000, guid: cdcbb0a289354bf0bb6d949df953c64f, type: 2}
+  - {fileID: 11400000, guid: c7a6ce9af17c49238b375a213158e0d8, type: 2}
+  - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
+  - {fileID: 11400000, guid: 09fde03cf1c8459898db79736dd30964, type: 2}
+  - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}
+  - {fileID: 11400000, guid: 8e627c45efbc43ac9814ee7c68dc661d, type: 2}
+  - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
+  - {fileID: 11400000, guid: 08e03f40943c43dbad7ad1d1f883e246, type: 2}
+  Suspects:
+  - Id: hollen
+    Name: "Hollen"
+  - Id: mira
+    Name: "Mira"
+  Methods:
+  - Id: triggered_targeted_life
+    Description: "A triggered chalk circle, targeted at Aldric, that strained his weak heart (a Life working)"
+  - Id: cast_in_person
+    Description: "A working cast by someone in the study with him"
+  - Id: scroll
+    Description: "A scroll used in the study"
+  - Id: natural_death
+    Description: "Natural death: his weak heart simply failed"
+  Endings:
+  - Id: right
+    Outcome: 0
+    Title: "Justice for Aldric"
+    Text: "You lay it out for the magistrate: the circle under the rug, the hair from Aldric's own brush, the loan note, and a partner who always asked after his heart. Hollen is arrested. The mage who drew the circle is still out there."
+  - Id: partial
+    Outcome: 1
+    Title: "The alibi holds"
+    Text: "You name Hollen, but say the working was cast by someone in the room. Half the guild saw Hollen at the guild hall all evening. The case collapses in court."
+  - Id: wrong_mira
+    Outcome: 2
+    Title: "The wrong hands"
+    Text: "Mira is taken away. She remembers nothing of that night, which is exactly what the real culprit wanted."
+  - Id: wrong_natural
+    Outcome: 2
+    Title: "Heart failure"
+    Text: "You agree with the healer. Aldric's sister pays you and doesn't thank you. Hollen comes to the funeral."
+  - Id: wrong_scroll
+    Outcome: 2
+    Title: "No scroll here"
+    Text: "Your scroll doesn't fit what's in the study. The magistrate thanks you for your time and sends you home."

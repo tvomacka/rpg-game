@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Rug
   Action: 0
-  InspectText: A thick woven rug. It covers most of the study floor.
+  InspectText: 'A thick woven rug in front of the desk. You fold it back: there is
+    chalk on the floorboards underneath.'
+  Clues:
+  - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}

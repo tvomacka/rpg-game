@@ -1,5 +1,8 @@
+using RpgGame.Investigation;
+using System.Collections.Generic;
 using RpgGame.Movement;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 
 namespace RpgGame.Interaction
@@ -20,6 +23,8 @@ namespace RpgGame.Interaction
         [SerializeField] private InteractionSettings _settings;
         [SerializeField] private InteractionUi _ui;
         [SerializeField] private ClickMarker _marker;
+        [Tooltip("Optional. Without it, inspecting shows the object's text and grants no clues.")]
+        [SerializeField] private CaseRunner _case;
 
         private PendingInteraction<Interactable> _pending;
         private InteractionPointResolver _resolver;
@@ -64,9 +69,9 @@ namespace RpgGame.Interaction
             if (!enabled || target == null) return false;
             CancelAndDismiss();
 
-            if (!_resolver.TryResolve(target.InteractionPointPosition, target.transform.position, out Vector3 destination))
+            if (!TryChooseDestination(target, out Vector3 destination))
             {
-                Debug.LogWarning($"'{target.name}' has no reachable spot within {_settings.FallbackRange} m.", target);
+                Debug.LogWarning($"'{target.name}' has no interaction point on the NavMesh.", target);
                 return false;
             }
 
@@ -75,6 +80,40 @@ namespace RpgGame.Interaction
             _requestFrame = Time.frameCount;
             if (_marker != null) _marker.Show(destination);
             return true;
+        }
+
+        /// <summary>
+        /// Every explicit interaction point that is on the NavMesh, then the one with the shortest walk from here.
+        /// No points at all: the resolver's fallback near the object.
+        /// </summary>
+        private bool TryChooseDestination(Interactable target, out Vector3 destination)
+        {
+            var candidates = new List<Vector3>();
+            IReadOnlyList<Transform> points = target.InteractionPoints;
+            if (points.Count == 0)
+            {
+                if (_resolver.TryResolve(null, target.transform.position, out Vector3 fallback)) candidates.Add(fallback);
+            }
+            else
+            {
+                foreach (Transform p in points)
+                    if (_resolver.TryResolve(p.position, target.transform.position, out Vector3 d)) candidates.Add(d);
+            }
+
+            return InteractionPointChooser.TryChoose(candidates, WalkLength, out destination);
+        }
+
+        private NavMeshPath _path; // created on first use: not in a MonoBehaviour field initializer
+
+        private float? WalkLength(Vector3 destination)
+        {
+            _path ??= new NavMeshPath();
+            if (!NavMesh.CalculatePath(_mover.Agent.nextPosition, destination, NavMesh.AllAreas, _path)) return null;
+            if (_path.status != NavMeshPathStatus.PathComplete) return null;
+            float length = 0f;
+            Vector3[] corners = _path.corners;
+            for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
+            return length;
         }
 
         /// <summary>The player clicked somewhere that isn't an interactable.</summary>
@@ -130,11 +169,16 @@ namespace RpgGame.Interaction
             }
             else
             {
-                body = target.Definition != null ? target.Definition.InspectText : string.Empty;
+                InteractableDefinition def = target.Definition;
+                string text = def != null ? def.InspectText : string.Empty;
+                body = _case != null && def != null ? _case.Inspect(text, def.Clues) : text;
             }
 
             _popupOrigin = transform.position;
             if (_ui != null) _ui.ShowPopup(target.DisplayName, body);
+            if (target.Action == InteractionKind.Inspect)
+                foreach (IInspectHandler handler in target.GetComponents<IInspectHandler>())
+                    handler.OnInspected();
         }
 
         private void TurnTowardsTarget()

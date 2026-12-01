@@ -1,3 +1,4 @@
+using RpgGame.Investigation;
 using UnityEngine;
 
 namespace RpgGame.Interaction
@@ -22,5 +23,8 @@ namespace RpgGame.Interaction
 
         [Tooltip("Inspect only: the text the popup shows.")]
         [TextArea(2, 6)] public string InspectText;
+
+        [Tooltip("Inspect only: clues the player finds by inspecting this. Several objects may grant the same clue; it's found once.")]
+        public ClueDefinition[] Clues = new ClueDefinition[0];
     }
 }

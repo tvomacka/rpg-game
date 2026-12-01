@@ -1,5 +1,6 @@
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace RpgGame.CameraControl
@@ -46,7 +47,9 @@ namespace RpgGame.CameraControl
         private void Update()
         {
             float scroll = _zoom.ReadValue<Vector2>().y;
-            if (scroll != 0f) _targetSize = OrthoZoom.ApplyScroll(_targetSize, scroll, _limits);
+            // Scrolling over UI (the journal's list) scrolls the UI, not the camera.
+            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (scroll != 0f && !overUi) _targetSize = OrthoZoom.ApplyScroll(_targetSize, scroll, _limits);
 
             LensSettings lens = _camera.Lens;
             lens.OrthographicSize = OrthoZoom.Smooth(lens.OrthographicSize, _targetSize, _sharpness, Time.deltaTime);

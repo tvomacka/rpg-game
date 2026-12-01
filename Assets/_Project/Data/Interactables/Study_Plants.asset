@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Windowsill plants
   Action: 0
-  InspectText: A row of potted herbs on the windowsill.
+  InspectText: Potted herbs on the windowsill by the desk. They are withered and
+    brown, and their leaves crumble at a touch.
+  Clues:
+  - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}

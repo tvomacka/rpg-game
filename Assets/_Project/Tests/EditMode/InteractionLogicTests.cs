@@ -74,12 +74,13 @@ namespace RpgGame.Tests.EditMode
         }
 
         [Test]
-        public void InteractionPointOffTheNavMesh_FallsBackToTheObject()
+        public void InteractionPointOffTheNavMesh_IsUnreachable_NotGuessedNearTheObject()
         {
+            // The nearest NavMesh to an object on a wall can be on the wall's other side: never fall back to it.
             _navMesh.Walkable.Add(BesideDesk);
             var insideAWall = new Vector3(-3f, 0f, 0f);
-            Assert.That(_resolver.TryResolve(insideAWall, Desk, out Vector3 destination), Is.True);
-            Assert.That(destination, Is.EqualTo(BesideDesk));
+            Assert.That(_resolver.TryResolve(insideAWall, Desk, out _), Is.False);
+            Assert.That(_navMesh.Ranges, Is.EqualTo(new[] { 0.5f }), "Only the interaction point is sampled");
         }
 
         [Test]

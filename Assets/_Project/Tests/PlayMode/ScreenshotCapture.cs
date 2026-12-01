@@ -91,6 +91,50 @@ namespace RpgGame.Tests.PlayMode
             yield return Capture(Camera.main, "011-FirstCase-art.png");
         }
 
+        /// <summary>
+        /// M3: a few clues found, the rug folded back over the revealed chalk circle, the clock just inspected
+        /// (popup with its Arcane Sense reading, "new clue" notification) and the journal open.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureJournalInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var ui = Object.FindAnyObjectByType<InteractionUi>();
+            var runner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
+            var journal = Object.FindAnyObjectByType<RpgGame.Investigation.JournalUi>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+
+            var byName = new System.Collections.Generic.Dictionary<string, Interactable>();
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                byName[it.name] = it;
+
+            // Found earlier (no walking needed for the shot): the trace, the drops, the rug and the circle under it.
+            foreach (string name in new[] { "Study_Plants", "Study_Desk", "Study_FarSill", "Study_HeartDrops", "Study_Rug", "Study_ChalkCircle" })
+            {
+                Interactable it = byName[name];
+                runner.Inspect(it.Definition.InspectText, it.Definition.Clues);
+                foreach (IInspectHandler h in it.GetComponents<IInspectHandler>()) h.OnInspected();
+            }
+
+            interactor.Interact(byName["Study_Clock"]);
+            float deadline = Time.time + 15f;
+            while (!ui.IsPopupOpen && Time.time < deadline) yield return null;
+            journal.Open();
+            yield return new WaitForSeconds(1.5f); // camera settles
+
+            Camera cam = Camera.main;
+            foreach (Canvas canvas in new[] { ui.GetComponent<Canvas>(), journal.GetComponent<Canvas>() })
+            {
+                canvas.renderMode = RenderMode.ScreenSpaceCamera; // overlay UI doesn't render into a camera's RenderTexture
+                canvas.worldCamera = cam;
+                canvas.planeDistance = canvas == ui.GetComponent<Canvas>() ? 1.2f : 1f; // journal in front
+            }
+
+            yield return Capture(cam, "M3-Journal.png");
+        }
+
         // ---------- helpers ----------
 
         private static void RequireGraphics()

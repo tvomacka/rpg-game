@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using RpgGame.CameraControl;
 using RpgGame.Interaction;
+using RpgGame.Investigation;
 using RpgGame.Movement;
 using RpgGame.Occlusion;
 using Unity.AI.Navigation;
@@ -24,7 +25,7 @@ namespace RpgGame.Editor
     /// <summary>
     /// Generates the FirstCase scene from the KayKit placeholder prefabs (see <see cref="PlaceholderArtBuilder"/>):
     /// yard with fence, two-room house with cutaway walls, roof that hides when the player is inside, the player
-    /// and two NPCs, click marker, isometric Cinemachine camera and baked NavMesh.
+    /// and two NPCs, the case's clue objects (M3), click marker, isometric Cinemachine camera, the journal UI and baked NavMesh.
     /// The scene is an output of this script — hand edits are lost on rebuild.
     /// Batch mode: Unity.exe -batchmode -projectPath . -executeMethod RpgGame.Editor.FirstCaseSceneBuilder.BuildFromCommandLine
     /// </summary>
@@ -39,6 +40,15 @@ namespace RpgGame.Editor
         private const string InteractionSettingsPath = "Assets/_Project/Data/Interaction.asset";
         private const string InteractablesFolder = "Assets/_Project/Data/Interactables";
         private const string HoverCursorPath = MaterialsFolder + "/T_CursorInteract.png";
+        private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
+        private const string PlayerSkillsPath = "Assets/_Project/Data/PlayerSkills.asset";
+        private const string ChalkCircleMeshPath = MaterialsFolder + "/ChalkCircle.asset";
+
+        /// <summary>Centre of the chalk circle under the rug. The circle clues' trace data uses the same point.</summary>
+        public static readonly Vector3 ChalkCircleCentre = new(-2.6f, 0f, 0.4f);
+        private const float ChalkCircleRadius = 0.5f;
+        /// <summary>The fact on the stopped-clock clue that the clock face shows ("9:40"); the clue texts insert the same value.</summary>
+        private const string StoppedAtFact = "stopped_at";
 
         private const int IgnoreRaycastLayer = 2;
         private const int NotWalkableArea = 1; // built-in NavMesh area index
@@ -60,6 +70,8 @@ namespace RpgGame.Editor
         private const float WallPieceLength = 3f;
         private const float WallPieceThickness = 0.75f;
         private const float FloorTileSize = 3f;
+        /// <summary>Top of the wood floor tiles. Flat things on the floor (the chalk circle) go just above it.</summary>
+        private const float FloorTop = 0.02f;
 
         private const float CameraPitch = IsometricView.DefaultPitch;
         private const float CameraYaw = IsometricView.DefaultYaw;
@@ -113,9 +125,11 @@ namespace RpgGame.Editor
             InteractionSettings interaction = GetOrCreateInteractionSettings();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath)
                           ?? throw new InvalidOperationException($"Missing input actions at {InputActionsPath}");
+            var caseDef = AssetDatabase.LoadAssetAtPath<CaseDefinition>(CasePath)
+                          ?? throw new InvalidOperationException($"Missing case data at {CasePath}");
 
             GameObject level = BuildLevel(mats);
-            BuildInteractables(level.transform, interaction);
+            BuildInteractables(level.transform, interaction, caseDef, mats);
             BuildRoof(mats);
             ClickMarker marker = BuildClickMarker(mats);
             GameObject player = BuildPlayer(movement, actions, marker);
@@ -123,7 +137,9 @@ namespace RpgGame.Editor
             Camera main = BuildCamera(player.transform, actions, player.GetComponent<ClickToMoveInput>());
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             InteractionUi ui = BuildInteractionUi();
-            AddPlayerInteraction(player, actions, interaction, ui, marker, main);
+            CaseRunner runner = BuildCase(caseDef);
+            AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner);
+            BuildJournalUi(actions, runner);
 
             BakeNavMesh(level.GetComponent<NavMeshSurface>());
 
@@ -184,7 +200,7 @@ namespace RpgGame.Editor
             Place("Prop_KitchenTable", props, new Vector3(3f, 0f, -0.4f)).transform.localScale = new Vector3(0.85f, 1f, 0.85f);
             Place("Prop_Stool", props, new Vector3(1.95f, 0f, -0.4f));
             Place("Prop_Stool", props, new Vector3(4.05f, 0f, -0.4f), yaw: 30f);
-            Place("Prop_KitchenShelves", props, new Vector3(1.4f, 0f, NorthInner - 0.5625f)); // wall-mounted
+            // The wall shelves (bread and herbs) are an interactable: see BuildInteractables.
             Place("Prop_Hearth", props, new Vector3(EastInner - 0.2f, 0f, 1.85f), yaw: 90f); // faces the room (−x)
             Place("Prop_Keg", props, new Vector3(3f, 0f, 2.3f), yaw: 90f);
             Place("Prop_Barrel", props, new Vector3(4.3f, 0f, -2.3f));
@@ -200,7 +216,6 @@ namespace RpgGame.Editor
             GameObject floor = Box("Floor", house, Vector3.zero, new Vector3(HouseWidth, 0.04f, HouseDepth), null);
             Object.DestroyImmediate(floor.GetComponent<MeshRenderer>());
             Object.DestroyImmediate(floor.GetComponent<MeshFilter>());
-            const float floorTop = 0.02f;
 
             int nx = Mathf.Max(1, Mathf.RoundToInt(HouseWidth / FloorTileSize));
             int nz = Mathf.Max(1, Mathf.RoundToInt(HouseDepth / FloorTileSize));
@@ -213,7 +228,7 @@ namespace RpgGame.Editor
                 var pos = new Vector3(-HouseWidth / 2f + sx * (x + 0.5f), 0f, -HouseDepth / 2f + sz * (z + 0.5f));
                 GameObject tile = Instantiate(FloorPrefab, tiles, pos);
                 tile.transform.localScale = new Vector3(sx / FloorTileSize, 1f, sz / FloorTileSize);
-                SitOn(tile, floorTop, top: true);
+                SitOn(tile, FloorTop, top: true);
             }
         }
 
@@ -306,55 +321,143 @@ namespace RpgGame.Editor
 
         /// <summary>
         /// The case's objects and people. Each gets an <see cref="InteractableDefinition"/> asset (created once,
-        /// then left alone so edits survive rebuilds) and an InteractionPoint child on open floor.
-        /// Solid things sit under Not Walkable groups in Level so the NavMesh bakes round them; the rug is
-        /// outside Level so the floor under it stays walkable.
+        /// then left alone so edits survive rebuilds) and an InteractionPoint child on open floor. The clues each
+        /// object grants come from the case data (<see cref="CaseDefinition"/>).
+        /// Solid things sit under Not Walkable groups in Level so the NavMesh bakes round them; the rug and the chalk
+        /// circle are outside Level so the floor under them stays walkable.
         /// </summary>
-        private static void BuildInteractables(Transform level, InteractionSettings settings)
+        private static void BuildInteractables(Transform level, InteractionSettings settings, CaseDefinition caseDef, Materials mats)
         {
             Transform props = NotWalkableGroup("Interactables", level);
+            ClueDefinition Clue(string id) => caseDef.FindClue(id)
+                                              ?? throw new InvalidOperationException($"{CasePath} has no clue '{id}'.");
 
             // Study (x ∈ [-5, 0], z ∈ [-3, 3]). The north wall is full height, so wall-mounted things go there.
+            // The circle under the rug is the centre of the draw: the window plants and the inkstand near it are
+            // withered and tarnished; the plants on the far sill (on the south wall) are untouched.
             Interactable desk = MakeInteractable("Study_Desk", props, new Vector3(-3f, 0f, 2.05f),
                 Definition("Study_Desk", "Desk with ledger", InteractionKind.Inspect,
-                    "Aldric's writing desk. A heavy ledger lies open on it, its spine cracked from use."),
+                    "Aldric's writing desk. A heavy ledger lies open on it. The brass inkstand beside it has gone dark with tarnish.",
+                    Clue("tarnished_inkstand")),
                 interactionPoint: new Vector3(-3f, 0f, 0.8f));
             GameObject deskModel = Place("Prop_Desk", desk.transform, Vector3.zero);
             deskModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f); // the kit's long table is 2.25 m: too big for the study
+            float deskTop = PlaceholderArtBuilder.RendererBounds(deskModel).max.y;
             GameObject ledger = Place("Prop_Ledger", desk.transform, new Vector3(0.35f, 0f, -0.05f));
             ledger.transform.localRotation = Quaternion.Euler(0f, 20f, 90f); // lying flat on the desk
             ledger.transform.localScale = Vector3.one * 1.4f;
-            SitOn(ledger, PlaceholderArtBuilder.RendererBounds(deskModel).max.y, top: false);
+            SitOn(ledger, deskTop, top: false);
+            GameObject inkstand = Place("Prop_Inkstand", desk.transform, new Vector3(-0.45f, 0f, 0.2f));
+            inkstand.name = "Inkstand"; // named in the inkstand clue's affected objects
+            SitOn(inkstand, deskTop, top: false);
+
+            // Heart drops: their own interactable on the desk (a sibling, so the desk's highlight doesn't include them).
+            Interactable drops = MakeInteractable("Study_HeartDrops", props, new Vector3(-2.35f, deskTop, 1.75f),
+                Definition("Study_HeartDrops", "Heart drops", InteractionKind.Inspect,
+                    "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone.",
+                    Clue("heart_tonic")),
+                interactionPoint: new Vector3(-2.3f, 0f, 0.8f));
+            Place("Prop_HeartDrops", drops.transform, Vector3.zero);
 
             Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-4.3f, 0f, NorthInner),
                 Definition("Study_Clock", "Wall clock", InteractionKind.Inspect,
-                    "A plain wall clock in a brass case. Its hands have stopped."),
+                    "A plain wall clock in a brass case, hung beside the desk. Its hands have stopped at {time:stopped_at}.",
+                    Clue("stopped_clock")),
                 interactionPoint: new Vector3(-4.3f, 0f, 0.9f));
-            Place("Prop_WallClock", clock.transform, Vector3.zero); // hangs 1.8 m up, face toward −z
+            GameObject clockModel = Place("Prop_WallClock", clock.transform, Vector3.zero); // hangs 1.8 m up, face toward −z
+            BuildClockFace(clock.transform, PlaceholderArtBuilder.RendererBounds(clockModel), mats, StoppedAt(Clue("stopped_clock")));
 
             // The window is the second of four pieces in the north wall: centred at x = −5.2 + 1.5 × 2.6.
             float windowX = -HouseWidth / 2f - WallThickness / 2f + 1.5f * (HouseWidth + WallThickness) / 4f;
             Interactable plants = MakeInteractable("Study_Plants", props, new Vector3(windowX, WindowSillHeight(), HouseDepth / 2f),
                 Definition("Study_Plants", "Windowsill plants", InteractionKind.Inspect,
-                    "A row of potted herbs on the windowsill."),
+                    "Potted herbs on the windowsill by the desk. They are withered and brown, and their leaves crumble at a touch.",
+                    Clue("withered_herbs")),
                 interactionPoint: new Vector3(windowX, 0f, 1.7f));
-            Place("Prop_PlantPot_Small", plants.transform, new Vector3(-0.38f, 0f, 0f));
-            Place("Prop_PlantPot_Large", plants.transform, Vector3.zero).transform.localScale = Vector3.one * 0.6f;
-            Place("Prop_PlantPot_Small", plants.transform, new Vector3(0.38f, 0f, 0f), yaw: 40f);
+            PlantRow(plants.transform);
 
+            // A second sill, across the study from the desk, on top of the low south wall: the player compares.
+            Interactable farSill = MakeInteractable("Study_FarSill", props,
+                new Vector3(-4.6f, PlaceholderArtBuilder.LowWallHeight, -HouseDepth / 2f),
+                Definition("Study_FarSill", "Far windowsill plants", InteractionKind.Inspect,
+                    "Potted herbs on the windowsill. They are green and healthy.",
+                    Clue("healthy_herbs")),
+                interactionPoint: new Vector3(-4.4f, 0f, -2.1f));
+            PlantRow(farSill.transform);
+            // Owner (PR #20): it can also be looked at from the yard, through the window. An explicit second point, not a
+            // fallback: the player uses whichever of the two is the shorter walk.
+            AddExtraInteractionPoint(farSill, "InteractionPoint_Outside", new Vector3(-4.6f, 0f, -3.9f));
+
+            Interactable sideTable = MakeInteractable("Study_SideTable", props, new Vector3(-4.35f, 0f, -0.6f),
+                Definition("Study_SideTable", "Side table with hairbrush", InteractionKind.Inspect,
+                    "A small side table by the wall. Aldric's hairbrush lies on it; its bristles are completely clean.",
+                    Clue("picked_hairbrush")),
+                interactionPoint: new Vector3(-3.4f, 0f, -0.6f));
+            GameObject table = Place("Prop_SideTable", sideTable.transform, Vector3.zero);
+            GameObject brush = Place("Prop_Hairbrush", sideTable.transform, new Vector3(0.05f, 0f, 0f), yaw: 35f);
+            brush.name = "Hairbrush";
+            SitOn(brush, PlaceholderArtBuilder.RendererBounds(table).max.y, top: false);
+
+            // The rug lies over the circle. Inspecting it folds it back (towards the door) and reveals the circle.
             var walkableProps = new GameObject("WalkableInteractables").transform; // outside Level: not baked
-            Interactable rug = MakeInteractable("Study_Rug", walkableProps, new Vector3(-3f, 0f, -0.9f),
+            Interactable rug = MakeInteractable("Study_Rug", walkableProps, new Vector3(-2.7f, 0f, 0.35f),
                 Definition("Study_Rug", "Rug", InteractionKind.Inspect,
-                    "A thick woven rug. It covers most of the study floor."),
-                interactionPoint: new Vector3(-1.6f, 0f, -1f));
-            Place("Prop_Rug", rug.transform, new Vector3(0f, 0.01f, 0f)).transform.localScale = new Vector3(0.8f, 1f, 0.8f);
+                    "A thick woven rug in front of the desk. You fold it back: there is chalk on the floorboards underneath.",
+                    Clue("chalk_circle")),
+                interactionPoint: new Vector3(-2.7f, 0f, -1f));
+            GameObject rugModel = Place("Prop_Rug", rug.transform, new Vector3(0f, 0.01f, 0f));
+            rugModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
+
+            Interactable circle = MakeInteractable("Study_ChalkCircle", walkableProps, ChalkCircleCentre,
+                Definition("Study_ChalkCircle", "Chalk circle", InteractionKind.Inspect,
+                    "A circle of careful chalk lines on the floorboards, with signs drawn between its two rings. " +
+                    "A few grey hairs are pressed into the chalk.",
+                    Clue("chalk_circle"), Clue("circle_two_layers")),
+                interactionPoint: new Vector3(-2.6f, 0f, -0.6f));
+            BuildChalkCircle(circle.transform, mats);
+            circle.gameObject.SetActive(false);
+
+            float rugDepth = PlaceholderArtBuilder.RendererBounds(rugModel).size.z;
+            const float foldedScale = 0.45f;
+            float circleSouth = ChalkCircleCentre.z - ChalkCircleRadius - 0.05f;
+            var reveal = rug.gameObject.AddComponent<RevealOnInspect>();
+            var so = new SerializedObject(reveal);
+            SerializedProperty list = so.FindProperty("_reveal");
+            list.arraySize = 1;
+            list.GetArrayElementAtIndex(0).objectReferenceValue = circle.gameObject;
+            so.FindProperty("_move").objectReferenceValue = rugModel.transform;
+            // Folded rug: its north edge just south of the circle, a bit thicker.
+            float foldedCentreZ = circleSouth - rugDepth * foldedScale / 2f - rug.transform.position.z;
+            so.FindProperty("_movedLocalPosition").vector3Value = new Vector3(0f, 0.02f, foldedCentreZ);
+            so.FindProperty("_movedLocalScale").vector3Value = new Vector3(0.8f, 2f, 0.8f * foldedScale);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            // Kitchen: the wall shelves, with the one shelf of bread and herbs the memory-wipe scroll drew on.
+            Interactable shelf = MakeInteractable("Kitchen_Shelf", props, new Vector3(1.4f, 0f, NorthInner - 0.5625f),
+                Definition("Kitchen_Shelf", "Kitchen shelf", InteractionKind.Inspect,
+                    "One shelf holds bread and bundles of herbs. The bread is furred with mould and the herbs have dried to dust.",
+                    Clue("mouldy_shelf")),
+                interactionPoint: new Vector3(1.4f, 0f, 1.3f));
+            GameObject shelves = Place("Prop_KitchenShelves", shelf.transform, Vector3.zero); // wall-mounted
+            Vector3 shelfLine = shelf.transform.position + new Vector3(0f, 0f, 0.375f);
+            float shelfY = ClosestSurface(shelves, shelfLine, 1.1f);
+            GameObject bread = Place("Prop_Bread", shelf.transform, new Vector3(-0.4f, 0f, 0.375f));
+            bread.name = "Bread";
+            FitOnShelf(bread, shelves, shelfY);
+            GameObject herbs = Place("Prop_Herbs", shelf.transform, new Vector3(0.3f, 0f, 0.375f), yaw: 60f);
+            herbs.name = "Herbs";
+            FitOnShelf(herbs, shelves, shelfY);
 
             // Yard.
             Interactable brazier = MakeInteractable("Yard_Brazier", props, new Vector3(-7f, 0f, -5f),
                 Definition("Yard_Brazier", "Brazier", InteractionKind.Inspect,
-                    "An iron brazier, full of grey ash."),
+                    "An iron brazier full of grey ash. Some of the papers in it didn't burn all the way.",
+                    Clue("brazier_papers")),
                 interactionPoint: new Vector3(-6f, 0f, -5.6f));
             Place("Prop_Brazier", brazier.transform, Vector3.zero);
+            // Half-burnt sheets sticking out of the pot, above the flames.
+            Place("Prop_Papers", brazier.transform, new Vector3(0.08f, 0.62f, -0.02f)).transform.localRotation = Quaternion.Euler(-35f, 20f, 10f);
+            Place("Prop_Papers", brazier.transform, new Vector3(-0.1f, 0.6f, 0.06f)).transform.localRotation = Quaternion.Euler(40f, 110f, -15f);
 
             // People, facing into the space they stand in.
             Transform npcs = NotWalkableGroup("NPCs", level);
@@ -364,6 +467,188 @@ namespace RpgGame.Editor
             Npc("NPC_Hollen", npcs, new Vector3(-8f, 0f, -7.5f), yaw: 120f, settings, // watching the path from the gate
                 Definition("NPC_Hollen", "Hollen", InteractionKind.Talk, null),
                 interactionPoint: new Vector3(-6.9f, 0f, -6.9f));
+        }
+
+        /// <summary>
+        /// Puts <paramref name="item"/> on a shelf of <paramref name="shelves"/> at height <paramref name="shelfY"/>,
+        /// scaled down to the shelf's depth if needed and kept behind its front edge. Nothing may hang over the front:
+        /// it would carve the NavMesh in front of the shelf (PR #22's doorway test walks right past it).
+        /// </summary>
+        private static void FitOnShelf(GameObject item, GameObject shelves, float shelfY)
+        {
+            Bounds shelf = PlaceholderArtBuilder.RendererBounds(shelves);
+            Bounds b = SolidBounds(item);
+            float depth = shelf.size.z * 0.9f;
+            if (b.size.z > depth) item.transform.localScale *= depth / b.size.z;
+            b = SolidBounds(item);
+            item.transform.position += Vector3.forward * (shelf.center.z - b.center.z); // centred in depth
+            SitOn(item, shelfY, top: false);
+        }
+        /// <summary>Renderers and colliders together: a rotated box collider reaches further than its mesh, and the bake uses colliders.</summary>
+        private static Bounds SolidBounds(GameObject go)
+        {
+            Bounds b = PlaceholderArtBuilder.RendererBounds(go);
+            Physics.SyncTransforms();
+            foreach (Collider c in go.GetComponentsInChildren<Collider>()) b.Encapsulate(c.bounds);
+            return b;
+        }
+
+        /// <summary>The clock's stop time, read from the clue's fact ("H:MM") so the face and the texts share one value.</summary>
+        private static (int Hour, int Minute) StoppedAt(ClueDefinition clock)
+        {
+            string value = null;
+            foreach (ClueFact f in clock.Facts)
+                if (f.Key == StoppedAtFact) value = f.Value;
+            string[] parts = value?.Split(':');
+            if (parts == null || parts.Length != 2 || !int.TryParse(parts[0], out int h) || !int.TryParse(parts[1], out int m) ||
+                h < 0 || h > 23 || m < 0 || m > 59)
+                throw new InvalidOperationException($"Clue '{clock.Id}' needs a '{StoppedAtFact}' fact like \"9:40\", has \"{value}\".");
+            return (h, m);
+        }
+
+        /// <summary>Three potted plants in a row along a sill (local +x).</summary>
+        private static void PlantRow(Transform sill)
+        {
+            Place("Prop_PlantPot_Small", sill, new Vector3(-0.38f, 0f, 0f));
+            Place("Prop_PlantPot_Large", sill, Vector3.zero).transform.localScale = Vector3.one * 0.6f;
+            Place("Prop_PlantPot_Small", sill, new Vector3(0.38f, 0f, 0f), yaw: 40f);
+        }
+
+        /// <summary>
+        /// Hands and quarter marks on the plate the clock is made of, so the stopped time reads from the camera.
+        /// The face looks toward −z; seen from the room, 12 is up (+y) and 3 is to the right (+x).
+        /// </summary>
+        private static void BuildClockFace(Transform clock, Bounds face, Materials mats, (int Hour, int Minute) time)
+        {
+            Vector3 centre = clock.InverseTransformPoint(face.center);
+            centre.z = clock.InverseTransformPoint(face.min).z - 0.006f; // just in front of the plate
+            float radius = face.extents.x;
+
+            for (int h = 0; h < 12; h += 3)
+                ClockPiece($"Mark_{(h == 0 ? 12 : h)}", clock, centre, h * 30f, radius * 0.78f, radius * 0.14f, 0.03f, mats.ClockHand);
+            float minuteAngle = time.Minute * 6f;
+            float hourAngle = (time.Hour % 12 + time.Minute / 60f) * 30f;
+            ClockPiece("HourHand", clock, centre, hourAngle, radius * 0.27f, radius * 0.54f, 0.04f, mats.ClockHand);
+            ClockPiece("MinuteHand", clock, centre, minuteAngle, radius * 0.37f, radius * 0.74f, 0.025f, mats.ClockHand);
+        }
+
+        /// <summary>A thin bar on the clock face, <paramref name="angle"/> degrees clockwise from 12, centred <paramref name="distance"/> out.</summary>
+        private static void ClockPiece(string name, Transform clock, Vector3 centre, float angle, float distance, float length,
+                                       float width, Material mat)
+        {
+            float rad = angle * Mathf.Deg2Rad;
+            var dir = new Vector3(Mathf.Sin(rad), Mathf.Cos(rad), 0f);
+            GameObject bar = Box(name, clock, centre + dir * distance, new Vector3(width, length, 0.008f), mat);
+            bar.transform.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            Object.DestroyImmediate(bar.GetComponent<Collider>()); // the plate's collider is what gets clicked
+        }
+
+        /// <summary>The circle's flat chalk lines and a thin collider to click it by. Starts hidden under the rug.</summary>
+        private static void BuildChalkCircle(Transform root, Materials mats)
+        {
+            var chalk = new GameObject("Chalk");
+            chalk.transform.SetParent(root, false);
+            chalk.transform.localPosition = new Vector3(0f, FloorTop + 0.006f, 0f); // just above the floorboards
+            chalk.AddComponent<MeshFilter>().sharedMesh = GetOrCreateChalkCircleMesh();
+            var r = chalk.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mats.Chalk;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+
+            var box = chalk.AddComponent<BoxCollider>();
+            box.center = Vector3.zero;
+            box.size = new Vector3(ChalkCircleRadius * 2f, 0.02f, ChalkCircleRadius * 2f);
+        }
+
+        /// <summary>
+        /// Two rings with a five-pointed star inside and ticks between them: reads as a drawn diagram from the
+        /// isometric camera. Flat, facing up. Regenerated on every build (same asset, so its GUID stays).
+        /// </summary>
+        private static Mesh GetOrCreateChalkCircleMesh()
+        {
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var tris = new System.Collections.Generic.List<int>();
+            const float line = 0.04f;
+
+            void Strip(Vector3 a, Vector3 b)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, (b - a).normalized) * (line / 2f);
+                int start = verts.Count;
+                verts.Add(a - side);
+                verts.Add(a + side);
+                verts.Add(b + side);
+                verts.Add(b - side);
+                // Both windings, so it shows whichever way the cross product turned out.
+                tris.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+                tris.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
+            }
+
+            Vector3 OnCircle(float angle, float radius) => new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
+
+            void Ring(float radius, int segments)
+            {
+                for (int i = 0; i < segments; i++)
+                    Strip(OnCircle(i * Mathf.PI * 2f / segments, radius), OnCircle((i + 1) * Mathf.PI * 2f / segments, radius));
+            }
+
+            float outer = ChalkCircleRadius - line, inner = ChalkCircleRadius * 0.78f;
+            Ring(outer, 48);
+            Ring(inner, 40);
+            for (int i = 0; i < 5; i++) // star: join every second of five points on the inner ring
+                Strip(OnCircle(Mathf.PI / 2f + i * Mathf.PI * 0.4f, inner), OnCircle(Mathf.PI / 2f + (i + 2) * Mathf.PI * 0.4f, inner));
+            for (int i = 0; i < 12; i++) // ticks between the rings
+                Strip(OnCircle(i * Mathf.PI / 6f, inner + line), OnCircle(i * Mathf.PI / 6f, outer - line));
+
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ChalkCircleMeshPath);
+            bool created = mesh == null;
+            if (created) mesh = new Mesh { name = "ChalkCircle" };
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            var normals = new Vector3[verts.Count];
+            for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
+            mesh.normals = normals;
+            mesh.RecalculateBounds();
+            if (created) AssetDatabase.CreateAsset(mesh, ChalkCircleMeshPath);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>
+        /// Heights of the upward faces under a vertical line at <paramref name="worldXZ"/> through <paramref name="go"/>'s
+        /// meshes; returns the one closest to <paramref name="preferredY"/>. For putting things on a shelf.
+        /// </summary>
+        private static float ClosestSurface(GameObject go, Vector3 worldXZ, float preferredY)
+        {
+            var added = new System.Collections.Generic.List<MeshCollider>();
+            try
+            {
+                foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>())
+                {
+                    var c = f.gameObject.AddComponent<MeshCollider>();
+                    c.sharedMesh = f.sharedMesh;
+                    added.Add(c);
+                }
+
+                Physics.SyncTransforms();
+                float best = float.NaN;
+                foreach (MeshCollider c in added)
+                {
+                    var ray = new Ray(new Vector3(worldXZ.x, FullWallHeight + 1f, worldXZ.z), Vector3.down);
+                    for (int i = 0; i < 32 && c.Raycast(ray, out RaycastHit hit, 10f); i++)
+                    {
+                        if (hit.normal.y > 0.7f && (float.IsNaN(best) || Mathf.Abs(hit.point.y - preferredY) < Mathf.Abs(best - preferredY)))
+                            best = hit.point.y;
+                        ray.origin = hit.point + Vector3.down * 0.005f;
+                    }
+                }
+
+                if (float.IsNaN(best)) throw new InvalidOperationException($"No surface found in '{go.name}' at {worldXZ}.");
+                return best;
+            }
+            finally
+            {
+                foreach (MeshCollider c in added) Object.DestroyImmediate(c);
+            }
         }
 
         /// <summary>An NPC from its character prefab. Its capsule collider is what the pointer hits and the NavMesh bakes round.</summary>
@@ -401,19 +686,44 @@ namespace RpgGame.Editor
             return interactable;
         }
 
-        /// <summary>The definition asset for one object; created with placeholder content only if it doesn't exist yet.</summary>
-        private static InteractableDefinition Definition(string file, string displayName, InteractionKind action, string inspectText)
+        /// <summary>Another explicit place the object can be used from (e.g. outside under a window).</summary>
+        private static void AddExtraInteractionPoint(Interactable interactable, string name, Vector3 position)
+        {
+            var point = new GameObject(name).transform;
+            point.SetParent(interactable.transform, false);
+            point.position = position;
+            var so = new SerializedObject(interactable);
+            SerializedProperty list = so.FindProperty("_extraInteractionPoints");
+            list.arraySize++;
+            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = point;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// The definition asset for one object; created with placeholder content only if it doesn't exist yet. Its clues
+        /// are filled in from the case data when it has none, so wiring a new clue doesn't overwrite edited text.
+        /// </summary>
+        private static InteractableDefinition Definition(string file, string displayName, InteractionKind action, string inspectText,
+                                                         params ClueDefinition[] clues)
         {
             string path = $"{InteractablesFolder}/{file}.asset";
-            var existing = AssetDatabase.LoadAssetAtPath<InteractableDefinition>(path);
-            if (existing != null) return existing;
+            var definition = AssetDatabase.LoadAssetAtPath<InteractableDefinition>(path);
+            if (definition == null)
+            {
+                definition = ScriptableObject.CreateInstance<InteractableDefinition>();
+                definition.DisplayName = displayName;
+                definition.Action = action;
+                definition.InspectText = inspectText;
+                AssetDatabase.CreateAsset(definition, path);
+            }
 
-            var created = ScriptableObject.CreateInstance<InteractableDefinition>();
-            created.DisplayName = displayName;
-            created.Action = action;
-            created.InspectText = inspectText;
-            AssetDatabase.CreateAsset(created, path);
-            return created;
+            if (clues is { Length: > 0 } && (definition.Clues == null || definition.Clues.Length == 0))
+            {
+                definition.Clues = clues;
+                EditorUtility.SetDirty(definition);
+            }
+
+            return definition;
         }
 
         /// <summary>
@@ -621,7 +931,7 @@ namespace RpgGame.Editor
         // ---------- Interaction: player components and UI ----------
 
         private static void AddPlayerInteraction(GameObject player, InputActionAsset actions, InteractionSettings settings,
-                                                 InteractionUi ui, ClickMarker marker, Camera cam)
+                                                 InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner)
         {
             var interactor = player.AddComponent<PlayerInteractor>();
             SetRef(interactor, "_actions", actions);
@@ -629,6 +939,7 @@ namespace RpgGame.Editor
             SetRef(interactor, "_settings", settings);
             SetRef(interactor, "_ui", ui);
             SetRef(interactor, "_marker", marker);
+            SetRef(interactor, "_case", runner);
             SetRef(player.GetComponent<ClickToMoveInput>(), "_interactor", interactor);
 
             var hover = player.AddComponent<InteractionHover>();
@@ -636,6 +947,177 @@ namespace RpgGame.Editor
             SetRef(hover, "_camera", cam);
             SetRef(hover, "_settings", settings);
             SetRef(hover, "_ui", ui);
+        }
+
+        // ---------- Case: clues, skills and the journal ----------
+
+        private static CaseRunner BuildCase(CaseDefinition caseDef)
+        {
+            var runner = new GameObject("Case").AddComponent<CaseRunner>();
+            SetRef(runner, "_case", caseDef);
+            SetRef(runner, "_skills", GetOrCreatePlayerSkills());
+            return runner;
+        }
+
+        /// <summary>
+        /// Its own canvas (above the interaction UI): the Journal button and panel (left), the "New clue" notification
+        /// (top centre) and the debug skill toggles (top right, under the button).
+        /// </summary>
+        private static void BuildJournalUi(InputActionAsset actions, CaseRunner runner)
+        {
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
+                        ?? throw new InvalidOperationException("Built-in LegacyRuntime font not found.");
+            var canvasGo = new GameObject("JournalUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            var gold = new Color(1f, 0.85f, 0.45f);
+            var paper = new Color(0.92f, 0.9f, 0.86f);
+
+            // Journal button, top right.
+            (Button openButton, _) = UiButton("JournalButton", canvasGo.transform, "Journal (J)", font, 24);
+            var openRect = (RectTransform)openButton.transform;
+            openRect.anchorMin = openRect.anchorMax = openRect.pivot = Vector2.one;
+            openRect.anchoredPosition = new Vector2(-32f, -32f);
+            openRect.sizeDelta = new Vector2(220f, 56f);
+
+            // Debug skill toggles under it.
+            RectTransform debug = UiPanel("DebugSkills", canvasGo.transform, new Color(0.15f, 0.05f, 0.05f, 0.8f), raycastTarget: true);
+            debug.anchorMin = debug.anchorMax = debug.pivot = Vector2.one;
+            debug.anchoredPosition = new Vector2(-32f, -100f);
+            debug.sizeDelta = new Vector2(380f, 0f);
+            var debugLayout = debug.gameObject.AddComponent<VerticalLayoutGroup>();
+            debugLayout.padding = new RectOffset(10, 10, 8, 10);
+            debugLayout.spacing = 6f;
+            debugLayout.childControlWidth = debugLayout.childControlHeight = true;
+            debugLayout.childForceExpandWidth = true;
+            debugLayout.childForceExpandHeight = false;
+            FitToContent(debug.gameObject, horizontal: false);
+            UiText("Heading", debug, font, 18, FontStyle.Italic, new Color(1f, 0.7f, 0.6f)).text = "Debug: skills";
+            (Button arcane, Text arcaneLabel) = UiButton("ArcaneSense", debug, "Arcane Sense", font, 20);
+            (Button medicine, Text medicineLabel) = UiButton("Medicine", debug, "Medicine", font, 20);
+            arcane.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            medicine.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            var toggle = debug.gameObject.AddComponent<DebugSkillToggle>();
+            SetRef(toggle, "_case", runner);
+            SetRef(toggle, "_arcaneSenseButton", arcane);
+            SetRef(toggle, "_arcaneSenseLabel", arcaneLabel);
+            SetRef(toggle, "_medicineButton", medicine);
+            SetRef(toggle, "_medicineLabel", medicineLabel);
+
+            // "New clue" notification, top centre. Never blocks clicks.
+            RectTransform toast = UiPanel("Notification", canvasGo.transform, new Color(0.12f, 0.1f, 0.05f, 0.92f), raycastTarget: false);
+            toast.anchorMin = toast.anchorMax = toast.pivot = new Vector2(0.5f, 1f);
+            toast.anchoredPosition = new Vector2(0f, -32f);
+            var toastLayout = toast.gameObject.AddComponent<HorizontalLayoutGroup>();
+            toastLayout.padding = new RectOffset(24, 24, 12, 12);
+            toastLayout.childControlWidth = toastLayout.childControlHeight = true;
+            toastLayout.childForceExpandWidth = toastLayout.childForceExpandHeight = false;
+            FitToContent(toast.gameObject, horizontal: true);
+            Text toastText = UiText("Text", toast, font, 26, FontStyle.Bold, gold);
+            toastText.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            // The journal: left side, full height. Narrow enough to clear the inspect popup at the bottom centre.
+            RectTransform panel = UiPanel("JournalPanel", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.95f), raycastTarget: true);
+            panel.anchorMin = new Vector2(0f, 0f);
+            panel.anchorMax = new Vector2(0f, 1f);
+            panel.pivot = new Vector2(0f, 0.5f);
+            panel.anchoredPosition = new Vector2(32f, 0f);
+            panel.sizeDelta = new Vector2(520f, -64f);
+            var panelLayout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            panelLayout.padding = new RectOffset(24, 24, 18, 18);
+            panelLayout.spacing = 12f;
+            panelLayout.childControlWidth = panelLayout.childControlHeight = true;
+            panelLayout.childForceExpandWidth = true;
+            panelLayout.childForceExpandHeight = false;
+
+            var header = new GameObject("Header", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            header.transform.SetParent(panel, false);
+            var headerLayout = header.GetComponent<HorizontalLayoutGroup>();
+            headerLayout.childControlWidth = headerLayout.childControlHeight = true;
+            headerLayout.childForceExpandWidth = false;
+            headerLayout.childForceExpandHeight = false;
+            headerLayout.childAlignment = TextAnchor.MiddleLeft;
+            Text heading = UiText("Title", header.transform, font, 34, FontStyle.Bold, gold);
+            heading.text = "Journal";
+            heading.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            (Button closeButton, _) = UiButton("Close", header.transform, "×", font, 30);
+            var closeSize = closeButton.gameObject.AddComponent<LayoutElement>();
+            closeSize.preferredWidth = closeSize.preferredHeight = 44f;
+
+            // Scrolling list of entries.
+            RectTransform view = UiPanel("Entries", panel, new Color(0f, 0f, 0f, 0.2f), raycastTarget: true);
+            view.gameObject.AddComponent<RectMask2D>();
+            view.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
+            var content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
+            content.SetParent(view, false);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            var contentLayout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            contentLayout.padding = new RectOffset(12, 12, 12, 12);
+            contentLayout.spacing = 20f;
+            contentLayout.childControlWidth = contentLayout.childControlHeight = true;
+            contentLayout.childForceExpandWidth = true;
+            contentLayout.childForceExpandHeight = false;
+            FitToContent(content.gameObject, horizontal: false);
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+
+            Text empty = UiText("EmptyHint", content, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
+            empty.text = "No clues yet. Inspect things to find them.";
+
+            var entry = new GameObject("EntryTemplate", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            entry.transform.SetParent(content, false);
+            var entryLayout = entry.GetComponent<VerticalLayoutGroup>();
+            entryLayout.spacing = 6f;
+            entryLayout.childControlWidth = entryLayout.childControlHeight = true;
+            entryLayout.childForceExpandWidth = true;
+            entryLayout.childForceExpandHeight = false;
+            Text entryTitle = UiText("Title", entry.transform, font, 26, FontStyle.Bold, gold);
+            Text entryBody = UiText("Body", entry.transform, font, 22, FontStyle.Normal, paper);
+            var entryView = entry.AddComponent<JournalEntryView>();
+            SetRef(entryView, "_title", entryTitle);
+            SetRef(entryView, "_body", entryBody);
+            entry.SetActive(false);
+
+            var journal = canvasGo.AddComponent<JournalUi>();
+            SetRef(journal, "_actions", actions);
+            SetRef(journal, "_case", runner);
+            SetRef(journal, "_panel", panel.gameObject);
+            SetRef(journal, "_entryParent", content);
+            SetRef(journal, "_entryTemplate", entryView);
+            SetRef(journal, "_emptyHint", empty.gameObject);
+            SetRef(journal, "_openButton", openButton);
+            SetRef(journal, "_closeButton", closeButton);
+            SetRef(journal, "_notification", toast.gameObject);
+            SetRef(journal, "_notificationText", toastText);
+            panel.gameObject.SetActive(false);
+            toast.gameObject.SetActive(false);
+        }
+
+        private static (Button, Text) UiButton(string name, Transform parent, string label, Font font, int size)
+        {
+            RectTransform rect = UiPanel(name, parent, new Color(0.25f, 0.2f, 0.12f, 0.95f), raycastTarget: true);
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = rect.GetComponent<Image>();
+            Text text = UiText("Label", rect, font, size, FontStyle.Bold, new Color(1f, 0.92f, 0.7f));
+            text.text = label;
+            text.alignment = TextAnchor.MiddleCenter;
+            var t = (RectTransform)text.transform;
+            t.anchorMin = Vector2.zero;
+            t.anchorMax = Vector2.one;
+            t.offsetMin = t.offsetMax = Vector2.zero;
+            return (button, text);
         }
 
         /// <summary>Screen-space canvas with the hover label and the inspect/talk popup (placeholder look).</summary>
@@ -744,6 +1226,15 @@ namespace RpgGame.Editor
             return created;
         }
 
+        private static PlayerSkillsDefinition GetOrCreatePlayerSkills()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<PlayerSkillsDefinition>(PlayerSkillsPath);
+            if (existing != null) return existing; // keep designer-tuned values
+            var created = ScriptableObject.CreateInstance<PlayerSkillsDefinition>(); // Arcane Sense trained, Medicine not
+            AssetDatabase.CreateAsset(created, PlayerSkillsPath);
+            return created;
+        }
+
         private static InteractionSettings GetOrCreateInteractionSettings()
         {
             var existing = AssetDatabase.LoadAssetAtPath<InteractionSettings>(InteractionSettingsPath);
@@ -794,6 +1285,8 @@ namespace RpgGame.Editor
             public readonly Material Grass = Get("Grass", new Color(0.36f, 0.52f, 0.30f));
             public readonly Material Roof = Get("Roof", new Color(0.55f, 0.25f, 0.20f));
             public readonly Material Marker = Get("Marker", new Color(1.00f, 0.85f, 0.20f));
+            public readonly Material Chalk = Get("Chalk", new Color(0.90f, 0.90f, 0.86f));
+            public readonly Material ClockHand = Get("ClockHand", new Color(0.12f, 0.10f, 0.08f));
 
             private static Material Get(string name, Color color)
             {

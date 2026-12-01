@@ -39,7 +39,8 @@ namespace RpgGame.Tests.PlayMode
         {
             string[] expected =
             {
-                "Study_Plants", "Study_Clock", "Study_Desk", "Study_Rug", "Yard_Brazier", "NPC_Mira", "NPC_Hollen",
+                "Study_Plants", "Study_FarSill", "Study_Clock", "Study_Desk", "Study_HeartDrops", "Study_SideTable", "Study_Rug",
+                "Kitchen_Shelf", "Yard_Brazier", "NPC_Mira", "NPC_Hollen",
             };
             foreach (string name in expected)
             {
@@ -136,7 +137,11 @@ namespace RpgGame.Tests.PlayMode
 
             Assert.That(_ui.IsPopupOpen, Is.True, "Inspect popup never opened");
             Assert.That(_ui.PopupTitle, Is.EqualTo(clock.DisplayName));
-            Assert.That(_ui.PopupBody, Is.EqualTo(clock.Definition.InspectText));
+            // M3 appends what the player's skills notice (the clock's Arcane Sense reading) after the object's own text.
+            // Facts like the stop time are filled in from the clue data.
+            Assert.That(_ui.PopupBody, Does.StartWith(RpgGame.Investigation.ClueFacts.Resolve(
+                clock.Definition.InspectText, null, clock.Definition.Clues)));
+            Assert.That(_ui.PopupBody, Does.Not.Contain("{"), "A placeholder was left in the popup");
             Assert.That(FirstCaseMovementTests.FlatDistance(_mover.transform.position, clock.InteractionPoint.position),
                 Is.LessThan(0.6f), "Popup opened before the player got there");
 
