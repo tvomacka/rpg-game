@@ -109,14 +109,104 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.PopupBody, Does.Contain("[Arcane Sense]").And.Contain("two layers"));
         }
 
+        /// <summary>
+        /// PR #20: clicking the far sill from the yard used to inspect it through the wall. The player must walk in
+        /// through the door, and nothing may be seen or shown until they stand at its interaction point in the study.
+        /// </summary>
+        [UnityTest, Timeout(40000)]
+        public IEnumerator ClickingTheFarSillFromTheYard_WalksIntoTheStudyBeforeAnythingAppears()
+        {
+            var input = Object.FindAnyObjectByType<RpgGame.Movement.ClickToMoveInput>();
+            var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
+            Interactable sill = Find("Study_FarSill");
+            ClueDefinition trace = _case.Definition.FindClue("desk_trace");
+            Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard), "The player should start in the yard");
+
+            Vector3 screen = Camera.main.WorldToScreenPoint(sill.GetComponentInChildren<Collider>().bounds.center);
+            Assert.That(input.HandleClick(screen).Rejection, Is.EqualTo(RpgGame.Movement.ClickRejection.HandledByInteractable),
+                "The click didn't reach the far sill");
+            Assert.That(RoomOf(_interactor.PendingDestination), Is.EqualTo(Room.Study), "Walking to a spot outside the study");
+
+            bool wentThroughTheDoor = false;
+            float deadline = Time.time + 25f;
+            while (!_ui.IsPopupOpen && Time.time < deadline)
+            {
+                Assert.That(_case.State.HasSeen(trace, "far_sill"), Is.False,
+                    $"Seen from {RoomOf(mover.transform.position)} at {mover.transform.position}");
+                if (RoomOf(mover.transform.position) == Room.Study) wentThroughTheDoor = true;
+                yield return null;
+            }
+
+            Assert.That(_ui.IsPopupOpen, Is.True, "The far sill was never inspected");
+            Assert.That(wentThroughTheDoor, Is.True);
+            Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Study), "Inspected from outside the study");
+            Assert.That(FirstCaseMovementTests.FlatDistance(mover.transform.position, sill.InteractionPoint.position), Is.LessThan(0.6f));
+            Assert.That(_case.State.HasSeen(trace, "far_sill"), Is.True);
+            Assert.That(_case.State.HasClue(trace), Is.False, "Healthy plants alone shouldn't make a journal entry");
+            _journal.Open();
+            Assert.That(_journal.Entries, Is.Empty);
+        }
+
+        /// <summary>No interaction may snap to a spot in another room (through a wall or window) — checked for all.</summary>
+        [Test]
+        public void EveryInteractionPoint_ResolvesToItself_InTheObjectsRoom()
+        {
+            var resolver = new InteractionPointResolver(new RpgGame.Movement.UnityNavMeshSampler(), 0.5f, 2.5f);
+            Vector3 start = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>().transform.position;
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Assert.That(it.InteractionPoint, Is.Not.Null, $"{it.name} has no interaction point");
+                Assert.That(resolver.TryResolve(it.InteractionPointPosition, it.transform.position, out Vector3 dest), Is.True,
+                    $"{it.name}'s interaction point is off the NavMesh");
+                Assert.That(FirstCaseMovementTests.FlatDistance(dest, it.InteractionPoint.position), Is.LessThan(0.5f),
+                    $"{it.name} resolves away from its interaction point");
+                Assert.That(RoomOf(dest), Is.EqualTo(ExpectedRoom(it.name)), $"{it.name} is used from the wrong room");
+
+                var path = new UnityEngine.AI.NavMeshPath();
+                UnityEngine.AI.NavMesh.CalculatePath(start, dest, UnityEngine.AI.NavMesh.AllAreas, path);
+                Assert.That(path.status, Is.EqualTo(UnityEngine.AI.NavMeshPathStatus.PathComplete), $"Can't walk to {it.name}");
+            }
+        }
+
+        /// <summary>The owner's pacing: far sill (nothing yet), desk sill (entry + comparison), desk (inkstand line).</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheTraceAroundTheDesk_BuildsUpOneObservationAtATime()
+        {
+            ClueDefinition trace = _case.Definition.FindClue("desk_trace");
+            string Line(string id) => trace.FindObservation(id).Text;
+
+            yield return Inspect("Study_FarSill");
+            Assert.That(_case.State.HasClue(trace), Is.False);
+
+            yield return Inspect("Study_Plants");
+            Assert.That(_case.State.HasClue(trace), Is.True, "Withered plants should make the entry");
+            Assert.That(_journal.NotificationText, Is.EqualTo("New clue: Trace around the desk"));
+            Assert.That(_journal.EntryText("desk_trace"),
+                Is.EqualTo(string.Join("\n", Line("far_sill"), Line("desk_sill"), Line("comparison"))));
+
+            yield return Inspect("Study_Desk");
+            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: Trace around the desk"));
+            Assert.That(_journal.EntryText("desk_trace"), Does.EndWith(Line("inkstand")));
+            Assert.That(_case.State.FoundClues.Count, Is.EqualTo(1), "Still one clue");
+        }
+
         [Test]
         public void EveryCaseClue_CanBeFoundOnSomethingInTheScene()
         {
             var granted = new HashSet<string>();
             foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (it.Definition != null && it.Definition.Clues != null)
+            {
+                if (it.Definition == null) continue;
+                if (it.Definition.Clues != null)
                     foreach (ClueDefinition c in it.Definition.Clues)
                         if (c != null) granted.Add(c.Id);
+                if (it.Definition.Observations != null)
+                    foreach (ObservationRef o in it.Definition.Observations)
+                    {
+                        Assert.That(o.Clue.FindObservation(o.Observation), Is.Not.Null, $"{it.name}: unknown observation '{o.Observation}'");
+                        if (o.Clue.FindObservation(o.Observation).RevealsClue) granted.Add(o.Clue.Id);
+                    }
+            }
 
             foreach (ClueDefinition clue in _case.Definition.Clues)
                 Assert.That(granted, Does.Contain(clue.Id), $"Nothing in the scene grants '{clue.Id}'");
@@ -153,6 +243,20 @@ namespace RpgGame.Tests.PlayMode
         }
 
         // ---------- helpers ----------
+
+        private enum Room { Study, Kitchen, Yard }
+
+        /// <summary>The house is x ∈ [−5, 5], z ∈ [−3, 3]; the partition at x = 0 splits study (west) from kitchen.</summary>
+        private static Room RoomOf(Vector3 p)
+        {
+            if (p.z <= -3f || p.z >= 3f || p.x <= -5f || p.x >= 5f) return Room.Yard;
+            return p.x < 0f ? Room.Study : Room.Kitchen;
+        }
+
+        private static Room ExpectedRoom(string interactable) =>
+            interactable.StartsWith("Study_") ? Room.Study
+            : interactable.StartsWith("Kitchen_") || interactable == "NPC_Mira" ? Room.Kitchen
+            : Room.Yard;
 
         private IEnumerator Inspect(string name)
         {

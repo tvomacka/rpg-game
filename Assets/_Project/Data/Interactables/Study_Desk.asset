@@ -16,5 +16,7 @@ MonoBehaviour:
   Action: 0
   InspectText: Aldric's writing desk. A heavy ledger lies open on it. The brass inkstand
     beside it has gone dark with tarnish.
-  Clues:
-  - {fileID: 11400000, guid: 89c7524a33e74a7eb01322c553460124, type: 2}
+  Clues: []
+  Observations:
+  - Clue: {fileID: 11400000, guid: 89c7524a33e74a7eb01322c553460124, type: 2}
+    Observation: inkstand

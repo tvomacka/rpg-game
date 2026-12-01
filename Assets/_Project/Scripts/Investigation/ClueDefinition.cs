@@ -15,8 +15,11 @@ namespace RpgGame.Investigation
 
         public string Title;
 
-        [Tooltip("What the journal says once it's found.")]
+        [Tooltip("What the journal says once it's found. May be empty if the clue is made of observations.")]
         [TextArea(2, 6)] public string Text;
+
+        [Tooltip("Optional: lines found one at a time on different objects, each added to this entry (see ClueObservation).")]
+        public System.Collections.Generic.List<ClueObservation> Observations = new();
 
         [Tooltip("Not needed for the right ending.")]
         public bool Optional;
@@ -33,5 +36,15 @@ namespace RpgGame.Investigation
         [Header("Magical trace")]
         public bool IsMagical;
         public TraceData Trace = new();
+
+        public bool HasObservations => Observations != null && Observations.Count > 0;
+
+        public ClueObservation FindObservation(string id)
+        {
+            if (Observations == null || string.IsNullOrEmpty(id)) return null;
+            foreach (ClueObservation o in Observations)
+                if (o != null && o.Id == id) return o;
+            return null;
+        }
     }
 }

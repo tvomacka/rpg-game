@@ -32,7 +32,8 @@ namespace RpgGame.Investigation
                 if (string.IsNullOrWhiteSpace(clue.Id)) errors.Add($"{clue.name} has no id.");
                 else if (!ids.Add(clue.Id)) errors.Add($"Duplicate clue id '{clue.Id}'.");
                 if (string.IsNullOrWhiteSpace(clue.Title)) errors.Add($"{who} has no title.");
-                if (string.IsNullOrWhiteSpace(clue.Text)) errors.Add($"{who} has no text.");
+                if (string.IsNullOrWhiteSpace(clue.Text) && !clue.HasObservations) errors.Add($"{who} has no text.");
+                if (clue.HasObservations) ValidateObservations(clue, who, errors);
 
                 if (clue.Check.HasCheck && clue.Check.MinRank < 1) errors.Add($"{who}: a check needs rank 1 or more.");
                 if (!clue.Check.HasCheck && !string.IsNullOrEmpty(clue.CheckText)) errors.Add($"{who} has check text but no check.");
@@ -45,6 +46,31 @@ namespace RpgGame.Investigation
             ValidateIds(c.Methods, m => m.Id, "method", errors);
             ValidateIds(c.Endings, e => e.Id, "ending", errors);
             return errors;
+        }
+
+        private static void ValidateObservations(ClueDefinition clue, string who, List<string> errors)
+        {
+            var ids = new HashSet<string>();
+            bool reveals = false;
+            foreach (ClueObservation o in clue.Observations)
+            {
+                if (o == null || string.IsNullOrWhiteSpace(o.Id))
+                {
+                    errors.Add($"{who}: an observation has no id.");
+                    continue;
+                }
+
+                if (!ids.Add(o.Id)) errors.Add($"{who}: duplicate observation '{o.Id}'.");
+                if (string.IsNullOrWhiteSpace(o.Text)) errors.Add($"{who}: observation '{o.Id}' has no text.");
+                if (o.IsDerived && o.RevealsClue) errors.Add($"{who}: derived observation '{o.Id}' can't reveal the clue.");
+                reveals |= o.RevealsClue;
+            }
+
+            if (!reveals) errors.Add($"{who}: no observation reveals the clue, so it can never be found.");
+            foreach (ClueObservation o in clue.Observations)
+                if (o is { IsDerived: true })
+                    foreach (string r in o.Requires)
+                        if (!ids.Contains(r) || r == o.Id) errors.Add($"{who}: observation '{o.Id}' requires unknown '{r}'.");
         }
 
         private static void ValidateTrace(ClueDefinition clue, string who, Dictionary<string, ClueDefinition> workings, List<string> errors)

@@ -26,5 +26,8 @@ namespace RpgGame.Interaction
 
         [Tooltip("Inspect only: clues the player finds by inspecting this. Several objects may grant the same clue; it's found once.")]
         public ClueDefinition[] Clues = new ClueDefinition[0];
+
+        [Tooltip("Inspect only: single lines of clues that build up over several objects (e.g. the trace around the desk).")]
+        public ObservationRef[] Observations = new ObservationRef[0];
     }
 }

@@ -111,10 +111,10 @@ namespace RpgGame.Tests.PlayMode
                 byName[it.name] = it;
 
             // Found earlier (no walking needed for the shot): the trace, the drops, the rug and the circle under it.
-            foreach (string name in new[] { "Study_Plants", "Study_HeartDrops", "Study_Rug", "Study_ChalkCircle" })
+            foreach (string name in new[] { "Study_FarSill", "Study_Plants", "Study_Desk", "Study_HeartDrops", "Study_Rug", "Study_ChalkCircle" })
             {
                 Interactable it = byName[name];
-                runner.Inspect(it.Definition.InspectText, it.Definition.Clues);
+                runner.Inspect(it.Definition.InspectText, it.Definition.Clues, it.Definition.Observations);
                 foreach (IInspectHandler h in it.GetComponents<IInspectHandler>()) h.OnInspected();
             }
 

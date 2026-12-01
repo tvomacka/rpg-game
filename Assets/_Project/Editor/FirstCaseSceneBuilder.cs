@@ -330,15 +330,15 @@ namespace RpgGame.Editor
             Transform props = NotWalkableGroup("Interactables", level);
             ClueDefinition Clue(string id) => caseDef.FindClue(id)
                                               ?? throw new InvalidOperationException($"{CasePath} has no clue '{id}'.");
-            ClueDefinition deskTrace = Clue("desk_trace");
+            ClueDefinition deskTrace = Clue("desk_trace"); // builds up: one observation per object, see Observes
 
             // Study (x ∈ [-5, 0], z ∈ [-3, 3]). The north wall is full height, so wall-mounted things go there.
             // The circle under the rug is the centre of the draw: the window plants and the inkstand near it are
             // withered and tarnished; the plants on the far sill (on the south wall) are untouched.
             Interactable desk = MakeInteractable("Study_Desk", props, new Vector3(-3f, 0f, 2.05f),
-                Definition("Study_Desk", "Desk with ledger", InteractionKind.Inspect,
-                    "Aldric's writing desk. A heavy ledger lies open on it. The brass inkstand beside it has gone dark with tarnish.",
-                    deskTrace),
+                Observes(Definition("Study_Desk", "Desk with ledger", InteractionKind.Inspect,
+                    "Aldric's writing desk. A heavy ledger lies open on it. The brass inkstand beside it has gone dark with tarnish."),
+                    deskTrace, "inkstand"),
                 interactionPoint: new Vector3(-3f, 0f, 0.8f));
             GameObject deskModel = Place("Prop_Desk", desk.transform, Vector3.zero);
             deskModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f); // the kit's long table is 2.25 m: too big for the study
@@ -370,18 +370,18 @@ namespace RpgGame.Editor
             // The window is the second of four pieces in the north wall: centred at x = −5.2 + 1.5 × 2.6.
             float windowX = -HouseWidth / 2f - WallThickness / 2f + 1.5f * (HouseWidth + WallThickness) / 4f;
             Interactable plants = MakeInteractable("Study_Plants", props, new Vector3(windowX, WindowSillHeight(), HouseDepth / 2f),
-                Definition("Study_Plants", "Windowsill plants", InteractionKind.Inspect,
-                    "Potted herbs on the windowsill by the desk. They are withered and brown, and their leaves crumble at a touch.",
-                    deskTrace),
+                Observes(Definition("Study_Plants", "Windowsill plants", InteractionKind.Inspect,
+                    "Potted herbs on the windowsill by the desk. They are withered and brown, and their leaves crumble at a touch."),
+                    deskTrace, "desk_sill"),
                 interactionPoint: new Vector3(windowX, 0f, 1.7f));
             PlantRow(plants.transform);
 
             // The comparison: a second sill, across the study from the desk, on top of the low south wall.
             Interactable farSill = MakeInteractable("Study_FarSill", props,
                 new Vector3(-4.6f, PlaceholderArtBuilder.LowWallHeight, -HouseDepth / 2f),
-                Definition("Study_FarSill", "Far windowsill plants", InteractionKind.Inspect,
-                    "Potted herbs on the windowsill across the study from the desk. They are green and healthy.",
-                    deskTrace),
+                Observes(Definition("Study_FarSill", "Far windowsill plants", InteractionKind.Inspect,
+                    "Potted herbs on the windowsill. They are green and healthy."),
+                    deskTrace, "far_sill"),
                 interactionPoint: new Vector3(-4.4f, 0f, -2.1f));
             PlantRow(farSill.transform);
 
@@ -667,6 +667,23 @@ namespace RpgGame.Editor
             if (clues is { Length: > 0 } && (definition.Clues == null || definition.Clues.Length == 0))
             {
                 definition.Clues = clues;
+                EditorUtility.SetDirty(definition);
+            }
+
+            return definition;
+        }
+
+        /// <summary>
+        /// Wires one observation of a clue that builds up over several objects, when the definition has none yet
+        /// (like <see cref="Definition"/>, never overwrites what's been edited).
+        /// </summary>
+        private static InteractableDefinition Observes(InteractableDefinition definition, ClueDefinition clue, string observation)
+        {
+            if (clue.FindObservation(observation) == null)
+                throw new InvalidOperationException($"Clue '{clue.Id}' has no observation '{observation}'.");
+            if (definition.Observations == null || definition.Observations.Length == 0)
+            {
+                definition.Observations = new[] { new ObservationRef(clue, observation) };
                 EditorUtility.SetDirty(definition);
             }
 

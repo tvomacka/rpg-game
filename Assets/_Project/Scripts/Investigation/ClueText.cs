@@ -15,13 +15,22 @@ namespace RpgGame.Investigation
         /// <summary>"[Arcane Sense] …": marks text the player only gets from a skill.</summary>
         public static string SkillLine(Skill skill, string text) => $"[{SkillNames.Of(skill)}] {text}";
 
-        /// <summary>The journal entry: the clue's text, plus its skill text while the check passes.</summary>
-        public static string Journal(ClueDefinition clue, PlayerSkills skills)
+        /// <summary>
+        /// The journal entry: the clue's text, then one line per observation seen so far (in the order seen), plus
+        /// its skill text while the check passes.
+        /// </summary>
+        public static string Journal(ClueDefinition clue, PlayerSkills skills, CaseState state = null)
         {
             if (clue == null) return string.Empty;
+            var lines = new List<string>();
+            if (!string.IsNullOrEmpty(clue.Text)) lines.Add(clue.Text);
+            if (state != null)
+                foreach (string id in state.SeenObservations(clue))
+                    if (clue.FindObservation(id) is { } o && !string.IsNullOrEmpty(o.Text))
+                        lines.Add(o.Text);
             if (!string.IsNullOrEmpty(clue.CheckText) && CheckPasses(clue, skills))
-                return clue.Text + "\n" + SkillLine(clue.Check.Skill, clue.CheckText);
-            return clue.Text ?? string.Empty;
+                lines.Add(SkillLine(clue.Check.Skill, clue.CheckText));
+            return string.Join("\n", lines);
         }
 
         /// <summary>

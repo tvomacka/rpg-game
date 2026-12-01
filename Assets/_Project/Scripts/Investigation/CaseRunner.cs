@@ -25,11 +25,14 @@ namespace RpgGame.Investigation
         }
 
         /// <summary>Grants what the player finds on an inspected object and returns the popup body.</summary>
-        public string Inspect(string inspectText, IReadOnlyList<ClueDefinition> clues)
+        public string Inspect(string inspectText, IReadOnlyList<ClueDefinition> clues, IReadOnlyList<ObservationRef> observations = null)
         {
             if (clues != null)
                 foreach (ClueDefinition clue in clues)
                     State.TryGrant(clue, Skills);
+            if (observations != null)
+                foreach (ObservationRef o in observations)
+                    State.Observe(o.Clue, o.Observation);
             return ClueText.Inspect(inspectText, clues, State, Skills);
         }
     }

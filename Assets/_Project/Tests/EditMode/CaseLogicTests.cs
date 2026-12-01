@@ -172,6 +172,124 @@ namespace RpgGame.Tests.EditMode
                 Is.EqualTo("A chalk circle.\n\n[Arcane Sense] circle_two_layers text"));
         }
 
+        // ---------- Clues that build up from observations ----------
+
+        /// <summary>Like the trace around the desk: an ordinary sight, two unusual ones and a comparison of the sills.</summary>
+        private ClueDefinition Trace()
+        {
+            ClueDefinition c = Clue("desk_trace");
+            c.Text = "";
+            c.Observations.Add(new ClueObservation { Id = "far_sill", Text = "far: green" });
+            c.Observations.Add(new ClueObservation { Id = "desk_sill", Text = "desk: withered", RevealsClue = true });
+            c.Observations.Add(new ClueObservation { Id = "inkstand", Text = "inkstand: tarnished", RevealsClue = true });
+            c.Observations.Add(new ClueObservation { Id = "comparison", Text = "fades", Requires = new[] { "desk_sill", "far_sill" } });
+            return c;
+        }
+
+        [Test]
+        public void AnOrdinarySightAlone_MakesNoJournalEntry()
+        {
+            var state = new CaseState();
+            ClueDefinition trace = Trace();
+            var found = new List<ClueDefinition>();
+            state.OnClueFound += found.Add;
+
+            Assert.That(state.Observe(trace, "far_sill"), Is.True, "The sight is still remembered");
+            Assert.That(state.HasClue(trace), Is.False, "Healthy plants alone shouldn't make an entry");
+            Assert.That(found, Is.Empty);
+            Assert.That(state.Observe(trace, "far_sill"), Is.False, "Seeing the same thing twice adds nothing");
+        }
+
+        [Test]
+        public void TheFirstUnusualSight_FindsTheClueOnce_LaterOnesUpdateIt()
+        {
+            var state = new CaseState();
+            ClueDefinition trace = Trace();
+            var found = new List<ClueDefinition>();
+            var updated = new List<ClueDefinition>();
+            state.OnClueFound += found.Add;
+            state.OnClueUpdated += updated.Add;
+
+            state.Observe(trace, "inkstand");
+            Assert.That(found, Is.EqualTo(new[] { trace }));
+            state.Observe(trace, "desk_sill");
+            state.Observe(trace, "far_sill");
+            Assert.That(found, Is.EqualTo(new[] { trace }), "Found once, however many lines it gains");
+            Assert.That(updated.Count, Is.EqualTo(2));
+            Assert.That(state.FoundClues.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void UnknownOrDerivedObservations_CantBeSeenDirectly()
+        {
+            var state = new CaseState();
+            ClueDefinition trace = Trace();
+            Assert.That(state.Observe(trace, "nonsense"), Is.False);
+            Assert.That(state.Observe(trace, "comparison"), Is.False, "The comparison follows from the sills");
+            Assert.That(state.SeenObservations(trace), Is.Empty);
+        }
+
+        private static IEnumerable<TestCaseData> SightOrders()
+        {
+            string[][] orders =
+            {
+                new[] { "far_sill", "desk_sill", "inkstand" }, new[] { "far_sill", "inkstand", "desk_sill" },
+                new[] { "desk_sill", "far_sill", "inkstand" }, new[] { "desk_sill", "inkstand", "far_sill" },
+                new[] { "inkstand", "far_sill", "desk_sill" }, new[] { "inkstand", "desk_sill", "far_sill" },
+            };
+            foreach (string[] order in orders)
+                yield return new TestCaseData((object)order).SetArgDisplayNames(string.Join(" > ", order));
+        }
+
+        [Test, TestCaseSource(nameof(SightOrders))]
+        public void LinesAddUpInAnyOrder_AndTheComparisonComesOnlyAfterBothSills(string[] order)
+        {
+            var state = new CaseState();
+            var skills = new PlayerSkills();
+            ClueDefinition trace = Trace();
+            var seenSoFar = new HashSet<string>();
+
+            foreach (string sight in order)
+            {
+                state.Observe(trace, sight);
+                seenSoFar.Add(sight);
+                bool bothSills = seenSoFar.Contains("desk_sill") && seenSoFar.Contains("far_sill");
+                bool unusual = seenSoFar.Contains("desk_sill") || seenSoFar.Contains("inkstand");
+
+                Assert.That(state.HasClue(trace), Is.EqualTo(unusual), $"After {string.Join(", ", seenSoFar)}: found?");
+                Assert.That(state.HasSeen(trace, "comparison"), Is.EqualTo(bothSills), $"After {string.Join(", ", seenSoFar)}: comparison?");
+                string text = ClueText.Journal(trace, skills, state);
+                foreach (string s in seenSoFar)
+                    Assert.That(text, Does.Contain(trace.FindObservation(s).Text), $"Line for {s} missing");
+                Assert.That(text.Contains("fades"), Is.EqualTo(bothSills));
+            }
+
+            // Lines in the order seen, the comparison right after the second sill.
+            var expected = new List<string>();
+            foreach (string sight in order)
+            {
+                expected.Add(sight);
+                if (expected.Contains("desk_sill") && expected.Contains("far_sill") && !expected.Contains("comparison"))
+                    expected.Add("comparison");
+            }
+
+            Assert.That(state.SeenObservations(trace), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Validation_FlagsBadObservations()
+        {
+            ClueDefinition neverFound = Trace();
+            foreach (ClueObservation o in neverFound.Observations) o.RevealsClue = false;
+            Assert.That(CaseValidation.Validate(Case(neverFound)), Has.Some.Contains("can never be found"));
+
+            ClueDefinition badRequire = Trace();
+            badRequire.Observations[3].Requires = new[] { "desk_sill", "nope" };
+            Assert.That(CaseValidation.Validate(Case(badRequire)), Has.Some.Contains("requires unknown 'nope'"));
+
+            Assert.That(CaseValidation.Validate(Case(Trace())), Is.Empty, "A text-less clue made of observations is fine");
+        }
+
         // ---------- Validation (catches broken case data) ----------
 
         private CaseDefinition Case(params ClueDefinition[] clues)

@@ -14,7 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: desk_trace
   Title: "Trace around the desk"
-  Text: "The herbs on the windowsill by the desk have withered, and the brass inkstand on the desk has tarnished dark. The damage fades away from the desk: the plants on the far windowsill, across the study, are green and untouched."
+  Text: ""
+  Observations:
+  - Id: far_sill
+    Text: "On the far windowsill, the potted herbs are green and healthy."
+    RevealsClue: 0
+    Requires: []
+  - Id: desk_sill
+    Text: "On the windowsill by the desk, the potted herbs are withered and brown."
+    RevealsClue: 1
+    Requires: []
+  - Id: inkstand
+    Text: "The brass inkstand on the desk has tarnished dark."
+    RevealsClue: 1
+    Requires: []
+  - Id: comparison
+    Text: "The damage is strongest at the desk and fades towards the far windowsill, where the plants are untouched."
+    RevealsClue: 0
+    Requires:
+    - desk_sill
+    - far_sill
   Optional: 0
   Check:
     HasCheck: 0

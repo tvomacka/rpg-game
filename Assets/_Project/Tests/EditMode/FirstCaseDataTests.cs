@@ -96,6 +96,8 @@ namespace RpgGame.Tests.EditMode
             {
                 texts.Add(($"clue '{c.Id}' text", c.Text));
                 texts.Add(($"clue '{c.Id}' check text", c.CheckText));
+                foreach (ClueObservation o in c.Observations)
+                    texts.Add(($"clue '{c.Id}' observation '{o.Id}'", o.Text));
             }
 
             foreach (string guid in AssetDatabase.FindAssets("t:InteractableDefinition", new[] { "Assets/_Project/Data/Interactables" }))
@@ -112,6 +114,35 @@ namespace RpgGame.Tests.EditMode
                 if (string.IsNullOrEmpty(text)) continue;
                 System.Text.RegularExpressions.Match m = conclusion.Match(text);
                 Assert.That(m.Success, Is.False, $"The {where} draws a conclusion ('{m.Value}'): \"{text}\"");
+            }
+        }
+
+        /// <summary>
+        /// Owner's pacing point (PR #20): the trace around the desk builds up one observation per object; healthy
+        /// plants alone make no entry; the comparison follows only from both sills.
+        /// </summary>
+        [Test]
+        public void TheTraceAroundTheDesk_BuildsUpFromObservations()
+        {
+            ClueDefinition trace = _case.FindClue("desk_trace");
+            Assert.That(trace.Text, Is.Empty, "The whole picture mustn't come at the first touch");
+            Assert.That(trace.Observations.Select(o => o.Id), Is.EqualTo(new[] { "far_sill", "desk_sill", "inkstand", "comparison" }));
+            Assert.That(trace.FindObservation("far_sill").RevealsClue, Is.False, "Healthy plants on their own are just plants");
+            Assert.That(trace.FindObservation("desk_sill").RevealsClue, Is.True);
+            Assert.That(trace.FindObservation("inkstand").RevealsClue, Is.True);
+            Assert.That(trace.FindObservation("comparison").Requires, Is.EquivalentTo(new[] { "desk_sill", "far_sill" }));
+
+            var observers = new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["Study_FarSill"] = "far_sill", ["Study_Plants"] = "desk_sill", ["Study_Desk"] = "inkstand",
+            };
+            foreach (var (file, observation) in observers.Select(kv => (kv.Key, kv.Value)))
+            {
+                var d = AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>($"Assets/_Project/Data/Interactables/{file}.asset");
+                Assert.That(d.Clues, Has.None.EqualTo(trace), $"{file} must not grant the whole trace clue");
+                Assert.That(d.Observations.Length, Is.EqualTo(1), $"{file} should add one observation");
+                Assert.That(d.Observations[0].Clue, Is.SameAs(trace));
+                Assert.That(d.Observations[0].Observation, Is.EqualTo(observation));
             }
         }
 

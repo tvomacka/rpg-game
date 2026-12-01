@@ -74,6 +74,7 @@ namespace RpgGame.Investigation
         {
             if (_subscribed || _case == null || _case.State == null) return;
             _case.State.OnClueFound += HandleClueFound;
+            _case.State.OnClueUpdated += HandleClueUpdated;
             _case.Skills.Changed += HandleSkillChanged;
             _subscribed = true;
             Rebuild();
@@ -82,7 +83,11 @@ namespace RpgGame.Investigation
         private void Unsubscribe()
         {
             if (!_subscribed || _case == null) return;
-            if (_case.State != null) _case.State.OnClueFound -= HandleClueFound;
+            if (_case.State != null)
+            {
+                _case.State.OnClueFound -= HandleClueFound;
+                _case.State.OnClueUpdated -= HandleClueUpdated;
+            }
             if (_case.Skills != null) _case.Skills.Changed -= HandleSkillChanged;
             _subscribed = false;
         }
@@ -136,6 +141,17 @@ namespace RpgGame.Investigation
             _notificationUntil = Time.unscaledTime + _notificationSeconds;
         }
 
+        /// <summary>A found clue gained a line: say so, without counting it as a new clue.</summary>
+        private void HandleClueUpdated(ClueDefinition clue)
+        {
+            Rebuild();
+            if (_notification == null) return;
+            _recent.Clear();
+            _notificationText.text = "Journal updated: " + clue.Title;
+            _notification.SetActive(true);
+            _notificationUntil = Time.unscaledTime + _notificationSeconds;
+        }
+
         private void HandleSkillChanged(Skill _) => Rebuild();
 
         private void Rebuild()
@@ -149,7 +165,7 @@ namespace RpgGame.Investigation
             {
                 JournalEntryView view = Instantiate(_entryTemplate, _entryParent);
                 view.name = "Entry_" + clue.Id;
-                view.Show(clue.Id, clue.Title, ClueText.Journal(clue, _case.Skills));
+                view.Show(clue.Id, clue.Title, ClueText.Journal(clue, _case.Skills, _case.State));
                 view.gameObject.SetActive(true);
                 _entries.Add(view);
             }
