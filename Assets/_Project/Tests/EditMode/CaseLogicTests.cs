@@ -238,7 +238,7 @@ namespace RpgGame.Tests.EditMode
                 new[] { "inkstand", "far_sill", "desk_sill" }, new[] { "inkstand", "desk_sill", "far_sill" },
             };
             foreach (string[] order in orders)
-                yield return new TestCaseData((object)order).SetArgDisplayNames(string.Join(" > ", order));
+                yield return new TestCaseData((object)order).SetName("LinesAddUp_" + string.Join("_then_", order));
         }
 
         [Test, TestCaseSource(nameof(SightOrders))]
