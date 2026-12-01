@@ -92,6 +92,74 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.LineText, Does.Contain("Tailor's chalk"));
         }
 
+        /// <summary>
+        /// Owner (PR #23): the excuse can be caught by observation. Before he says "tailor's chalk" the player has
+        /// seen the powder on his boots; right after it he says what tailor's chalk is. Both go in the journal; the
+        /// game never says they don't match.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator HollensTailorsChalk_TheFactsToCatchItAreRightThere()
+        {
+            string powder = ClueFacts.Resolve("{powder}", _case.Definition);
+            _case.Notice(_case.Definition.FindClue("chalk_circle"));
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            yield return Choose("chalk dust on your boots");
+            yield return UntilLine(() => _ui.LineText.Contains("Tailor's chalk"));
+            Assert.That(_ui.Transcript, Has.Some.Contains(powder), "The powder was described before the excuse");
+            yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("waxy"));
+            Assert.That(_ui.LineText, Does.Contain(ClueFacts.Resolve("{tailors_chalk}", _case.Definition)));
+            yield return UntilOptions();
+
+            Assert.That(_journal.EntryText("chalk_dust_boots"), Does.Contain(powder));
+            Assert.That(_journal.EntryText("chalk_circle"), Does.Contain(powder));
+            Assert.That(_journal.EntryText("hollen_tailors_chalk"), Does.Contain("waxy").And.Contain("blue and yellow"));
+            foreach (string line in _ui.Transcript)
+                Assert.That(line, Does.Not.Match(@"\b(lie|lied|lying)\b"), "The game called it a lie");
+        }
+
+        /// <summary>
+        /// Optional Arcane Sense on the dust, through the same path as every skill finding: shown as the journal has
+        /// it (age from the data), recorded once, kept when the skill goes; untrained, nothing, until looked at again.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator ArcaneSenseOnTheDust_IsRecordedOnce_AndKept()
+        {
+            ClueDefinition boots = _case.Definition.FindClue("chalk_dust_boots");
+            string finding = ClueText.Finding(boots, _case.Definition);
+            Assert.That(finding, Does.StartWith("[Arcane Sense] ")
+                .And.Contain(ClueFacts.RoughAge(_case.Definition.FindClue("circle_two_layers").Trace.AgeHours)));
+            int found = 0, updated = 0;
+            _case.State.OnClueFound += c => { if (c == boots) found++; };
+            _case.State.OnClueUpdated += c => { if (c == boots) updated++; };
+
+            _debugSkills.Toggle(Skill.ArcaneSense); // untrained: looking him over shows only what anyone sees
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            yield return Choose("Look him over");
+            yield return UntilOptions();
+            Assert.That(_ui.Transcript, Has.None.Contains("[Arcane Sense]"));
+            Assert.That(_journal.EntryText("chalk_dust_boots"), Is.EqualTo(ClueText.BaseText(boots, _case.Definition)));
+            Assert.That(_ui.OptionTexts, Has.None.Contains("[Arcane Sense]"));
+
+            _debugSkills.Toggle(Skill.ArcaneSense); // trained: the option to look closer appears
+            yield return Choose("That's all for now");
+            yield return UntilEnded();
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            Assert.That(_ui.OptionTexts, Has.None.Contains("chalk"), "Chalk named before the circle was found");
+            yield return Choose("[Arcane Sense]");
+            yield return UntilLine(() => _ui.LineText == finding);
+            string journal = _journal.EntryText("chalk_dust_boots");
+            Assert.That(journal, Is.EqualTo(ClueText.BaseText(boots, _case.Definition) + "\n" + finding));
+            yield return UntilOptions();
+            Assert.That(_ui.OptionTexts, Has.None.Contains("[Arcane Sense]"), "Once recorded, there's nothing more to look for");
+
+            _debugSkills.Toggle(Skill.ArcaneSense);
+            Assert.That(_journal.EntryText("chalk_dust_boots"), Is.EqualTo(journal), "Lost when the skill was toggled off");
+            Assert.That((found, updated), Is.EqualTo((1, 1)), "Found once, then the finding added once");
+        }
+
         /// <summary>Hollen's alibi is in the journal with the case's times, in words.</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator HollensAlibi_IsRecordedWithTheCaseTimes()

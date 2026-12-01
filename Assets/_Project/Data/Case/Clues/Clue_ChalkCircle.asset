@@ -14,7 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: chalk_circle
   Title: "Chalk circle under the rug"
-  Text: "Under the rug in front of the desk, a faint chalk circle is drawn on the floorboards. A few grey hairs lie in its lines."
+  Text: "Under the rug in front of the desk, a faint chalk circle is drawn on the floorboards in {powder}. A few grey hairs lie in its lines."
+  Facts:
+  - Key: powder
+    Value: "fine, dry white powder that smears at a touch"
   Optional: 0
   Check:
     HasCheck: 0

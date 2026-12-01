@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: chalk_dust_boots
   Title: "Pale dust on Hollen's boots"
-  Text: "Pale dust is worked into the welts and toes of Hollen's boots."
+  Text: "The welts and toes of Hollen's boots are dusted with {powder}."
   Facts: []
   RecordedOnlyAfterAnyOf: []
   Optional: 0
   Check:
-    HasCheck: 0
+    HasCheck: 1
     Skill: 0
     MinRank: 1
-  CheckText: ""
+  CheckText: "The dust carries a faint trace, {age:circle_drawn} old."
   FoundOnlyIfCheckPasses: 0
   IsMagical: 0
   Trace:

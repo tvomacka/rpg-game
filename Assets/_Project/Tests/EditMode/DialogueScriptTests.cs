@@ -84,7 +84,7 @@ namespace RpgGame.Tests.EditMode
         public void EveryDialogueClue_IsAddedSomewhere()
         {
             var added = new HashSet<string>(Code().SelectMany(l => Regex.Matches(l.Text, @"<<\s*add_clue\s+""([^""]*)""").Select(m => m.Groups[1].Value)));
-            Assert.That(added, Is.EquivalentTo(new[] { "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots" }));
+            Assert.That(added, Is.EquivalentTo(new[] { "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots", "hollen_tailors_chalk" }));
         }
 
         [Test]

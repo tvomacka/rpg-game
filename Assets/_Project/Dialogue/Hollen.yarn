@@ -28,6 +28,8 @@ title: Hollen_Ask
     <<jump Hollen_LookOver>>
 -> There's chalk dust on your boots. <<if has_clue("chalk_circle")>>
     <<jump Hollen_ChalkDust>>
+-> \[Arcane Sense\] (Look closer at the dust on his boots.) <<if skill("Arcane Sense") and has_clue("chalk_dust_boots") and not has_finding("chalk_dust_boots")>>
+    <<jump Hollen_SenseDust>>
 -> That's all for now.
     Hollen: You know where to find me.
 ===
@@ -66,17 +68,35 @@ Hollen: Every merchant borrows, Investigator. It was a bad season for wool. My d
 
 title: Hollen_LookOver
 ---
-(Hollen wears a good dark coat, brushed clean. His boots are another matter. The toes and welts are dusted pale.)
+(Hollen wears a good dark coat, brushed clean. His boots are another matter. The toes and welts are dusted with {fact("powder")}.)
 <<add_clue "chalk_dust_boots">>
+<<if has_finding("chalk_dust_boots")>>
+    {finding("chalk_dust_boots")}
+<<endif>>
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_SenseDust
+---
+(You crouch, as if to fix your own boot, and let your senses settle on the dust.)
+<<add_clue "chalk_dust_boots">>
+<<if has_finding("chalk_dust_boots")>>
+    {finding("chalk_dust_boots")}
+<<endif>>
 <<jump Hollen_Ask>>
 ===
 
 title: Hollen_ChalkDust
 ---
 <<if not has_clue("chalk_dust_boots")>>
-    (You glance down. The toes and welts of his boots are dusted pale.)
+    (You glance down. The toes and welts of his boots are dusted with {fact("powder")}.)
+    <<add_clue "chalk_dust_boots">>
+    <<if has_finding("chalk_dust_boots")>>
+        {finding("chalk_dust_boots")}
+    <<endif>>
 <<endif>>
-<<add_clue "chalk_dust_boots">>
-Hollen: This? Tailor's chalk. We deal in cloth, Investigator. It gets on everything.
+Hollen: This? Tailor's chalk. We deal in cloth, Investigator.
+Hollen: Our cutters mark every bolt with it before they cut. Little {fact("tailors_chalk")}. It gets on everything.
+<<add_clue "hollen_tailors_chalk">>
 <<jump Hollen_Ask>>
 ===

@@ -15,7 +15,7 @@ namespace RpgGame.Tests.EditMode
         {
             "withered_herbs", "tarnished_inkstand", "healthy_herbs", "stopped_clock", "chalk_circle", "circle_two_layers",
             "heart_tonic", "picked_hairbrush", "mouldy_shelf", "brazier_papers",
-            "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots",
+            "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots", "hollen_tailors_chalk",
         };
 
         private CaseDefinition _case;
@@ -74,7 +74,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(ClueText.FindingText(mira, _case), Does.Contain("Mind working"));
             Assert.That(ClueText.BaseText(mira, _case), Does.Contain("eleven o'clock").And.Contain("a quarter past eleven"));
             Assert.That(ClueText.FindingText(mira, _case), Does.Not.Contain("eleven"));
-            foreach (string id in new[] { "mira_heart_drops", "hollen_alibi", "chalk_dust_boots" })
+            foreach (string id in new[] { "mira_heart_drops", "hollen_alibi", "hollen_tailors_chalk" })
                 Assert.That(_case.FindClue(id).Check.HasCheck, Is.False, $"{id} needs no skill");
         }
 
@@ -87,7 +87,42 @@ namespace RpgGame.Tests.EditMode
         {
             ClueDefinition boots = _case.FindClue("chalk_dust_boots");
             Assert.That(boots.Title, Is.EqualTo("Pale dust on Hollen's boots"));
-            Assert.That(boots.Title + " " + boots.Text, Does.Not.Contain("chalk").IgnoreCase);
+            string seen = ClueText.Title(boots, _case) + " " + ClueText.BaseText(boots, _case) + " " + ClueText.FindingText(boots, _case);
+            Assert.That(seen, Does.Not.Contain("chalk").IgnoreCase);
+        }
+
+        /// <summary>
+        /// Owner (PR #23): Hollen's "tailor's chalk" can be caught by observation, never by the game saying so. The
+        /// dust on his boots and the circle's lines are the same described powder (one fact, so they can't drift
+        /// apart), and what tailor's chalk is (waxy, coloured) comes in his own words, recorded with them.
+        /// </summary>
+        [Test]
+        public void TheTailorsChalkExcuse_CanBeCaughtByObservation()
+        {
+            string powder = ClueFacts.Resolve("{powder}", _case);
+            Assert.That(powder, Does.Contain("white powder").And.Contain("smears"));
+            Assert.That(ClueText.BaseText(_case.FindClue("chalk_dust_boots"), _case), Does.Contain(powder));
+            Assert.That(ClueText.BaseText(_case.FindClue("chalk_circle"), _case), Does.Contain(powder));
+            var circle = UnityEditor.AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>("Assets/_Project/Data/Interactables/Study_ChalkCircle.asset");
+            Assert.That(ClueFacts.Resolve(circle.InspectText, _case, circle.Clues), Does.Contain(powder), "Inspecting the circle shows the powder too");
+
+            string excuse = ClueText.BaseText(_case.FindClue("hollen_tailors_chalk"), _case);
+            Assert.That(excuse, Does.Contain("tailor's chalk").And.Contain("waxy").And.Contain("blue and yellow"));
+            Assert.That(excuse, Does.Not.Contain("white").And.Not.Contain("powder"), "The excuse's clue must not do the comparison");
+            foreach (string t in new[] { excuse, ClueText.BaseText(_case.FindClue("chalk_dust_boots"), _case) })
+                Assert.That(t, Does.Not.Match(@"\b(lie|lied|lying|false|untrue)\b"), "Never say he lied");
+        }
+
+        /// <summary>Optional Arcane Sense on the dust: its age is the circle's older layer, from the trace data, in words.</summary>
+        [Test]
+        public void ArcaneSenseOnTheDust_ReadsTheDrawnLayersAge_FromTheData()
+        {
+            ClueDefinition boots = _case.FindClue("chalk_dust_boots");
+            Assert.That(boots.Check.HasCheck && boots.Check.Skill == Skill.ArcaneSense, Is.True);
+            Assert.That(boots.FoundOnlyIfCheckPasses, Is.False, "The dust is seen without the skill");
+            Assert.That(boots.CheckText, Does.Contain("{age:circle_drawn}"), "The age is taken from the data, not typed");
+            string age = ClueFacts.RoughAge(_case.FindClue("circle_two_layers").Trace.AgeHours);
+            Assert.That(ClueText.FindingText(boots, _case), Does.Contain(age).And.Not.Match(@"\d"));
         }
 
         /// <summary>
@@ -238,7 +273,7 @@ namespace RpgGame.Tests.EditMode
                     $"'{clue.Id}' finding \"{finding}\" repeats what the player already reads");
             }
 
-            Assert.That(checkedFindings, Is.EqualTo(3), "The clock, the circle's layers and Mira have skill findings");
+            Assert.That(checkedFindings, Is.EqualTo(4), "The clock, the circle's layers, Mira and the dust on Hollen's boots have skill findings");
         }
 
         [Test]
