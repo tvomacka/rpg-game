@@ -25,21 +25,12 @@ namespace RpgGame.Investigation
         }
 
         /// <summary>Grants what the player finds on an inspected object and returns the popup body.</summary>
-        public string Inspect(string inspectText, IReadOnlyList<ClueDefinition> clues, IReadOnlyList<ObservationRef> observations = null)
+        public string Inspect(string inspectText, IReadOnlyList<ClueDefinition> clues)
         {
             if (clues != null)
                 foreach (ClueDefinition clue in clues)
                     Notice(clue);
-            if (observations != null)
-                foreach (ObservationRef o in observations)
-                    State.Observe(o.Clue, o.Observation);
-            // The object's text may insert facts from any clue on it, including clues it only adds observations to.
-            var onIt = new List<ClueDefinition>();
-            if (clues != null) onIt.AddRange(clues);
-            if (observations != null)
-                foreach (ObservationRef o in observations)
-                    if (o.Clue != null && !onIt.Contains(o.Clue)) onIt.Add(o.Clue);
-            return ClueText.Inspect(inspectText, onIt, State);
+            return ClueText.Inspect(inspectText, clues, State);
         }
 
         /// <summary>

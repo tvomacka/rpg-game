@@ -37,8 +37,8 @@ namespace RpgGame.Investigation
             FindingText(clue, caseDef) is { } text ? SkillLine(clue.Check.Skill, text) : null;
 
         /// <summary>
-        /// The journal entry: the clue's text, one line per observation seen (in the order seen), and its skill
-        /// finding if one was revealed. Skills toggled later don't change it.
+        /// The journal entry: the clue's text, and its skill finding if one was revealed. Skills toggled later don't
+        /// change it.
         /// </summary>
         public static string Journal(ClueDefinition clue, CaseState state)
         {
@@ -47,14 +47,7 @@ namespace RpgGame.Investigation
             var lines = new List<string>();
             string baseText = BaseText(clue, caseDef);
             if (!string.IsNullOrEmpty(baseText)) lines.Add(baseText);
-            if (state != null)
-            {
-                foreach (string id in state.SeenObservations(clue))
-                    if (clue.FindObservation(id) is { } o && !string.IsNullOrEmpty(o.Text))
-                        lines.Add(ClueFacts.Resolve(o.Text, caseDef, new[] { clue }));
-                if (state.HasFinding(clue) && Finding(clue, caseDef) is { } finding) lines.Add(finding);
-            }
-
+            if (state != null && state.HasFinding(clue) && Finding(clue, caseDef) is { } finding) lines.Add(finding);
             return string.Join("\n", lines);
         }
 

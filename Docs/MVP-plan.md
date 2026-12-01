@@ -20,7 +20,9 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 | Clue | Where | How you find it | What it means (by the rules) |
 |---|---|---|---|
-| **Trace around the desk:** plants on the windowsill by the desk withered and the brass inkstand tarnished, fading towards the far windowsill, whose plants are untouched | Study | Inspect | The centre of the draw is at the desk, not at the door |
+| **Withered herbs (desk window):** the potted herbs on the windowsill by the desk are withered | Study | Inspect | A trace. Together with the inkstand, the clock and the far window, the player works out that the draw was centred near the desk |
+| **Tarnished inkstand:** the brass inkstand on the desk has tarnished | Study (desk) | Inspect | Metal close to the centre of the draw tarnishes |
+| **Healthy herbs (far window):** the herbs on the far windowsill are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found; before that, inspecting just shows the popup | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
 | Wall clock beside the desk stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
 | Faint chalk circle under the rug; a few grey hairs in its lines | Study | Inspect the rug (easy to miss) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
 | *Optional:* the circle carries two layers, a strong fresh trace and a faint one about a day old | Study (the circle) | **Arcane Sense** on the circle | The circle was drawn on site the night before the death, the same night Mira lost a few minutes. Not needed for the right ending |
@@ -40,7 +42,9 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 **Left for later cases:** the mage who drew the circle, and the lender.
 
-This stays at **two NPCs** and about nine clues to inspect (eight plus one optional), plus three things the NPCs say. It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
+Clue titles are neutral and describe what and where, never what it means (owner decision 2026-12-01).
+
+This stays at **two NPCs** and about ten clues to inspect (nine plus one optional), plus three things the NPCs say. It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
 
 ## Decided: how the player concludes (DESIGN.md open question 2)
 
@@ -71,7 +75,7 @@ Each milestone is one PR, playable in the editor when merged.
   The two checks show pillar 1 without a full skill system: one passes and one fails by default; the toggle flips them.
 - Inspecting an object can grant a clue; skill-gated clues show extra text only when the check passes
   (Arcane Sense on the stopped clock: "seized by a draw, not broken"; optional: Arcane Sense on the circle reads its two layers).
-- Inspectable clues in the house and yard: the trace around the desk (withered plants and tarnished inkstand by the desk, far sill untouched),
+- Inspectable clues in the house and yard: the withered herbs on the desk window, the tarnished inkstand and the healthy herbs on the far window (separate clues; the healthy herbs only once an abnormal trace is found),
   stopped clock (9:40 pm), chalk circle with hairs under the rug (optional two-layer trace), Aldric's heart tonic on the desk, picked-clean hairbrush, mouldy kitchen shelf, brazier papers (ledger page + loan note).
 - Scene props the reworked case needs in `FirstCase` (placeholder art is fine): a second study windowsill with healthy
   plants (the comparison), a brass inkstand and a bottle of heart drops on the desk, a side table with Aldric's hairbrush,
@@ -95,7 +99,7 @@ Each milestone is one PR, playable in the editor when merged.
 - Tests: EditMode — every (culprit, method) pair maps to an ending.
 
 **M6 — Make it readable, then playtest**
-- Visual traces: the trace around the desk (withered plants and tarnished inkstand, far windowsill untouched), stopped wall clock
+- Visual traces: the withered herbs on the desk window, the tarnished inkstand and the healthy herbs on the far window, stopped wall clock
   beside the desk, faint chalk circle under the rug, heart tonic on the desk, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
 - Intro text (the sister's request; she is a text intro, not an NPC), clear hover labels, journal hint when nothing is left.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.

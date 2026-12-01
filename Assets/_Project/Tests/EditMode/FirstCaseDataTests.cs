@@ -13,7 +13,7 @@ namespace RpgGame.Tests.EditMode
         /// <summary>Every inspectable clue in the plan's case table. Dialogue clues arrive with M4.</summary>
         private static readonly string[] PlanClues =
         {
-            "desk_trace", "stopped_clock", "chalk_circle", "circle_two_layers",
+            "withered_herbs", "tarnished_inkstand", "healthy_herbs", "stopped_clock", "chalk_circle", "circle_two_layers",
             "heart_tonic", "picked_hairbrush", "mouldy_shelf", "brazier_papers",
         };
 
@@ -79,7 +79,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(kitchen.Tier, Is.EqualTo(2), "Erasing a few minutes is tier 2");
             Assert.That(kitchen.AgeHours, Is.EqualTo(drawn.AgeHours).Within(1f), "Same night the circle was drawn");
 
-            foreach (string id in new[] { "desk_trace", "chalk_circle" })
+            foreach (string id in new[] { "withered_herbs", "tarnished_inkstand", "chalk_circle" })
                 Assert.That(_case.FindClue(id).Trace.WorkingId, Is.EqualTo(fired.WorkingId), $"{id} is the circle's trace");
             foreach (string id in new[] { "heart_tonic", "picked_hairbrush", "brazier_papers" })
                 Assert.That(_case.FindClue(id).IsMagical, Is.False, $"{id} isn't a trace");
@@ -97,8 +97,6 @@ namespace RpgGame.Tests.EditMode
             {
                 texts.Add(($"clue '{c.Id}' text", c.Text));
                 texts.Add(($"clue '{c.Id}' check text", c.CheckText));
-                foreach (ClueObservation o in c.Observations)
-                    texts.Add(($"clue '{c.Id}' observation '{o.Id}'", o.Text));
             }
 
             foreach (string guid in AssetDatabase.FindAssets("t:InteractableDefinition", new[] { "Assets/_Project/Data/Interactables" }))
@@ -119,31 +117,35 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
-        /// Owner's pacing point (PR #20): the trace around the desk builds up one observation per object; healthy
-        /// plants alone make no entry; the comparison follows only from both sills.
+        /// Owner decision (2026-12-01): the traces near the desk are separate clues with neutral titles; the player
+        /// draws the gradient. The healthy far-window herbs are recorded only after an abnormal trace.
         /// </summary>
         [Test]
-        public void TheTraceAroundTheDesk_BuildsUpFromObservations()
+        public void TheTracesNearTheDesk_AreSeparateNeutralClues()
         {
-            ClueDefinition trace = _case.FindClue("desk_trace");
-            Assert.That(trace.Text, Is.Empty, "The whole picture mustn't come at the first touch");
-            Assert.That(trace.Observations.Select(o => o.Id), Is.EqualTo(new[] { "far_sill", "desk_sill", "inkstand", "comparison" }));
-            Assert.That(trace.FindObservation("far_sill").RevealsClue, Is.False, "Healthy plants on their own are just plants");
-            Assert.That(trace.FindObservation("desk_sill").RevealsClue, Is.True);
-            Assert.That(trace.FindObservation("inkstand").RevealsClue, Is.True);
-            Assert.That(trace.FindObservation("comparison").Requires, Is.EquivalentTo(new[] { "desk_sill", "far_sill" }));
+            Assert.That(_case.FindClue("desk_trace"), Is.Null, "The merged clue is gone");
+            Assert.That(_case.FindClue("withered_herbs").Title, Is.EqualTo("Withered herbs (desk window)"));
+            Assert.That(_case.FindClue("tarnished_inkstand").Title, Is.EqualTo("Tarnished inkstand"));
+            Assert.That(_case.FindClue("healthy_herbs").Title, Is.EqualTo("Healthy herbs (far window)"));
+            foreach (ClueDefinition c in _case.Clues)
+            {
+                Assert.That(c.Title, Does.Not.Contain("around").And.Not.Contain("trace"), $"'{c.Id}' title interprets");
+                Assert.That(c.Text, Does.Not.Contain("strongest").And.Not.Contain("fades"), $"'{c.Id}' draws the gradient");
+            }
 
-            var observers = new System.Collections.Generic.Dictionary<string, string>
+            ClueDefinition healthy = _case.FindClue("healthy_herbs");
+            Assert.That(healthy.IsMagical, Is.False, "Untouched herbs are not a trace");
+            Assert.That(healthy.RecordedOnlyAfterAnyOf.Select(c => c.Id),
+                Is.EquivalentTo(new[] { "withered_herbs", "tarnished_inkstand", "stopped_clock" }));
+
+            var owners = new System.Collections.Generic.Dictionary<string, string>
             {
-                ["Study_FarSill"] = "far_sill", ["Study_Plants"] = "desk_sill", ["Study_Desk"] = "inkstand",
+                ["Study_Plants"] = "withered_herbs", ["Study_Desk"] = "tarnished_inkstand", ["Study_FarSill"] = "healthy_herbs",
             };
-            foreach (var (file, observation) in observers.Select(kv => (kv.Key, kv.Value)))
+            foreach (var kv in owners)
             {
-                var d = AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>($"Assets/_Project/Data/Interactables/{file}.asset");
-                Assert.That(d.Clues, Has.None.EqualTo(trace), $"{file} must not grant the whole trace clue");
-                Assert.That(d.Observations.Length, Is.EqualTo(1), $"{file} should add one observation");
-                Assert.That(d.Observations[0].Clue, Is.SameAs(trace));
-                Assert.That(d.Observations[0].Observation, Is.EqualTo(observation));
+                var d = AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>($"Assets/_Project/Data/Interactables/{kv.Key}.asset");
+                Assert.That(d.Clues.Select(c => c.Id), Is.EqualTo(new[] { kv.Value }), kv.Key);
             }
         }
 
@@ -163,7 +165,6 @@ namespace RpgGame.Tests.EditMode
             foreach (RpgGame.Interaction.InteractableDefinition d in definitions)
             {
                 var onIt = new System.Collections.Generic.List<ClueDefinition>(d.Clues);
-                foreach (ObservationRef o in d.Observations) onIt.Add(o.Clue);
                 Assert.That(CaseValidation.Unresolved(ClueFacts.Resolve(d.InspectText, _case, onIt)), Is.Null,
                     $"{d.name}'s inspect text has a placeholder its clues don't fill");
             }

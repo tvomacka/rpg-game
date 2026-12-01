@@ -153,7 +153,7 @@ namespace RpgGame.Tests.PlayMode
             var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
             Interactable sill = Find("Study_FarSill");
             Transform outside = OutsidePoint(sill);
-            ClueDefinition trace = _case.Definition.FindClue("desk_trace");
+            ClueDefinition healthy = _case.Definition.FindClue("healthy_herbs");
             Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard), "The player should start in the yard");
 
             Vector3 screen = Camera.main.WorldToScreenPoint(sill.GetComponentInChildren<Collider>().bounds.center);
@@ -166,7 +166,6 @@ namespace RpgGame.Tests.PlayMode
             while (!_ui.IsPopupOpen && Time.time < deadline)
             {
                 Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard), "Went into the house");
-                Assert.That(_case.State.HasSeen(trace, "far_sill"), Is.False, "Seen before arriving");
                 yield return null;
             }
 
@@ -174,8 +173,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard));
             Assert.That(FirstCaseMovementTests.FlatDistance(mover.transform.position, outside.position), Is.LessThan(0.6f));
             Assert.That(_ui.PopupBody, Is.EqualTo(sill.Definition.InspectText));
-            Assert.That(_case.State.HasSeen(trace, "far_sill"), Is.True, "Same observation as from inside");
-            Assert.That(_case.State.HasClue(trace), Is.False, "Healthy plants alone shouldn't make a journal entry");
+            Assert.That(_case.State.HasClue(healthy), Is.False, "Healthy plants alone shouldn't make a journal entry");
             _journal.Open();
             Assert.That(_journal.Entries, Is.Empty);
         }
@@ -244,26 +242,31 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(seenExceptions, Is.EquivalentTo(throughAWindow.Keys), "The far sill should have its window point");
         }
 
-        /// <summary>The owner's pacing: far sill (nothing yet), desk sill (entry + comparison), desk (inkstand line).</summary>
+        /// <summary>
+        /// Owner decision (2026-12-01): separate, neutral clues. The far-window herbs on their own only show the popup;
+        /// once an abnormal trace is found, looking at them again records them. No clue states the gradient.
+        /// </summary>
         [UnityTest, Timeout(60000)]
-        public IEnumerator TheTraceAroundTheDesk_BuildsUpOneObservationAtATime()
+        public IEnumerator FarWindowHerbs_AreRecordedOnlyAfterAnAbnormalTrace()
         {
-            ClueDefinition trace = _case.Definition.FindClue("desk_trace");
-            string Line(string id) => trace.FindObservation(id).Text;
+            ClueDefinition healthy = _case.Definition.FindClue("healthy_herbs");
 
             yield return Inspect("Study_FarSill");
-            Assert.That(_case.State.HasClue(trace), Is.False);
+            Assert.That(_ui.PopupBody, Is.EqualTo(Find("Study_FarSill").Definition.InspectText), "The popup still shows");
+            Assert.That(_case.State.HasClue(healthy), Is.False, "Recorded before anything abnormal was found");
+            Assert.That(_journal.Entries, Is.Empty);
 
             yield return Inspect("Study_Plants");
-            Assert.That(_case.State.HasClue(trace), Is.True, "Withered plants should make the entry");
-            Assert.That(_journal.NotificationText, Is.EqualTo("New clue: Trace around the desk"));
-            Assert.That(_journal.EntryText("desk_trace"),
-                Is.EqualTo(string.Join("\n", Line("far_sill"), Line("desk_sill"), Line("comparison"))));
+            Assert.That(_case.State.HasClue("withered_herbs"), Is.True);
+            Assert.That(_journal.NotificationText, Is.EqualTo("New clue: Withered herbs (desk window)"));
+            Assert.That(_case.State.HasClue(healthy), Is.False, "Not recorded just because a trace was found later");
 
-            yield return Inspect("Study_Desk");
-            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: Trace around the desk"));
-            Assert.That(_journal.EntryText("desk_trace"), Does.EndWith(Line("inkstand")));
-            Assert.That(_case.State.FoundClues.Count, Is.EqualTo(1), "Still one clue");
+            yield return Inspect("Study_FarSill");
+            Assert.That(_case.State.HasClue(healthy), Is.True, "Looking again after a trace should record them");
+            Assert.That(_journal.NotificationText, Does.StartWith("New clue: Healthy herbs (far window)")); // "(+1 more)" if the last one still shows
+            Assert.That(_journal.EntryText("healthy_herbs"), Is.EqualTo(healthy.Text));
+            foreach (JournalEntryView e in _journal.Entries)
+                Assert.That(e.Body, Does.Not.Contain("strongest").And.Not.Contain("fades"), "A clue states the gradient");
         }
 
         [Test]
@@ -276,12 +279,6 @@ namespace RpgGame.Tests.PlayMode
                 if (it.Definition.Clues != null)
                     foreach (ClueDefinition c in it.Definition.Clues)
                         if (c != null) granted.Add(c.Id);
-                if (it.Definition.Observations != null)
-                    foreach (ObservationRef o in it.Definition.Observations)
-                    {
-                        Assert.That(o.Clue.FindObservation(o.Observation), Is.Not.Null, $"{it.name}: unknown observation '{o.Observation}'");
-                        if (o.Clue.FindObservation(o.Observation).RevealsClue) granted.Add(o.Clue.Id);
-                    }
             }
 
             foreach (ClueDefinition clue in _case.Definition.Clues)
@@ -307,9 +304,9 @@ namespace RpgGame.Tests.PlayMode
         [Test]
         public void TheAffectedObjects_AreCloserToTheCircleThanTheFarSill()
         {
-            Vector3 centre = _case.Definition.FindClue("desk_trace").Trace.DiagramPosition;
+            Vector3 centre = _case.Definition.FindClue("withered_herbs").Trace.DiagramPosition;
             float farSill = FirstCaseMovementTests.FlatDistance(Find("Study_FarSill").transform.position, centre);
-            foreach (string id in new[] { "desk_trace", "stopped_clock" })
+            foreach (string id in new[] { "withered_herbs", "tarnished_inkstand", "stopped_clock" })
             foreach (string o in _case.Definition.FindClue(id).Trace.AffectedObjects)
             {
                 GameObject go = GameObject.Find(o) ?? FindTransform(o).gameObject;

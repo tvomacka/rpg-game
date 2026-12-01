@@ -171,7 +171,7 @@ namespace RpgGame.Interaction
             {
                 InteractableDefinition def = target.Definition;
                 string text = def != null ? def.InspectText : string.Empty;
-                body = _case != null && def != null ? _case.Inspect(text, def.Clues, def.Observations) : text;
+                body = _case != null && def != null ? _case.Inspect(text, def.Clues) : text;
             }
 
             _popupOrigin = transform.position;

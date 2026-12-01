@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36402576d66e47ddb25a81c63b9de1b9, type: 3}
+  m_Name: Clue_HealthyHerbs
+  m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
+  Id: healthy_herbs
+  Title: "Healthy herbs (far window)"
+  Text: "On the far windowsill, the potted herbs are green and healthy."
+  Facts: []
+  RecordedOnlyAfterAnyOf:
+  - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
+  - {fileID: 11400000, guid: 829ffd7953454c7ebffe437e8c63211a, type: 2}
+  - {fileID: 11400000, guid: c7a6ce9af17c49238b375a213158e0d8, type: 2}
+  Optional: 0
+  Check:
+    HasCheck: 0
+    Skill: 0
+    MinRank: 1
+  CheckText: ""
+  FoundOnlyIfCheckPasses: 0
+  IsMagical: 0
+  Trace:
+    WorkingId: 
+    DiagramPosition: {x: 0, y: 0, z: 0}
+    Tier: 1
+    AgeHours: 0
+    School: 0
+    AffectedObjects: []
