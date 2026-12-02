@@ -118,7 +118,7 @@ namespace RpgGame.Dialogue
             _person = _dialogue != null ? _dialogue.CurrentNode : null;
             if (_person != null) Log?.BeginConversation(_person);
             SetOpen(true);
-            RefreshHistory();
+            RefreshHistory(jumpToNewest: true);
             return YarnTask.CompletedTask;
         }
 
@@ -220,10 +220,10 @@ namespace RpgGame.Dialogue
         private static bool IsLast(DialogueOption option) =>
             option.Line.Metadata != null && System.Array.IndexOf(option.Line.Metadata, LastOptionTag) >= 0;
 
-        private void RefreshHistory()
+        private void RefreshHistory(bool jumpToNewest = false)
         {
             if (_history == null) return;
-            _history.Show(_person != null && Log != null ? Log.History(_person) : null, OpenJournalAt);
+            _history.Show(_person != null && Log != null ? Log.History(_person) : null, OpenJournalAt, jumpToNewest);
         }
 
         private void OpenJournalAt(string clueId)

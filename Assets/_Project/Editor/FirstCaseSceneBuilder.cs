@@ -1201,28 +1201,9 @@ namespace RpgGame.Editor
             ConversationHistoryView journalHistory = BuildHistoryView(conversations.transform, font, 22);
 
             // Scrolling list of entries.
-            RectTransform view = UiPanel("Entries", panel, new Color(0f, 0f, 0f, 0.2f), raycastTarget: true);
-            view.gameObject.AddComponent<RectMask2D>();
+            (ScrollRect scroll, RectTransform view, RectTransform content) =
+                ScrollView("Entries", panel, new Color(0f, 0f, 0f, 0.2f), new RectOffset(12, 12, 12, 12), 20f);
             view.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-            var content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
-            content.SetParent(view, false);
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = new Vector2(1f, 1f);
-            content.pivot = new Vector2(0.5f, 1f);
-            content.sizeDelta = Vector2.zero;
-            var contentLayout = content.gameObject.AddComponent<VerticalLayoutGroup>();
-            contentLayout.padding = new RectOffset(12, 12, 12, 12);
-            contentLayout.spacing = 20f;
-            contentLayout.childControlWidth = contentLayout.childControlHeight = true;
-            contentLayout.childForceExpandWidth = true;
-            contentLayout.childForceExpandHeight = false;
-            FitToContent(content.gameObject, horizontal: false);
-            var scroll = view.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = view;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 30f;
 
             Text empty = UiText("EmptyHint", content, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
             empty.text = "No clues yet. Inspect things to find them.";
@@ -1268,36 +1249,90 @@ namespace RpgGame.Editor
             toast.gameObject.SetActive(false);
         }
 
+        public const float ScrollbarWidth = 16f;
+
+        /// <summary>
+        /// A vertical scroll view: the ScrollRect on <paramref name="name"/> (background, takes wheel and drag), a
+        /// masked Viewport, a Content that grows with its children, and a draggable vertical Scrollbar on the right that
+        /// hides (and gives its width back to the viewport) while everything fits. <see cref="ScrollUserInput"/> on the
+        /// ScrollRect and the scrollbar reports when the player scrolls.
+        /// </summary>
+        private static (ScrollRect, RectTransform, RectTransform) ScrollView(string name, Transform parent, Color background,
+                                                                            RectOffset padding, float spacing)
+        {
+            RectTransform root = UiPanel(name, parent, background, raycastTarget: true);
+
+            var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            viewport.SetParent(root, false);
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.pivot = new Vector2(0f, 1f);
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = new Vector2(-ScrollbarWidth, 0f); // the ScrollRect widens it while the bar is hidden
+
+            var content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
+            content.SetParent(viewport, false);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            var contentLayout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            contentLayout.padding = padding;
+            contentLayout.spacing = spacing;
+            contentLayout.childControlWidth = contentLayout.childControlHeight = true;
+            contentLayout.childForceExpandWidth = true;
+            contentLayout.childForceExpandHeight = false;
+            FitToContent(content.gameObject, horizontal: false);
+
+            // Scrollbar: a track on the right, a handle that's dragged.
+            RectTransform bar = UiPanel("Scrollbar", root, new Color(0f, 0f, 0f, 0.35f), raycastTarget: true);
+            bar.anchorMin = new Vector2(1f, 0f);
+            bar.anchorMax = Vector2.one;
+            bar.pivot = new Vector2(1f, 0.5f);
+            bar.sizeDelta = new Vector2(ScrollbarWidth, 0f);
+            bar.anchoredPosition = Vector2.zero;
+            var area = new GameObject("Sliding Area", typeof(RectTransform)).GetComponent<RectTransform>();
+            area.SetParent(bar, false);
+            area.anchorMin = Vector2.zero;
+            area.anchorMax = Vector2.one;
+            area.offsetMin = new Vector2(2f, 2f);
+            area.offsetMax = new Vector2(-2f, -2f);
+            RectTransform handle = UiPanel("Handle", area, new Color(0.75f, 0.62f, 0.38f, 0.95f), raycastTarget: true);
+            handle.offsetMin = handle.offsetMax = Vector2.zero;
+            var scrollbar = bar.gameObject.AddComponent<Scrollbar>();
+            scrollbar.handleRect = handle;
+            scrollbar.targetGraphic = handle.GetComponent<Image>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            var colors = scrollbar.colors;
+            colors.highlightedColor = new Color(1.25f, 1.2f, 1.1f);
+            colors.pressedColor = new Color(1.4f, 1.3f, 1.1f);
+            scrollbar.colors = colors;
+
+            var scroll = root.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+            scroll.verticalScrollbarSpacing = 0f;
+            root.gameObject.AddComponent<ScrollUserInput>();
+            bar.gameObject.AddComponent<ScrollUserInput>();
+            return (scroll, root, content);
+        }
+
         /// <summary>
         /// A conversation history: a masked scroll view whose content grows with its lines, and an inactive line
         /// template (wrapping text, then a small "noted" marker button per clue the line recorded).
         /// </summary>
         private static ConversationHistoryView BuildHistoryView(Transform parent, Font font, int size)
         {
-            RectTransform view = UiPanel("History", parent, new Color(0f, 0f, 0f, 0.25f), raycastTarget: true);
-            view.gameObject.AddComponent<RectMask2D>();
+            (ScrollRect scroll, RectTransform view, RectTransform content) =
+                ScrollView("History", parent, new Color(0f, 0f, 0f, 0.25f), new RectOffset(14, 14, 10, 10), 8f);
             var element = view.gameObject.AddComponent<LayoutElement>();
             element.flexibleHeight = 1f;
             element.minHeight = 140f;
-            var content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
-            content.SetParent(view, false);
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = new Vector2(1f, 1f);
-            content.pivot = new Vector2(0.5f, 1f);
-            content.sizeDelta = Vector2.zero;
-            var contentLayout = content.gameObject.AddComponent<VerticalLayoutGroup>();
-            contentLayout.padding = new RectOffset(14, 14, 10, 10);
-            contentLayout.spacing = 8f;
-            contentLayout.childControlWidth = contentLayout.childControlHeight = true;
-            contentLayout.childForceExpandWidth = true;
-            contentLayout.childForceExpandHeight = false;
-            FitToContent(content.gameObject, horizontal: false);
-            var scroll = view.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = view;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 30f;
 
             var entry = new GameObject("LineTemplate", typeof(RectTransform), typeof(VerticalLayoutGroup));
             entry.transform.SetParent(content, false);

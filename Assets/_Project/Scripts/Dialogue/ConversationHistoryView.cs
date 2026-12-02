@@ -9,7 +9,12 @@ namespace RpgGame.Dialogue
     /// A scrollable list of one person's conversation history (placeholder uGUI), used by the dialogue window and the
     /// journal's Conversations tab. Lines that recorded a clue carry a small neutral "noted" marker that opens the
     /// journal entry; it says that something was written down, never what it means.
+    /// <para>
+    /// It follows the newest line (scrolled to the bottom) until the player scrolls up themselves (wheel, dragging,
+    /// or the scrollbar); then new lines don't yank them back. Scrolling back to the bottom follows again.
+    /// </para>
     /// </summary>
+    [DefaultExecutionOrder(100)] // LateUpdate after the ScrollRect's, so positions are settled
     public sealed class ConversationHistoryView : MonoBehaviour
     {
         public const string MarkerLabel = "(noted in journal)";
@@ -22,20 +27,37 @@ namespace RpgGame.Dialogue
         [SerializeField] private ConversationEntryView _template;
 
         private readonly List<ConversationEntryView> _views = new();
+        private bool _followNewest = true;
+        private bool _userMoved;
 
         /// <summary>The lines shown, as plain text ("Mira: …", "You: …", "· · ·"), top to bottom.</summary>
         public List<string> Lines { get; } = new();
         public IReadOnlyList<ConversationEntryView> Entries => _views;
         public ScrollRect Scroll => _scroll;
 
+        /// <summary>Following the newest line: true until the player scrolls up themselves.</summary>
+        public bool IsFollowingNewest => _followNewest;
+
         private void Awake()
         {
             if (_template != null) _template.gameObject.SetActive(false);
+            if (_scroll == null) return;
+            foreach (ScrollUserInput input in new[]
+                     {
+                         _scroll.GetComponent<ScrollUserInput>(),
+                         _scroll.verticalScrollbar != null ? _scroll.verticalScrollbar.GetComponent<ScrollUserInput>() : null,
+                     })
+                if (input != null) input.Moved += () => _userMoved = true;
         }
 
-        /// <summary>Shows <paramref name="history"/>; <paramref name="onMarker"/> gets the clue id when a marker is clicked.</summary>
-        public void Show(IReadOnlyList<ConversationEntry> history, Action<string> onMarker, bool scrollToBottom = true)
+        /// <summary>
+        /// Shows <paramref name="history"/>; <paramref name="onMarker"/> gets the clue id when a marker is clicked.
+        /// <paramref name="jumpToNewest"/>: start at the newest line and follow it (a conversation or tab just opened).
+        /// Otherwise the view follows new lines only if the player hasn't scrolled up.
+        /// </summary>
+        public void Show(IReadOnlyList<ConversationEntry> history, Action<string> onMarker, bool jumpToNewest = false)
         {
+            if (jumpToNewest) _followNewest = true;
             foreach (ConversationEntryView v in _views)
                 if (v != null)
                 {
@@ -56,7 +78,7 @@ namespace RpgGame.Dialogue
                 Lines.Add(Render(e, rich: false));
             }
 
-            if (scrollToBottom) ScrollToBottom();
+            if (_followNewest) ScrollToBottom();
         }
 
         /// <summary>
@@ -74,7 +96,15 @@ namespace RpgGame.Dialogue
 
         private void LateUpdate()
         {
-            if (_scrollFrames <= 0) return;
+            if (_userMoved)
+            {
+                // The player moved it: follow again only if they're back at the bottom.
+                _userMoved = false;
+                _followNewest = IsShowingNewest;
+                if (!_followNewest) _scrollFrames = 0;
+            }
+
+            if (_scrollFrames <= 0 || !_followNewest) return;
             _scrollFrames--;
             ApplyBottom();
         }

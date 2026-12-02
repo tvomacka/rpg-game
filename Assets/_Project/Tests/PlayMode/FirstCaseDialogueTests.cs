@@ -6,6 +6,8 @@ using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -425,6 +427,170 @@ namespace RpgGame.Tests.PlayMode
         }
 
         private Func<RectTransform, Rect> _toScreen;
+
+        // ---------- scrolling (owner, PR #23) ----------
+
+        /// <summary>
+        /// The journal's clue list: no scrollbar while the clues fit; once they overflow, a visible scrollbar whose
+        /// handle can be dragged, and the mouse wheel scrolls too.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheClueList_HasAScrollbar_OnlyWhenItOverflows_AndWheelAndDragScrollIt()
+        {
+            _journal.Open();
+            ScrollRect clues = _journal.GetComponentsInChildren<ScrollRect>(true).First(s => s.name == "Entries");
+            yield return Settle();
+            Assert.That(clues.verticalScrollbar, Is.Not.Null, "The clue list has no scrollbar");
+            Assert.That(clues.verticalScrollbar.gameObject.activeInHierarchy, Is.False, "Scrollbar shown while everything fits");
+
+            foreach (ClueDefinition c in _case.Definition.Clues) _case.State.TryGrant(c, _case.Skills);
+            _journal.Close();
+            _journal.Open();
+            yield return Settle();
+            Assert.That(clues.content.rect.height, Is.GreaterThan(clues.viewport.rect.height), "The clues should overflow");
+            AssertScrollbarUsable(clues);
+            yield return AssertWheelAndDragScroll(clues);
+        }
+
+        /// <summary>The dialogue history and the journal's Conversations tab: scrollbar on overflow; wheel and drag work.</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator TheConversationHistories_HaveScrollbars_OnlyWhenTheyOverflow()
+        {
+            yield return Talk("NPC_Mira");
+            yield return UntilOptions();
+            yield return Settle();
+            ScrollRect window = _ui.History.Scroll;
+            Assert.That(window.verticalScrollbar, Is.Not.Null, "The dialogue history has no scrollbar");
+            if (window.content.rect.height <= window.viewport.rect.height)
+                Assert.That(window.verticalScrollbar.gameObject.activeInHierarchy, Is.False, "Scrollbar shown while the greeting fits");
+
+            yield return FillMiraHistory();
+            AssertScrollbarUsable(window);
+            yield return AssertWheelAndDragScroll(window);
+            yield return FillMiraHistory(minLines: 60); // enough to overflow the taller journal tab too
+
+            yield return Choose("That's all for now");
+            yield return UntilEnded();
+            _journal.ShowPerson("Mira");
+            yield return Settle();
+            ScrollRect tab = _journal.ConversationHistory.Scroll;
+            Assert.That(tab.content.rect.height, Is.GreaterThan(tab.viewport.rect.height), "Mira's history should overflow the tab");
+            AssertScrollbarUsable(tab);
+            yield return AssertWheelAndDragScroll(tab);
+        }
+
+        /// <summary>
+        /// The history follows the newest line, unless the player has scrolled up: then new lines don't yank them back.
+        /// Scrolling back down to the bottom follows again.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator NewLines_DontAutoScroll_WhileThePlayerIsScrolledUp()
+        {
+            yield return Talk("NPC_Mira");
+            yield return FillMiraHistory();
+            ConversationHistoryView history = _ui.History;
+            ScrollRect scroll = history.Scroll;
+            Assert.That(history.IsShowingNewest && history.IsFollowingNewest, Is.True, "Should start at the newest line");
+
+            Wheel(scroll, +3f); // up
+            yield return Settle();
+            Assert.That(history.IsFollowingNewest, Is.False, "Scrolling up should stop following");
+            float y = scroll.content.anchoredPosition.y;
+            int lines = history.Lines.Count;
+
+            yield return Choose("Was your master in good health");
+            yield return UntilLine(() => _ui.LineText.StartsWith("Well enough"));
+            yield return Settle();
+            Assert.That(history.Lines.Count, Is.GreaterThan(lines), "No new lines arrived");
+            Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(y).Within(1f), "A new line yanked the player back down");
+            Assert.That(history.IsShowingNewest, Is.False);
+
+            Wheel(scroll, -1000f); // all the way down
+            yield return Settle();
+            Assert.That(history.IsFollowingNewest, Is.True, "Back at the bottom should follow again");
+            yield return UntilOptions();
+            yield return Choose("Did he see the healer");
+            yield return UntilLine(() => _ui.LineText.StartsWith("She gave him drops"));
+            yield return Settle();
+            Assert.That(history.IsShowingNewest, Is.True, "Following again, the newest line should be in view");
+        }
+
+        /// <summary>Asks Mira enough to overflow the dialogue history (or to reach <paramref name="minLines"/>); ends on her options.</summary>
+        private IEnumerator FillMiraHistory(int minLines = 0)
+        {
+            ScrollRect scroll = _ui.History.Scroll;
+            for (int round = 0; round < 20; round++)
+            {
+                string q = round % 2 == 0 ? "What happened the evening" : "Are you well";
+                yield return UntilOptions();
+                bool enough = minLines > 0 ? _ui.History.Lines.Count >= minLines : scroll.content.rect.height > scroll.viewport.rect.height * 1.5f;
+                if (enough) break;
+                yield return Choose(q);
+                yield return UntilOptions(); // through her answer (and any follow-up menu)
+                if (_ui.OptionTexts.Any(o => o.StartsWith("Did you hear")) || _ui.OptionTexts.Any(o => o.StartsWith("Since yesterday")))
+                    yield return Choose(_ui.OptionTexts.Any(o => o.StartsWith("Did you hear")) ? "Did you hear" : "You should rest");
+            }
+
+            yield return UntilOptions();
+            yield return Settle();
+            Assert.That(scroll.content.rect.height, Is.GreaterThan(scroll.viewport.rect.height), "The history should overflow by now");
+        }
+
+        private static void AssertScrollbarUsable(ScrollRect scroll)
+        {
+            Scrollbar bar = scroll.verticalScrollbar;
+            Assert.That(bar.gameObject.activeInHierarchy, Is.True, $"{scroll.name}: no visible scrollbar although it overflows");
+            Assert.That(bar.interactable && bar.enabled, Is.True, $"{scroll.name}: scrollbar can't be used");
+            Assert.That(bar.handleRect.rect.height, Is.GreaterThan(8f), $"{scroll.name}: scrollbar handle too small to grab");
+            Assert.That(bar.size, Is.LessThan(1f), $"{scroll.name}: the handle should show that part is hidden");
+            Assert.That(((RectTransform)bar.transform).rect.width, Is.GreaterThan(8f), $"{scroll.name}: scrollbar has no width");
+            Assert.That(scroll.GetComponent<Image>().raycastTarget, Is.True, $"{scroll.name}: the wheel needs a raycast target");
+        }
+
+        /// <summary>The wheel moves the view; dragging the scrollbar handle moves it back.</summary>
+        private static IEnumerator AssertWheelAndDragScroll(ScrollRect scroll)
+        {
+            scroll.verticalNormalizedPosition = 0f; // bottom
+            yield return Settle();
+            Wheel(scroll, +2f); // up
+            yield return Settle();
+            float afterWheel = scroll.verticalNormalizedPosition;
+            Assert.That(afterWheel, Is.GreaterThan(0.01f), $"{scroll.name}: the mouse wheel didn't scroll");
+
+            Scrollbar bar = scroll.verticalScrollbar;
+            Assert.That(bar.value, Is.EqualTo(afterWheel).Within(0.02f), $"{scroll.name}: the scrollbar doesn't follow the view");
+            Vector2 start = RectTransformUtility.WorldToScreenPoint(null, bar.handleRect.TransformPoint(bar.handleRect.rect.center));
+            float trackPixels = RectTransformUtility.WorldToScreenPoint(null, ((RectTransform)bar.transform).TransformPoint(new Vector3(0f, ((RectTransform)bar.transform).rect.height, 0f))).y
+                                - RectTransformUtility.WorldToScreenPoint(null, bar.transform.position).y;
+            var data = new PointerEventData(EventSystem.current)
+            {
+                button = PointerEventData.InputButton.Left, position = start, pressPosition = start,
+                pointerPressRaycast = new RaycastResult { screenPosition = start },
+            };
+            ExecuteEvents.Execute(bar.gameObject, data, ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.Execute(bar.gameObject, data, ExecuteEvents.beginDragHandler);
+            data.position = start + new Vector2(0f, Mathf.Max(20f, trackPixels));
+            ExecuteEvents.Execute(bar.gameObject, data, ExecuteEvents.dragHandler);
+            ExecuteEvents.Execute(bar.gameObject, data, ExecuteEvents.endDragHandler);
+            ExecuteEvents.Execute(bar.gameObject, data, ExecuteEvents.pointerUpHandler);
+            yield return Settle();
+            Assert.That(scroll.verticalNormalizedPosition, Is.GreaterThan(afterWheel + 0.05f).Or.EqualTo(1f).Within(0.01f),
+                $"{scroll.name}: dragging the handle up didn't scroll up (was {afterWheel})");
+        }
+
+        /// <summary>A mouse-wheel notch (or several): positive is up, as from a real wheel.</summary>
+        private static void Wheel(ScrollRect scroll, float notches)
+        {
+            var data = new PointerEventData(EventSystem.current) { scrollDelta = new Vector2(0f, notches) };
+            ExecuteEvents.Execute(scroll.gameObject, data, ExecuteEvents.scrollHandler);
+        }
+
+        private static IEnumerator Settle()
+        {
+            yield return null;
+            yield return null;
+            yield return null;
+        }
 
         /// <summary>A rect in screen pixels of the emulated screen: canvas units from its bottom-left, times the scale.</summary>
         private static Rect CanvasRect(RectTransform t, RectTransform canvas, float scale)

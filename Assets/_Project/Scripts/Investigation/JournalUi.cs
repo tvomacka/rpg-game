@@ -208,11 +208,11 @@ namespace RpgGame.Investigation
 
         private void HandleConversationChanged(string person)
         {
-            if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations();
+            if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations(jumpToNewest: false);
         }
 
         /// <summary>One button per person talked to, and the selected person's whole history, oldest first.</summary>
-        private void RefreshConversations()
+        private void RefreshConversations(bool jumpToNewest = true)
         {
             foreach (Button b in _personButtons)
                 if (b != null)
@@ -239,7 +239,7 @@ namespace RpgGame.Investigation
                 }
 
             if (_history != null && _dialogue != null)
-                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowClue, scrollToBottom: true);
+                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowClue, jumpToNewest);
         }
 
         /// <summary>The journal text shown for a clue, or null if it isn't listed.</summary>
