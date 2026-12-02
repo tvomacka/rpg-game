@@ -6,7 +6,8 @@
         "Unity.InputSystem",
         "Unity.Cinemachine",
         "Unity.AI.Navigation",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "YarnSpinner.Unity"
     ],
     "includePlatforms": [
         "Editor"

@@ -65,6 +65,9 @@ namespace RpgGame.Movement
         /// <summary>Public so PlayMode tests can click a screen position without faking devices.</summary>
         public ClickResolution HandleClick(Vector2 screenPosition, bool pointerOverUi = false)
         {
+            // A conversation is modal: the world waits until it ends (the dialogue UI still takes its own clicks).
+            if (_interactor != null && _interactor.IsTalking) return ClickResolution.Reject(ClickRejection.InConversation);
+
             bool hit = false;
             Vector3 hitPoint = default;
             if (!pointerOverUi && _camera != null)

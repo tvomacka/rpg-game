@@ -15,7 +15,7 @@ MonoBehaviour:
   DisplayName: Chalk circle
   Action: 0
   InspectText: A circle of careful chalk lines on the floorboards, with signs drawn
-    between its two rings. A few grey hairs are pressed into the chalk.
+    between its two rings. The lines are {powder}. A few grey hairs are pressed into the chalk.
   Clues:
   - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
   - {fileID: 11400000, guid: 09fde03cf1c8459898db79736dd30964, type: 2}

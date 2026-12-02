@@ -1,0 +1,105 @@
+// Hollen, Aldric's business partner, in the yard.
+// House rules (owner, M3/M4): he says what he saw, did or believes; never a conclusion. He tells the truth about his
+// alibi. Facts come from the case data through fact()/fact_time(), never typed here. Only new, relevant information
+// adds a clue (<<add_clue>>); ordinary answers don't.
+
+title: Hollen
+---
+// the dust was read with Arcane Sense: that option stays (asked)
+<<declare $sensed_dust = false>>
+<<if visited("Hollen")>>
+    Hollen: Investigator. Still here?
+<<else>>
+    Hollen: You'll be the investigator his sister sent for. Hollen. I was Aldric's partner.
+    Hollen: A terrible business. We built the firm together, he and I.
+<<endif>>
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_Ask
+---
+-> Where were you the evening he died?
+    <<jump Hollen_Alibi>>
+-> What do you think happened to him?
+    <<jump Hollen_WhatHappened>>
+-> Did you know about his heart? <<if has_clue("heart_tonic") or has_clue("mira_heart_drops")>>
+    <<jump Hollen_Heart>>
+-> I found a loan note in the brazier, made out to you. <<if has_clue("brazier_papers")>>
+    <<jump Hollen_Loan>>
+-> (Look him over.)
+    <<jump Hollen_LookOver>>
+-> There's chalk dust on your boots. <<if has_clue("chalk_circle")>>
+    <<jump Hollen_ChalkDust>>
+-> \[Arcane Sense\] (Look closer at the dust on his boots.) <<if skill("Arcane Sense") and has_clue("chalk_dust_boots") and (not has_finding("chalk_dust_boots") or $sensed_dust)>>
+    <<jump Hollen_SenseDust>>
+-> That's all for now. #last
+    Hollen: You know where to find me.
+===
+
+title: Hollen_Alibi
+---
+Hollen: At the guild hall. It was the quarterly reckoning. Every cloth merchant in town was there.
+Hollen: I came in at {fact_time("hall_from")} and didn't leave until {fact_time("hall_until")}. Ask any of them.
+<<add_clue "hollen_alibi">>
+Hollen: I heard the next morning, when his maid sent a boy round.
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_WhatHappened
+---
+Hollen: His heart gave out. The healer said as much.
+-> Could it have been magic?
+    Hollen: Magic? In his own study, with nobody there?
+    Hollen: A working leaves its mark all around the one who casts it. Everyone knows that. There would have to have been a mage standing in that room, and there wasn't.
+-> Perhaps.
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_Heart
+---
+Hollen: His heart? Aldric was as strong as an ox. He never said a word to me about it.
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_Loan
+---
+Hollen: You've been going through the ashes, have you?
+Hollen: Every merchant borrows, Investigator. It was a bad season for wool. My debts are my own affair.
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_LookOver
+---
+(Hollen wears a good dark coat, brushed clean. His boots are another matter. The toes and welts are dusted with {fact("powder")}.)
+<<add_clue "chalk_dust_boots">>
+<<if has_finding("chalk_dust_boots")>>
+    {finding("chalk_dust_boots")}
+<<endif>>
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_SenseDust
+---
+<<set $sensed_dust to true>>
+(You crouch, as if to fix your own boot, and let your senses settle on the dust.)
+<<add_clue "chalk_dust_boots">>
+<<if has_finding("chalk_dust_boots")>>
+    {finding("chalk_dust_boots")}
+<<endif>>
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_ChalkDust
+---
+<<if not has_clue("chalk_dust_boots")>>
+    (You glance down. The toes and welts of his boots are dusted with {fact("powder")}.)
+    <<add_clue "chalk_dust_boots">>
+    <<if has_finding("chalk_dust_boots")>>
+        {finding("chalk_dust_boots")}
+    <<endif>>
+<<endif>>
+Hollen: This? Tailor's chalk. We deal in cloth, Investigator.
+Hollen: Our cutters mark every bolt with it before they cut. Little {fact("tailors_chalk")}. It gets on everything.
+<<add_clue "hollen_tailors_chalk">>
+<<jump Hollen_Ask>>
+===

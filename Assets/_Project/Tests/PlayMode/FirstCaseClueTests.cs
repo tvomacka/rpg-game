@@ -290,8 +290,14 @@ namespace RpgGame.Tests.PlayMode
                         if (c != null) granted.Add(c.Id);
             }
 
+            // What people say and show is granted by their dialogue (M4).
+            foreach (string yarn in System.IO.Directory.GetFiles(Application.dataPath + "/_Project/Dialogue", "*.yarn"))
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+                         System.IO.File.ReadAllText(yarn), @"<<\s*add_clue\s+""([^""]+)"""))
+                granted.Add(m.Groups[1].Value);
+
             foreach (ClueDefinition clue in _case.Definition.Clues)
-                Assert.That(granted, Does.Contain(clue.Id), $"Nothing in the scene grants '{clue.Id}'");
+                Assert.That(granted, Does.Contain(clue.Id), $"Nothing in the scene or its dialogue grants '{clue.Id}'");
         }
 
         [Test]

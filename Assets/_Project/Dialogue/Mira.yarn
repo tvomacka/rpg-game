@@ -1,0 +1,128 @@
+// Mira, Aldric's maid, in the kitchen.
+// House rules (owner, M3/M4): she says what she saw, did or believes; never a conclusion. Facts (times, amounts,
+// labels) come from the case data through fact()/fact_time(), never typed here. Only new, relevant information
+// adds a clue (<<add_clue>>); ordinary answers don't.
+
+title: Mira
+---
+// she was looked over with Medicine: that option stays (asked)
+<<declare $examined_mira = false>>
+<<if visited("Mira")>>
+    Mira: Back again? Ask what you need to. The kettle won't watch itself.
+<<else>>
+    Mira: You're the investigator? The master's sister said you'd come.
+    Mira: I'm Mira. I keep the house. Kept it, for him.
+<<endif>>
+<<jump Mira_Ask>>
+===
+
+title: Mira_Ask
+---
+-> What happened the evening he died?
+    <<jump Mira_ThatEvening>>
+-> Was your master in good health?
+    <<jump Mira_Health>>
+-> You look pale. Are you well?
+    <<jump Mira_Unwell>>
+-> I found heart drops on his desk. <<if has_clue("heart_tonic")>>
+    <<jump Mira_Drops>>
+-> His hairbrush is picked clean. <<if has_clue("picked_hairbrush")>>
+    <<jump Mira_Hairbrush>>
+-> There's a chalk circle under the study rug. <<if has_clue("chalk_circle")>>
+    <<jump Mira_Circle>>
+-> One of your kitchen shelves has gone mouldy. <<if has_clue("mouldy_shelf")>>
+    <<jump Mira_Shelf>>
+-> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and (not has_finding("mira_lost_time") or $examined_mira)>>
+    <<jump Mira_Examine>>
+-> That's all for now. #last
+    Mira: I'll be in the kitchen.
+===
+
+title: Mira_ThatEvening
+---
+Mira: He worked late in the study. He often did.
+Mira: I took him his tea after supper. He said goodnight without looking up from his books. That was the last I saw of him.
+-> Did you hear anything after that?
+    Mira: Nothing. I finished the dishes and went to bed.
+-> Who found him?
+    Mira: I did, in the morning, when I brought his water. He was lying on the floor in front of the desk.
+    Mira: I ran for the healer. She said his heart had given out.
+<<jump Mira_Ask>>
+===
+
+title: Mira_Health
+---
+Mira: Well enough, for his years. He got short of breath on the stairs, and he didn't like being told so.
+-> Did he see the healer about it?
+    Mira: She gave him drops for his heart. He took them every night before bed.
+    <<jump Mira_WhoKnew>>
+-> I see.
+<<jump Mira_Ask>>
+===
+
+title: Mira_Drops
+---
+Mira: His drops, yes. From the healer.
+Mira: He took them every night before bed. I fetched a new bottle whenever the old one ran low.
+<<jump Mira_WhoKnew>>
+===
+
+title: Mira_WhoKnew
+---
+-> Who else knew about his heart?
+    Mira: He didn't like it talked about. Not with customers, not with anyone.
+    Mira: Master Hollen knew, though. He always asked after it. "How's the heart, Aldric?" First thing, every time he came.
+    <<add_clue "mira_heart_drops">>
+-> (Say nothing.)
+<<jump Mira_Ask>>
+===
+
+title: Mira_Unwell
+---
+Mira: It's nothing. My stomach's been turning since yesterday morning. I can't keep bread down.
+-> Since yesterday? Did something happen?
+    Mira: It's foolish.
+    Mira: The night before last I was banking the kitchen fire. I heard the bell ring {fact_time("last_bell")}.
+    Mira: And then it was ringing {fact_time("next_bell")}, and I was standing in the middle of the kitchen with my shawl on. Cold through, as if I'd been out in the yard.
+    Mira: I don't remember anything in between. Not a thing.
+    <<add_clue "mira_lost_time">>
+    <<if has_finding("mira_lost_time")>>
+        {finding("mira_lost_time")}
+    <<endif>>
+-> You should rest.
+    Mira: There's no one else to do the work.
+<<jump Mira_Ask>>
+===
+
+title: Mira_Examine
+---
+<<set $examined_mira to true>>
+(You take her wrist, and watch her eyes and her colour while she talks.)
+<<add_clue "mira_lost_time">>
+<<if has_finding("mira_lost_time")>>
+    {finding("mira_lost_time")}
+<<endif>>
+<<jump Mira_Ask>>
+===
+
+title: Mira_Hairbrush
+---
+Mira: His brush? I never touch it. He was particular about his things.
+Mira: I dust the study every morning, but it's only ever him in there. Him and Master Hollen, over the accounts.
+<<jump Mira_Ask>>
+===
+
+title: Mira_Circle
+---
+Mira: Under the rug? I beat that rug out in the yard last week. There was nothing on the boards then.
+Mira: Magic, is it? Then whoever did it had to be standing right there in the middle. Everyone knows the mark forms around the one who casts.
+Mira: But the master was alone in there all evening. I'd swear to it.
+<<jump Mira_Ask>>
+===
+
+title: Mira_Shelf
+---
+Mira: I saw. That bread was fresh when I baked it, and the herbs were hung the same week.
+Mira: Nothing else in the kitchen has turned. I thought the damp had got in behind the shelf.
+<<jump Mira_Ask>>
+===

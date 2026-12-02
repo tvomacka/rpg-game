@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+
+namespace RpgGame.Dialogue
+{
+    public enum ConversationEntryKind
+    {
+        /// <summary>Something a person said, or narration ("(You glance down …)") and skill readings.</summary>
+        Line,
+        /// <summary>What the player chose to say.</summary>
+        Choice,
+        /// <summary>Between two conversations with the same person.</summary>
+        Break,
+    }
+
+    /// <summary>One line of a conversation, as it was shown: facts filled in, times in words. Never a template.</summary>
+    public sealed class ConversationEntry
+    {
+        public ConversationEntryKind Kind;
+        /// <summary>Who said it; empty for narration and the player's choices.</summary>
+        public string Speaker = string.Empty;
+        public string Text = string.Empty;
+        /// <summary>Clues recorded right after this line (a new clue, or a skill finding added). Usually empty.</summary>
+        public readonly List<string> ClueIds = new();
+    }
+
+    /// <summary>
+    /// Everything said with each person, and which of their questions the player has asked (owner, PR #23). Plain C#
+    /// so it's EditMode-testable; <see cref="CaseDialogue"/> owns the scene's instance and lives as long as the case.
+    /// <list type="bullet">
+    /// <item>History is stored rendered, exactly as shown, so it reads the same in the dialogue window and the journal.</item>
+    /// <item>A question once asked stays asked (shown dimmed, still clickable). The menu never reorders: options keep the
+    /// order they were first offered in, a newly unlocked question is added after them, and the closing option
+    /// ("That's all for now", tagged <c>#last</c>) is always last.</item>
+    /// </list>
+    /// </summary>
+    public sealed class ConversationLog
+    {
+        private readonly Dictionary<string, List<ConversationEntry>> _history = new();
+        private readonly List<string> _people = new();
+        private readonly Dictionary<string, HashSet<string>> _asked = new();
+        private readonly Dictionary<string, Dictionary<string, int>> _firstOffered = new();
+
+        /// <summary>A person's history changed.</summary>
+        public event Action<string> Changed;
+
+        /// <summary>Everyone the player has talked to, in the order they first did.</summary>
+        public IReadOnlyList<string> People => _people;
+
+        public IReadOnlyList<ConversationEntry> History(string person) =>
+            person != null && _history.TryGetValue(person, out List<ConversationEntry> h) ? h : Array.Empty<ConversationEntry>();
+
+        /// <summary>A conversation with <paramref name="person"/> starts; a break separates it from the last one.</summary>
+        public void BeginConversation(string person)
+        {
+            List<ConversationEntry> h = Entries(person);
+            if (h.Count > 0 && h[h.Count - 1].Kind != ConversationEntryKind.Break)
+            {
+                h.Add(new ConversationEntry { Kind = ConversationEntryKind.Break });
+                Changed?.Invoke(person);
+            }
+        }
+
+        public ConversationEntry AddLine(string person, string speaker, string text) =>
+            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Line, Speaker = speaker ?? string.Empty, Text = text ?? string.Empty });
+
+        public ConversationEntry AddChoice(string person, string text) =>
+            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Choice, Text = text ?? string.Empty });
+
+        /// <summary>A clue was recorded during this conversation: its marker goes on the line just before.</summary>
+        public void MarkClue(string person, string clueId)
+        {
+            List<ConversationEntry> h = Entries(person);
+            for (int i = h.Count - 1; i >= 0; i--)
+            {
+                if (h[i].Kind == ConversationEntryKind.Break) break;
+                if (h[i].ClueIds.Contains(clueId)) return;
+                h[i].ClueIds.Add(clueId);
+                Changed?.Invoke(person);
+                return;
+            }
+        }
+
+        public bool IsAsked(string person, string optionId) =>
+            person != null && optionId != null && _asked.TryGetValue(person, out HashSet<string> a) && a.Contains(optionId);
+
+        public void MarkAsked(string person, string optionId)
+        {
+            if (person == null || optionId == null) return;
+            if (!_asked.TryGetValue(person, out HashSet<string> a)) _asked[person] = a = new HashSet<string>();
+            a.Add(optionId);
+        }
+
+        /// <summary>
+        /// The order to show a menu in: indices into <paramref name="optionIds"/>. Options already offered keep their first
+        /// order; new ones follow in script order; those flagged <paramref name="isLast"/> go at the very end.
+        /// Offering is remembered, so the next menu with these options shows them in the same order.
+        /// </summary>
+        public List<int> MenuOrder(string person, IReadOnlyList<string> optionIds, IReadOnlyList<bool> isLast)
+        {
+            if (!_firstOffered.TryGetValue(person ?? string.Empty, out Dictionary<string, int> seen))
+                _firstOffered[person ?? string.Empty] = seen = new Dictionary<string, int>();
+            for (int i = 0; i < optionIds.Count; i++)
+                if (!seen.ContainsKey(optionIds[i])) seen[optionIds[i]] = seen.Count;
+
+            var order = new List<int>();
+            for (int i = 0; i < optionIds.Count; i++) order.Add(i);
+            order.Sort((a, b) =>
+            {
+                int last = isLast[a].CompareTo(isLast[b]);
+                return last != 0 ? last : seen[optionIds[a]].CompareTo(seen[optionIds[b]]);
+            });
+            return order;
+        }
+
+        private ConversationEntry Add(string person, ConversationEntry entry)
+        {
+            Entries(person).Add(entry);
+            Changed?.Invoke(person);
+            return entry;
+        }
+
+        private List<ConversationEntry> Entries(string person)
+        {
+            person ??= string.Empty;
+            if (_history.TryGetValue(person, out List<ConversationEntry> h)) return h;
+            _people.Add(person);
+            return _history[person] = new List<ConversationEntry>();
+        }
+    }
+}

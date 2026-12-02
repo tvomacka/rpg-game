@@ -25,6 +25,8 @@ namespace RpgGame.Interaction
         [SerializeField] private ClickMarker _marker;
         [Tooltip("Optional. Without it, inspecting shows the object's text and grants no clues.")]
         [SerializeField] private CaseRunner _case;
+        [Tooltip("Optional. Without it, talking shows the placeholder line.")]
+        [SerializeField] private RpgGame.Dialogue.CaseDialogue _dialogue;
 
         private PendingInteraction<Interactable> _pending;
         private InteractionPointResolver _resolver;
@@ -35,6 +37,8 @@ namespace RpgGame.Interaction
         private NpcFacing _talkPartner; // faces the player while the talk popup is open
 
         public bool HasPending => _pending != null && _pending.HasPending;
+        /// <summary>A conversation is on. World clicks are ignored until it ends (Esc ends it).</summary>
+        public bool IsTalking => _dialogue != null && _dialogue.IsRunning;
         public Interactable PendingTarget => _pending?.Target;
         public Vector3 PendingDestination => _pending?.Destination ?? default;
         public bool IsTurning => _faceRotation.HasValue;
@@ -123,6 +127,7 @@ namespace RpgGame.Interaction
             _pending.Cancel();
             _faceRotation = null;
             ClosePopup();
+            if (IsTalking) _dialogue.End();
         }
 
         /// <summary>The only way the popup closes, so a talk partner always turns back.</summary>
@@ -135,7 +140,11 @@ namespace RpgGame.Interaction
 
         private void Update()
         {
-            if (_cancel != null && _cancel.WasPressedThisFrame()) ClosePopup();
+            if (_cancel != null && _cancel.WasPressedThisFrame())
+            {
+                ClosePopup();
+                if (IsTalking) _dialogue.End();
+            }
 
             // Skip the request frame: the agent's path (and so HasArrived) isn't valid until the next one.
             if (_pending.HasPending && Time.frameCount > _requestFrame)
@@ -163,8 +172,15 @@ namespace RpgGame.Interaction
             {
                 if (InteractionMath.TryFlatLookRotation(transform.position, target.transform.position, out Quaternion face))
                     _faceRotation = face;
-                _talkPartner = target.GetComponent<NpcFacing>();
-                if (_talkPartner != null) _talkPartner.FaceTowards(transform.position);
+                var partner = target.GetComponent<NpcFacing>();
+                if (partner != null) partner.FaceTowards(transform.position);
+
+                // Their Yarn node if they have one; otherwise the placeholder line in the popup.
+                string node = target.Definition != null ? target.Definition.DialogueNode : null;
+                if (_dialogue != null && !string.IsNullOrEmpty(node) && _dialogue.Begin(node, () => EndConversation(partner)))
+                    return;
+
+                _talkPartner = partner;
                 body = InteractionMath.TalkPlaceholder(_settings.TalkPlaceholderFormat, target.DisplayName);
             }
             else
@@ -179,6 +195,12 @@ namespace RpgGame.Interaction
             if (target.Action == InteractionKind.Inspect)
                 foreach (IInspectHandler handler in target.GetComponents<IInspectHandler>())
                     handler.OnInspected();
+        }
+
+        /// <summary>The conversation ended (last line, Esc, or a new interaction): the person turns back.</summary>
+        private static void EndConversation(NpcFacing partner)
+        {
+            if (partner != null) partner.ReturnToRest();
         }
 
         private void TurnTowardsTarget()

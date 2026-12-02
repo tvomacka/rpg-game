@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using RpgGame.CameraControl;
+using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
 using RpgGame.Movement;
@@ -18,6 +19,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Yarn.Unity;
 using Object = UnityEngine.Object;
 
 namespace RpgGame.Editor
@@ -43,6 +45,7 @@ namespace RpgGame.Editor
         private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
         private const string PlayerSkillsPath = "Assets/_Project/Data/PlayerSkills.asset";
         private const string ChalkCircleMeshPath = MaterialsFolder + "/ChalkCircle.asset";
+        public const string YarnProjectPath = "Assets/_Project/Dialogue/FirstCase.yarnproject";
 
         /// <summary>Centre of the chalk circle under the rug. The circle clues' trace data uses the same point.</summary>
         public static readonly Vector3 ChalkCircleCentre = new(-2.6f, 0f, 0.4f);
@@ -138,8 +141,9 @@ namespace RpgGame.Editor
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             InteractionUi ui = BuildInteractionUi();
             CaseRunner runner = BuildCase(caseDef);
-            AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner);
-            BuildJournalUi(actions, runner);
+            CaseDialogue dialogue = BuildDialogue(runner);
+            AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner, dialogue);
+            BuildJournalUi(actions, runner, dialogue);
 
             BakeNavMesh(level.GetComponent<NavMeshSurface>());
 
@@ -462,10 +466,10 @@ namespace RpgGame.Editor
             // People, facing into the space they stand in.
             Transform npcs = NotWalkableGroup("NPCs", level);
             Npc("NPC_Mira", npcs, new Vector3(3.9f, 0f, 0.6f), yaw: 250f, settings,
-                Definition("NPC_Mira", "Mira", InteractionKind.Talk, null),
+                WithDialogue(Definition("NPC_Mira", "Mira", InteractionKind.Talk, null), "Mira"),
                 interactionPoint: new Vector3(2.7f, 0f, 1f));
             Npc("NPC_Hollen", npcs, new Vector3(-8f, 0f, -7.5f), yaw: 120f, settings, // watching the path from the gate
-                Definition("NPC_Hollen", "Hollen", InteractionKind.Talk, null),
+                WithDialogue(Definition("NPC_Hollen", "Hollen", InteractionKind.Talk, null), "Hollen"),
                 interactionPoint: new Vector3(-6.9f, 0f, -6.9f));
         }
 
@@ -726,6 +730,18 @@ namespace RpgGame.Editor
             return definition;
         }
 
+        /// <summary>A person's Yarn node, set only if the definition has none yet (edited values are kept).</summary>
+        private static InteractableDefinition WithDialogue(InteractableDefinition definition, string node)
+        {
+            if (string.IsNullOrEmpty(definition.DialogueNode))
+            {
+                definition.DialogueNode = node;
+                EditorUtility.SetDirty(definition);
+            }
+
+            return definition;
+        }
+
         /// <summary>
         /// Height of the window's sill, read from the mesh: drop a ray down the middle of a window piece and take
         /// the lowest upward face above knee height (lower ones are the stones at the wall's foot).
@@ -931,7 +947,8 @@ namespace RpgGame.Editor
         // ---------- Interaction: player components and UI ----------
 
         private static void AddPlayerInteraction(GameObject player, InputActionAsset actions, InteractionSettings settings,
-                                                 InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner)
+                                                 InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner,
+                                                 CaseDialogue dialogue)
         {
             var interactor = player.AddComponent<PlayerInteractor>();
             SetRef(interactor, "_actions", actions);
@@ -940,6 +957,7 @@ namespace RpgGame.Editor
             SetRef(interactor, "_ui", ui);
             SetRef(interactor, "_marker", marker);
             SetRef(interactor, "_case", runner);
+            SetRef(interactor, "_dialogue", dialogue);
             SetRef(player.GetComponent<ClickToMoveInput>(), "_interactor", interactor);
 
             var hover = player.AddComponent<InteractionHover>();
@@ -959,11 +977,107 @@ namespace RpgGame.Editor
             return runner;
         }
 
+        // ---------- Dialogue (M4) ----------
+
+        /// <summary>
+        /// The DialogueRunner with the case's Yarn project, the bridge to the case (<see cref="CaseDialogue"/>) and the
+        /// placeholder dialogue UI: its own canvas, a panel at the bottom centre with the speaker, the line, the
+        /// options and a Continue button. The presenter sits on the always-active canvas (the runner skips inactive
+        /// presenters); only the panel is shown and hidden.
+        /// </summary>
+        private static CaseDialogue BuildDialogue(CaseRunner caseRunner)
+        {
+            var project = AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath)
+                          ?? throw new InvalidOperationException($"Missing Yarn project at {YarnProjectPath}");
+            if (project.Program == null)
+                throw new InvalidOperationException($"{YarnProjectPath} has no compiled program; fix the Yarn errors first.");
+
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
+                        ?? throw new InvalidOperationException("Built-in LegacyRuntime font not found.");
+            var canvasGo = new GameObject("DialogueUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 5; // over the interaction popup, under the journal
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            var gold = new Color(1f, 0.85f, 0.45f);
+            var paper = new Color(0.92f, 0.9f, 0.86f);
+
+            RectTransform panel = UiPanel("Panel", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
+            panel.anchoredPosition = new Vector2(0f, 40f);
+            panel.sizeDelta = new Vector2(1000f, 640f); // fixed: the history scrolls inside it
+            var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(32, 32, 22, 22);
+            layout.spacing = 12f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            // Everything said with this person, earlier conversations included; newest at the bottom.
+            ConversationHistoryView history = BuildHistoryView(panel, font, 24);
+
+            var options = new GameObject("Options", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            options.SetParent(panel, false);
+            var optionsLayout = options.GetComponent<VerticalLayoutGroup>();
+            optionsLayout.spacing = 6f;
+            optionsLayout.childControlWidth = optionsLayout.childControlHeight = true;
+            optionsLayout.childForceExpandWidth = true;
+            optionsLayout.childForceExpandHeight = false;
+
+            // Option template: a full-width button whose label wraps and sets its height.
+            RectTransform option = UiPanel("OptionTemplate", options, new Color(0.2f, 0.16f, 0.1f, 0.95f), raycastTarget: true);
+            var optionButton = option.gameObject.AddComponent<Button>();
+            optionButton.targetGraphic = option.GetComponent<Image>();
+            var optionColors = optionButton.colors;
+            optionColors.highlightedColor = new Color(1.4f, 1.3f, 1f);
+            optionButton.colors = optionColors;
+            var optionLayout = option.gameObject.AddComponent<HorizontalLayoutGroup>();
+            optionLayout.padding = new RectOffset(16, 16, 8, 8);
+            optionLayout.childControlWidth = optionLayout.childControlHeight = true;
+            optionLayout.childForceExpandWidth = true;
+            optionLayout.childForceExpandHeight = false;
+            UiText("Label", option, font, 24, FontStyle.Normal, new Color(1f, 0.92f, 0.7f));
+            option.gameObject.SetActive(false);
+
+            (Button continueButton, _) = UiButton("Continue", panel, "Continue (Space)", font, 22);
+            var continueSize = continueButton.gameObject.AddComponent<LayoutElement>();
+            continueSize.preferredHeight = 44f;
+
+            var presenter = canvasGo.AddComponent<DialogueUi>();
+            SetRef(presenter, "_panel", panel.gameObject);
+            SetRef(presenter, "_history", history);
+            SetRef(presenter, "_continueButton", continueButton);
+            SetRef(presenter, "_optionParent", options);
+            SetRef(presenter, "_optionTemplate", optionButton);
+            panel.gameObject.SetActive(false);
+
+            var go = new GameObject("Dialogue");
+            var storage = go.AddComponent<InMemoryVariableStorage>();
+            var runner = go.AddComponent<DialogueRunner>();
+            var so = new SerializedObject(runner);
+            (so.FindProperty("yarnProject") ?? throw new InvalidOperationException("DialogueRunner has no 'yarnProject'.")).objectReferenceValue = project;
+            (so.FindProperty("variableStorage") ?? throw new InvalidOperationException("DialogueRunner has no 'variableStorage'.")).objectReferenceValue = storage;
+            SerializedProperty presenters = so.FindProperty("dialoguePresenters") ?? throw new InvalidOperationException("DialogueRunner has no 'dialoguePresenters'.");
+            presenters.arraySize = 1;
+            presenters.GetArrayElementAtIndex(0).objectReferenceValue = presenter;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            runner.autoStart = false;
+
+            var dialogue = go.AddComponent<CaseDialogue>();
+            SetRef(dialogue, "_runner", runner);
+            SetRef(dialogue, "_case", caseRunner);
+            SetRef(presenter, "_dialogue", dialogue);
+            return dialogue;
+        }
+
         /// <summary>
         /// Its own canvas (above the interaction UI): the Journal button and panel (left), the "New clue" notification
         /// (top centre) and the debug skill toggles (top right, under the button).
         /// </summary>
-        private static void BuildJournalUi(InputActionAsset actions, CaseRunner runner)
+        private static void BuildJournalUi(InputActionAsset actions, CaseRunner runner, CaseDialogue dialogue)
         {
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
                         ?? throw new InvalidOperationException("Built-in LegacyRuntime font not found.");
@@ -1049,29 +1163,47 @@ namespace RpgGame.Editor
             var closeSize = closeButton.gameObject.AddComponent<LayoutElement>();
             closeSize.preferredWidth = closeSize.preferredHeight = 44f;
 
+            // Tabs: Clues | Conversations (M4).
+            var tabs = new GameObject("Tabs", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            tabs.transform.SetParent(panel, false);
+            var tabsLayout = tabs.GetComponent<HorizontalLayoutGroup>();
+            tabsLayout.spacing = 8f;
+            tabsLayout.childControlWidth = tabsLayout.childControlHeight = true;
+            tabsLayout.childForceExpandWidth = true;
+            tabsLayout.childForceExpandHeight = false;
+            (Button cluesTab, _) = UiButton("CluesTab", tabs.transform, "Clues", font, 22);
+            (Button conversationsTab, _) = UiButton("ConversationsTab", tabs.transform, "Conversations", font, 22);
+            cluesTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
+            conversationsTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
+
+            // Conversations: one button per person talked to, then that person's whole history.
+            var conversations = new GameObject("Conversations", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            conversations.transform.SetParent(panel, false);
+            var conversationsLayout = conversations.GetComponent<VerticalLayoutGroup>();
+            conversationsLayout.spacing = 10f;
+            conversationsLayout.childControlWidth = conversationsLayout.childControlHeight = true;
+            conversationsLayout.childForceExpandWidth = true;
+            conversationsLayout.childForceExpandHeight = false;
+            conversations.AddComponent<LayoutElement>().flexibleHeight = 1f;
+            var people = new GameObject("People", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
+            people.SetParent(conversations.transform, false);
+            var peopleLayout = people.GetComponent<HorizontalLayoutGroup>();
+            peopleLayout.spacing = 8f;
+            peopleLayout.childControlWidth = peopleLayout.childControlHeight = true;
+            peopleLayout.childForceExpandWidth = false;
+            peopleLayout.childForceExpandHeight = false;
+            (Button personTemplate, _) = UiButton("PersonTemplate", people, "Person", font, 22);
+            var personSize = personTemplate.gameObject.AddComponent<LayoutElement>();
+            personSize.preferredWidth = 140f;
+            personSize.preferredHeight = 38f;
+            Text noConversations = UiText("NoConversations", conversations.transform, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
+            noConversations.text = "You haven't talked to anyone yet.";
+            ConversationHistoryView journalHistory = BuildHistoryView(conversations.transform, font, 22);
+
             // Scrolling list of entries.
-            RectTransform view = UiPanel("Entries", panel, new Color(0f, 0f, 0f, 0.2f), raycastTarget: true);
-            view.gameObject.AddComponent<RectMask2D>();
+            (ScrollRect scroll, RectTransform view, RectTransform content) =
+                ScrollView("Entries", panel, new Color(0f, 0f, 0f, 0.2f), new RectOffset(12, 12, 12, 12), 20f);
             view.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-            var content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
-            content.SetParent(view, false);
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = new Vector2(1f, 1f);
-            content.pivot = new Vector2(0.5f, 1f);
-            content.sizeDelta = Vector2.zero;
-            var contentLayout = content.gameObject.AddComponent<VerticalLayoutGroup>();
-            contentLayout.padding = new RectOffset(12, 12, 12, 12);
-            contentLayout.spacing = 20f;
-            contentLayout.childControlWidth = contentLayout.childControlHeight = true;
-            contentLayout.childForceExpandWidth = true;
-            contentLayout.childForceExpandHeight = false;
-            FitToContent(content.gameObject, horizontal: false);
-            var scroll = view.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = view;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 30f;
 
             Text empty = UiText("EmptyHint", content, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
             empty.text = "No clues yet. Inspect things to find them.";
@@ -1101,8 +1233,140 @@ namespace RpgGame.Editor
             SetRef(journal, "_closeButton", closeButton);
             SetRef(journal, "_notification", toast.gameObject);
             SetRef(journal, "_notificationText", toastText);
+            SetRef(journal, "_cluesTab", cluesTab);
+            SetRef(journal, "_conversationsTab", conversationsTab);
+            SetRef(journal, "_cluesView", view.gameObject);
+            SetRef(journal, "_cluesScroll", scroll);
+            SetRef(journal, "_conversationsView", conversations);
+            SetRef(journal, "_dialogue", dialogue);
+            SetRef(journal, "_history", journalHistory);
+            SetRef(journal, "_personParent", people);
+            SetRef(journal, "_personTemplate", personTemplate);
+            SetRef(journal, "_noConversationsHint", noConversations.gameObject);
+            personTemplate.gameObject.SetActive(false);
+            conversations.SetActive(false);
             panel.gameObject.SetActive(false);
             toast.gameObject.SetActive(false);
+        }
+
+        public const float ScrollbarWidth = 16f;
+
+        /// <summary>
+        /// A vertical scroll view: the ScrollRect on <paramref name="name"/> (background, takes wheel and drag), a
+        /// masked Viewport, a Content that grows with its children, and a draggable vertical Scrollbar on the right that
+        /// hides (and gives its width back to the viewport) while everything fits. <see cref="ScrollUserInput"/> on the
+        /// ScrollRect and the scrollbar reports when the player scrolls.
+        /// </summary>
+        private static (ScrollRect, RectTransform, RectTransform) ScrollView(string name, Transform parent, Color background,
+                                                                            RectOffset padding, float spacing)
+        {
+            RectTransform root = UiPanel(name, parent, background, raycastTarget: true);
+
+            var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            viewport.SetParent(root, false);
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.pivot = new Vector2(0f, 1f);
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = new Vector2(-ScrollbarWidth, 0f); // the ScrollRect widens it while the bar is hidden
+
+            var content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
+            content.SetParent(viewport, false);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            var contentLayout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            contentLayout.padding = padding;
+            contentLayout.spacing = spacing;
+            contentLayout.childControlWidth = contentLayout.childControlHeight = true;
+            contentLayout.childForceExpandWidth = true;
+            contentLayout.childForceExpandHeight = false;
+            FitToContent(content.gameObject, horizontal: false);
+
+            // Scrollbar: a track on the right, a handle that's dragged.
+            RectTransform bar = UiPanel("Scrollbar", root, new Color(0f, 0f, 0f, 0.35f), raycastTarget: true);
+            bar.anchorMin = new Vector2(1f, 0f);
+            bar.anchorMax = Vector2.one;
+            bar.pivot = new Vector2(1f, 0.5f);
+            bar.sizeDelta = new Vector2(ScrollbarWidth, 0f);
+            bar.anchoredPosition = Vector2.zero;
+            var area = new GameObject("Sliding Area", typeof(RectTransform)).GetComponent<RectTransform>();
+            area.SetParent(bar, false);
+            area.anchorMin = Vector2.zero;
+            area.anchorMax = Vector2.one;
+            area.offsetMin = new Vector2(2f, 2f);
+            area.offsetMax = new Vector2(-2f, -2f);
+            RectTransform handle = UiPanel("Handle", area, new Color(0.75f, 0.62f, 0.38f, 0.95f), raycastTarget: true);
+            handle.offsetMin = handle.offsetMax = Vector2.zero;
+            var scrollbar = bar.gameObject.AddComponent<Scrollbar>();
+            scrollbar.handleRect = handle;
+            scrollbar.targetGraphic = handle.GetComponent<Image>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            var colors = scrollbar.colors;
+            colors.highlightedColor = new Color(1.25f, 1.2f, 1.1f);
+            colors.pressedColor = new Color(1.4f, 1.3f, 1.1f);
+            scrollbar.colors = colors;
+
+            var scroll = root.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+            scroll.verticalScrollbarSpacing = 0f;
+            root.gameObject.AddComponent<ScrollUserInput>();
+            bar.gameObject.AddComponent<ScrollUserInput>();
+            return (scroll, root, content);
+        }
+
+        /// <summary>
+        /// A conversation history: a masked scroll view whose content grows with its lines, and an inactive line
+        /// template (wrapping text, then a small "noted" marker button per clue the line recorded).
+        /// </summary>
+        private static ConversationHistoryView BuildHistoryView(Transform parent, Font font, int size)
+        {
+            (ScrollRect scroll, RectTransform view, RectTransform content) =
+                ScrollView("History", parent, new Color(0f, 0f, 0f, 0.25f), new RectOffset(14, 14, 10, 10), 8f);
+            var element = view.gameObject.AddComponent<LayoutElement>();
+            element.flexibleHeight = 1f;
+            element.minHeight = 140f;
+
+            var entry = new GameObject("LineTemplate", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            entry.transform.SetParent(content, false);
+            var entryLayout = entry.GetComponent<VerticalLayoutGroup>();
+            entryLayout.spacing = 2f;
+            entryLayout.childControlWidth = entryLayout.childControlHeight = true;
+            entryLayout.childForceExpandWidth = false;
+            entryLayout.childForceExpandHeight = false;
+            Text text = UiText("Text", entry.transform, font, size, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
+            text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            RectTransform marker = UiPanel("Marker", entry.transform, new Color(0.3f, 0.25f, 0.12f, 0.9f), raycastTarget: true);
+            var markerButton = marker.gameObject.AddComponent<Button>();
+            markerButton.targetGraphic = marker.GetComponent<Image>();
+            var markerSize = marker.gameObject.AddComponent<LayoutElement>();
+            markerSize.preferredWidth = 210f;
+            markerSize.preferredHeight = 26f;
+            Text markerLabel = UiText("Label", marker, font, size - 4, FontStyle.Italic, new Color(1f, 0.85f, 0.45f));
+            markerLabel.text = ConversationHistoryView.MarkerLabel;
+            markerLabel.alignment = TextAnchor.MiddleCenter;
+            var labelRect = (RectTransform)markerLabel.transform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
+            marker.gameObject.SetActive(false);
+            var entryView = entry.AddComponent<ConversationEntryView>();
+            SetRef(entryView, "_text", text);
+            SetRef(entryView, "_marker", markerButton);
+            entry.SetActive(false);
+
+            var history = view.gameObject.AddComponent<ConversationHistoryView>();
+            SetRef(history, "_scroll", scroll);
+            SetRef(history, "_content", content);
+            SetRef(history, "_template", entryView);
+            return history;
         }
 
         private static (Button, Text) UiButton(string name, Transform parent, string label, Font font, int size)

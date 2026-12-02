@@ -17,6 +17,8 @@ namespace RpgGame.Movement
         OffNavMesh,
         /// <summary>The click hit an interactable; the interactor walks there instead.</summary>
         HandledByInteractable,
+        /// <summary>A conversation is on; world clicks wait until it ends.</summary>
+        InConversation,
     }
 
     public readonly struct ClickResolution

@@ -1,0 +1,28 @@
+{
+"version": 3,
+"commands": [
+{"yarnName": "add_clue", "definitionName": "RpgGame.Dialogue.DialogueBridge.AddClue", "language": "csharp", "async": false,
+ "documentation": "The player meets this clue (the same path as inspecting; a skill finding is tried and recorded).",
+ "parameters": [{"name": "id", "type": "string", "isParamsArray": false}]}
+],
+"functions": [
+{"yarnName": "has_clue", "definitionName": "RpgGame.Dialogue.DialogueBridge.HasClue", "language": "csharp", "async": false,
+ "documentation": "The journal holds this clue.",
+ "parameters": [{"name": "id", "type": "string", "isParamsArray": false}], "return": {"type": "bool"}},
+{"yarnName": "has_finding", "definitionName": "RpgGame.Dialogue.DialogueBridge.HasFinding", "language": "csharp", "async": false,
+ "documentation": "This clue's skill finding is recorded.",
+ "parameters": [{"name": "id", "type": "string", "isParamsArray": false}], "return": {"type": "bool"}},
+{"yarnName": "skill", "definitionName": "RpgGame.Dialogue.DialogueBridge.Skill", "language": "csharp", "async": false,
+ "documentation": "The player is trained in this skill right now (\"Medicine\", \"Arcane Sense\").",
+ "parameters": [{"name": "name", "type": "string", "isParamsArray": false}], "return": {"type": "bool"}},
+{"yarnName": "finding", "definitionName": "RpgGame.Dialogue.DialogueBridge.Finding", "language": "csharp", "async": false,
+ "documentation": "The recorded finding line, exactly as the journal has it; empty if not recorded.",
+ "parameters": [{"name": "id", "type": "string", "isParamsArray": false}], "return": {"type": "string"}},
+{"yarnName": "fact", "definitionName": "RpgGame.Dialogue.DialogueBridge.Fact", "language": "csharp", "async": false,
+ "documentation": "A fact from the case data.",
+ "parameters": [{"name": "key", "type": "string", "isParamsArray": false}], "return": {"type": "string"}},
+{"yarnName": "fact_time", "definitionName": "RpgGame.Dialogue.DialogueBridge.FactTime", "language": "csharp", "async": false,
+ "documentation": "A time fact from the case data, in words (\"twenty to ten\").",
+ "parameters": [{"name": "key", "type": "string", "isParamsArray": false}], "return": {"type": "string"}}
+]
+}
