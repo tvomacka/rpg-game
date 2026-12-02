@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36402576d66e47ddb25a81c63b9de1b9, type: 3}
+  m_Name: Clue_ContradictionHeart
+  m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
+  Id: contradiction_heart
+  Title: "Side by side: Aldric's heart"
+  Text: "Hollen said Aldric was {hollen_on_heart} and never said a word to him about his heart. Mira said Master Hollen {asked_after}."
+  Facts: []
+  RecordedOnlyAfterAnyOf: []
+  Optional: 0
+  Check:
+    HasCheck: 0
+    Skill: 0
+    MinRank: 1
+  CheckText: ""
+  FoundOnlyIfCheckPasses: 0
+  IsMagical: 0
+  Trace:
+    WorkingId:
+    DiagramPosition: {x: 0, y: 0, z: 0}
+    Tier: 1
+    AgeHours: 0
+    School: 0
+    AffectedObjects: []
+  SideBySide:
+  - {fileID: 11400000, guid: a1c4e7f02b3d4c5e8f9a0b1c2d3e4f51, type: 2}
+  - {fileID: 11400000, guid: 2df6b07dd19044d892c49a7f434d542a, type: 2}

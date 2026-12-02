@@ -233,6 +233,58 @@ namespace RpgGame.Tests.PlayMode
                 yield return Capture(cam, $"M4-Dialogue-{w}x{h}.png", width: w, height: h);
         }
 
+        /// <summary>
+        /// Presenting (#24): talking to Hollen with the journal open beside the dialogue. Mira's word on his heart was
+        /// presented (his denial, the side-by-side entry noted, the entry marked "shown"); writes 024-Present.png.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CapturePresentInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var runner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
+            var dialogue = Object.FindAnyObjectByType<RpgGame.Dialogue.DialogueUi>();
+            var journal = Object.FindAnyObjectByType<RpgGame.Investigation.JournalUi>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+            foreach (string id in new[] { "brazier_papers", "chalk_circle", "mira_heart_drops" }) runner.Notice(runner.Definition.FindClue(id));
+
+            Interactable hollen = null;
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                if (it.name == "NPC_Hollen") hollen = it;
+            interactor.Interact(hollen);
+            float deadline = Time.time + 30f;
+            System.Collections.IEnumerator UntilOptions()
+            {
+                while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+                {
+                    if (dialogue.IsWaitingOnLine) dialogue.Advance();
+                    yield return null;
+                }
+
+                Assert.That(dialogue.IsWaitingOnOptions, Is.True, "Hollen's questions never came up");
+            }
+
+            yield return UntilOptions();
+            journal.Open();
+            yield return null;
+            Assert.That(journal.Present("mira_heart_drops"), Is.True);
+            while (dialogue.IsWaitingOnOptions) yield return null;
+            yield return UntilOptions();
+            yield return null;
+            yield return new WaitForSeconds(1.5f); // camera settles, Hollen turns
+
+            Camera cam = Camera.main;
+            foreach (Canvas c in new[] { dialogue.GetComponent<Canvas>(), journal.GetComponent<Canvas>() })
+            {
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+            }
+            dialogue.GetComponent<Canvas>().planeDistance = 1f;
+            journal.GetComponent<Canvas>().planeDistance = 0.8f;
+            yield return Capture(cam, "024-Present.png", width: 1920, height: 1080);
+        }
+
         // ---------- helpers ----------
 
         private static void RequireGraphics()

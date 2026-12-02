@@ -10,12 +10,16 @@ namespace RpgGame.Tests.EditMode
     {
         private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
 
-        /// <summary>Every clue in the plan's case table: the inspectable ones, then what Mira and Hollen say and show (M4).</summary>
+        /// <summary>
+        /// Every clue in the plan's case table: the inspectable ones, then what Mira and Hollen say and show (M4), then
+        /// what presenting entries exposes (#24): Hollen on the heart, and the two side-by-side entries.
+        /// </summary>
         private static readonly string[] PlanClues =
         {
             "withered_herbs", "tarnished_inkstand", "healthy_herbs", "stopped_clock", "chalk_circle", "circle_two_layers",
             "heart_tonic", "picked_hairbrush", "mouldy_shelf", "brazier_papers",
             "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots", "hollen_tailors_chalk",
+            "hollen_heart", "contradiction_heart", "contradiction_chalk",
         };
 
         private CaseDefinition _case;
@@ -74,7 +78,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(ClueText.FindingText(mira, _case), Does.Contain("Mind working"));
             Assert.That(ClueText.BaseText(mira, _case), Does.Contain("eleven o'clock").And.Contain("a quarter past eleven"));
             Assert.That(ClueText.FindingText(mira, _case), Does.Not.Contain("eleven"));
-            foreach (string id in new[] { "mira_heart_drops", "hollen_alibi", "hollen_tailors_chalk" })
+            foreach (string id in new[] { "mira_heart_drops", "hollen_alibi", "hollen_tailors_chalk", "hollen_heart" })
                 Assert.That(_case.FindClue(id).Check.HasCheck, Is.False, $"{id} needs no skill");
         }
 

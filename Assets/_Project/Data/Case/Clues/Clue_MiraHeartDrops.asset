@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: mira_heart_drops
   Title: "Mira: the master's heart"
-  Text: "Mira says Aldric took the healer's drops for his heart every night. Master Hollen always asked after his heart, first thing, every time he came."
-  Facts: []
+  Text: "Mira says Aldric took the healer's drops for his heart every night. Master Hollen {asked_after}."
+  Facts:
+  - Key: asked_after
+    Value: "always asked after his heart, first thing, every time he came"
   RecordedOnlyAfterAnyOf: []
   Optional: 0
   Check:

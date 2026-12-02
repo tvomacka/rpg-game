@@ -43,6 +43,7 @@ namespace RpgGame.Investigation
                 if (clue.FoundOnlyIfCheckPasses && !clue.Check.HasCheck) errors.Add($"{who} is gated by a check it doesn't have.");
 
                 if (clue.IsMagical) ValidateTrace(clue, who, workings, errors);
+                if (clue.IsContradiction) ValidateSideBySide(c, clue, who, errors);
             }
 
             // Facts: every placeholder resolves, and a skill finding adds only what the skill reveals.
@@ -144,6 +145,47 @@ namespace RpgGame.Investigation
             if (Vector3.Distance(f.DiagramPosition, t.DiagramPosition) > 0.01f || f.Tier != t.Tier ||
                 Mathf.Abs(f.AgeHours - t.AgeHours) > 0.01f || f.School != t.School)
                 errors.Add($"{who} and '{first.Id}' both come from working '{t.WorkingId}' but describe it differently.");
+        }
+
+        /// <summary>
+        /// A contradiction entry (#24) puts exactly two other, ordinary entries of the case side by side, and every
+        /// fact it shows ({key}) is one those entries show (one of their facts, or a placeholder in their text), so the
+        /// two statements are quoted from the data, never retyped.
+        /// </summary>
+        private static void ValidateSideBySide(CaseDefinition c, ClueDefinition clue, string who, List<string> errors)
+        {
+            if (clue.SideBySide.Count != 2) errors.Add($"{who} must put exactly two entries side by side.");
+            foreach (ClueDefinition side in clue.SideBySide)
+                if (side == null || side == clue || side.IsContradiction || !c.Clues.Contains(side))
+                    errors.Add($"{who}: side-by-side entries must be other, ordinary clues of this case.");
+            if (clue.Check.HasCheck || clue.IsMagical) errors.Add($"{who}: a contradiction is an observation, not a skill finding or a trace.");
+            if (clue.Facts != null && clue.Facts.Count > 0) errors.Add($"{who}: a contradiction quotes its two entries' facts and has none of its own.");
+
+            foreach (string key in PlaceholderKeys(clue.Text))
+            {
+                bool theirs = false;
+                foreach (ClueDefinition side in clue.SideBySide)
+                    if (side != null && ShowsFact(side, key)) theirs = true;
+                if (!theirs) errors.Add($"{who}: {{{key}}} isn't a fact either entry it puts side by side shows.");
+            }
+        }
+
+        /// <summary>The entry shows the fact <paramref name="key"/>: it is one of its facts, or its text has the placeholder.</summary>
+        public static bool ShowsFact(ClueDefinition clue, string key)
+        {
+            if (clue.Facts != null && clue.Facts.Exists(f => string.Equals(f?.Key, key, StringComparison.OrdinalIgnoreCase)))
+                return true;
+            return PlaceholderKeys(clue.Text).Exists(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>The keys of the plain <c>{key}</c> placeholders in a text (not <c>{age:…}</c> and the like).</summary>
+        public static List<string> PlaceholderKeys(string text)
+        {
+            var keys = new List<string>();
+            if (string.IsNullOrEmpty(text)) return keys;
+            foreach (System.Text.RegularExpressions.Match m in PlaceholderLeft.Matches(text))
+                if (!m.Groups[1].Success) keys.Add(m.Value.Trim('{', '}'));
+            return keys;
         }
 
         private static void ValidateIds<T>(List<T> list, Func<T, string> id, string what, List<string> errors)

@@ -55,7 +55,11 @@ namespace RpgGame.Dialogue
         /// <paramref name="jumpToNewest"/>: start at the newest line and follow it (a conversation or tab just opened).
         /// Otherwise the view follows new lines only if the player hasn't scrolled up.
         /// </summary>
-        public void Show(IReadOnlyList<ConversationEntry> history, Action<string> onMarker, bool jumpToNewest = false)
+        /// <remarks><paramref name="onPresent"/> (the journal, during a conversation, #24): lines that recorded something also
+        /// get a Present button per entry, pressable when <paramref name="presentEnabled"/>, and can be dragged onto the
+        /// dialogue window.</remarks>
+        public void Show(IReadOnlyList<ConversationEntry> history, Action<string> onMarker, bool jumpToNewest = false,
+                         Action<string> onPresent = null, bool presentEnabled = false)
         {
             if (jumpToNewest) _followNewest = true;
             foreach (ConversationEntryView v in _views)
@@ -72,7 +76,7 @@ namespace RpgGame.Dialogue
             {
                 ConversationEntryView view = Instantiate(_template, _content);
                 view.name = "Entry" + _views.Count;
-                view.Show(Render(e, rich: true), e.ClueIds, onMarker);
+                view.Show(Render(e, rich: true), e.ClueIds, onMarker, onPresent, presentEnabled);
                 view.gameObject.SetActive(true);
                 _views.Add(view);
                 Lines.Add(Render(e, rich: false));

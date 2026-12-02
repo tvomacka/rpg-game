@@ -30,6 +30,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: bd3858d273344337b4e31ce205faa8b4, type: 2}
   - {fileID: 11400000, guid: 4ad760a5d58045c594b576d515b3a811, type: 2}
   - {fileID: 11400000, guid: 97f9d21c2ad54a138da21bd4a95c2429, type: 2}
+  - {fileID: 11400000, guid: a1c4e7f02b3d4c5e8f9a0b1c2d3e4f51, type: 2}
+  - {fileID: 11400000, guid: b2d5f8013c4e4d6f9a0b1c2d3e4f5a62, type: 2}
+  - {fileID: 11400000, guid: c3e6a9124d5f4e7a8b1c2d3e4f5a6b73, type: 2}
   Suspects:
   - Id: hollen
     Name: "Hollen"

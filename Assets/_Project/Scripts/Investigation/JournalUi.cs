@@ -42,6 +42,10 @@ namespace RpgGame.Investigation
         [SerializeField] private Button _personTemplate;
         [SerializeField] private GameObject _noConversationsHint;
 
+        [Header("Presenting (#24)")]
+        [Tooltip("The dialogue window entries are presented to. Optional: without it there are no Present buttons.")]
+        [SerializeField] private RpgGame.Dialogue.DialogueUi _dialogueUi;
+
         public enum Tab { Clues, Conversations }
 
         private static readonly Color ActiveTabColor = new(0.45f, 0.36f, 0.2f, 0.98f);
@@ -55,6 +59,7 @@ namespace RpgGame.Investigation
         private InputAction _cancel;
         private float _notificationUntil;
         private bool _subscribed;
+        private (string Person, bool Enabled) _presentState; // what the Present buttons were last set for
 
         public bool IsOpen => _panel != null && _panel.activeSelf;
         public IReadOnlyList<JournalEntryView> Entries => _entries;
@@ -136,7 +141,40 @@ namespace RpgGame.Investigation
                 _recent.Clear();
                 _recentUpdates.Clear();
             }
+
+            // A conversation opened or closed, or its question menu came up or went: the Present buttons follow.
+            if (CurrentPresentState() != _presentState) RefreshPresent();
         }
+
+        /// <summary>Who is being talked to (null: nobody), and whether an entry can be presented to them right now.</summary>
+        private (string Person, bool Enabled) CurrentPresentState() =>
+            _dialogueUi != null && _dialogueUi.IsOpen ? (_dialogueUi.Person, _dialogueUi.CanPresent) : (null, false);
+
+        /// <summary>Present buttons on every entry while a conversation is open; "(shown)" on those already presented to that person.</summary>
+        private void RefreshPresent()
+        {
+            _presentState = CurrentPresentState();
+            foreach (JournalEntryView e in _entries) ApplyPresent(e);
+            if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations(jumpToNewest: false);
+        }
+
+        private void ApplyPresent(JournalEntryView e)
+        {
+            (string person, bool enabled) = _presentState;
+            bool presented = person != null && _dialogueUi.Log != null && _dialogueUi.Log.IsPresented(person, e.ClueId);
+            e.SetPresent(person != null, enabled, presented, id => Present(id));
+        }
+
+        /// <summary>Presents an entry to the person being talked to (#24). False if that isn't possible right now.</summary>
+        public bool Present(string clueId)
+        {
+            bool done = _dialogueUi != null && _dialogueUi.Present(clueId);
+            if (done) RefreshPresent();
+            return done;
+        }
+
+        /// <summary>The journal entry view for a clue, or null if it isn't listed.</summary>
+        public JournalEntryView Entry(string clueId) => _entries.Find(e => e.ClueId == clueId);
 
         public void Toggle()
         {
@@ -238,8 +276,10 @@ namespace RpgGame.Investigation
                     _personButtons.Add(b);
                 }
 
+            // While talking, a line that recorded something can be presented from here too (its noted entry).
             if (_history != null && _dialogue != null)
-                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowClue, jumpToNewest);
+                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowClue, jumpToNewest,
+                    _presentState.Person != null ? (System.Action<string>)(id => Present(id)) : null, _presentState.Enabled);
         }
 
         /// <summary>The journal text shown for a clue, or null if it isn't listed.</summary>
@@ -300,6 +340,7 @@ namespace RpgGame.Investigation
                 view.Show(clue.Id, ClueText.Title(clue, _case.Definition), ClueText.Journal(clue, _case.State));
                 if (clue.Id == HighlightedClueId) view.SetHighlighted(true);
                 view.gameObject.SetActive(true);
+                ApplyPresent(view);
                 _entries.Add(view);
             }
 

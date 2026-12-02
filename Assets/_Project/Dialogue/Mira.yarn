@@ -2,11 +2,16 @@
 // House rules (owner, M3/M4): she says what she saw, did or believes; never a conclusion. Facts (times, amounts,
 // labels) come from the case data through fact()/fact_time(), never typed here. Only new, relevant information
 // adds a clue (<<add_clue>>); ordinary answers don't.
+// Presenting (#24): the player shows her a journal entry; Mira_Present picks her reaction. Clues no longer unlock
+// questions about them here: the player decides what to show her.
 
 title: Mira
 ---
 // she was looked over with Medicine: that option stays (asked)
 <<declare $examined_mira = false>>
+// irrelevant entries shown in a row, this conversation (see Mira_Present_Other)
+<<declare $mira_patience = 0>>
+<<set $mira_patience to 0>>
 <<if visited("Mira")>>
     Mira: Back again? Ask what you need to. The kettle won't watch itself.
 <<else>>
@@ -24,16 +29,11 @@ title: Mira_Ask
     <<jump Mira_Health>>
 -> You look pale. Are you well?
     <<jump Mira_Unwell>>
--> I found heart drops on his desk. <<if has_clue("heart_tonic")>>
-    <<jump Mira_Drops>>
--> His hairbrush is picked clean. <<if has_clue("picked_hairbrush")>>
-    <<jump Mira_Hairbrush>>
--> There's a chalk circle under the study rug. <<if has_clue("chalk_circle")>>
-    <<jump Mira_Circle>>
--> One of your kitchen shelves has gone mouldy. <<if has_clue("mouldy_shelf")>>
-    <<jump Mira_Shelf>>
 -> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and (not has_finding("mira_lost_time") or $examined_mira)>>
     <<jump Mira_Examine>>
+// never shown: the way in when the player presents a journal entry (#24)
+-> (Present an entry from the journal.) #present
+    <<jump Mira_Present>>
 -> That's all for now. #last
     Mira: I'll be in the kitchen.
 ===
@@ -60,20 +60,19 @@ Mira: Well enough, for his years. He got short of breath on the stairs, and he d
 <<jump Mira_Ask>>
 ===
 
-title: Mira_Drops
----
-Mira: His drops, yes. From the healer.
-Mira: He took them every night before bed. I fetched a new bottle whenever the old one ran low.
-<<jump Mira_WhoKnew>>
-===
-
 title: Mira_WhoKnew
 ---
 -> Who else knew about his heart?
-    Mira: He didn't like it talked about. Not with customers, not with anyone.
-    Mira: Master Hollen knew, though. He always asked after it. "How's the heart, Aldric?" First thing, every time he came.
-    <<add_clue "mira_heart_drops">>
+    <<jump Mira_HollenAsked>>
 -> (Say nothing.)
+<<jump Mira_Ask>>
+===
+
+title: Mira_HollenAsked
+---
+Mira: He didn't like it talked about. Not with customers, not with anyone.
+Mira: Master Hollen knew, though. He always asked after it. "How's the heart, Aldric?" First thing, every time he came.
+<<add_clue "mira_heart_drops">>
 <<jump Mira_Ask>>
 ===
 
@@ -105,14 +104,58 @@ title: Mira_Examine
 <<jump Mira_Ask>>
 ===
 
-title: Mira_Hairbrush
+// ---------- Presenting (#24) ----------
+
+title: Mira_Present
+---
+// The entry shown is presented(). Only entries that matter to Mira have a reaction; anything else gets a fallback.
+<<if presented() == "heart_tonic">>
+    <<set $mira_patience to 0>>
+    <<jump Mira_Present_Drops>>
+<<elseif presented() == "hollen_heart" or presented() == "contradiction_heart">>
+    <<set $mira_patience to 0>>
+    <<jump Mira_Present_HollensWord>>
+<<elseif presented() == "picked_hairbrush">>
+    <<set $mira_patience to 0>>
+    <<jump Mira_Present_Hairbrush>>
+<<elseif presented() == "chalk_circle">>
+    <<set $mira_patience to 0>>
+    <<jump Mira_Present_Circle>>
+<<elseif presented() == "mouldy_shelf">>
+    <<set $mira_patience to 0>>
+    <<jump Mira_Present_Shelf>>
+<<else>>
+    <<jump Mira_Present_Other>>
+<<endif>>
+===
+
+title: Mira_Present_Drops
+---
+Mira: His drops, yes. From the healer.
+Mira: He took them every night before bed. I fetched a new bottle whenever the old one ran low.
+<<jump Mira_WhoKnew>>
+===
+
+title: Mira_Present_HollensWord
+---
+Mira: Master Hollen said that? The master couldn't climb the stairs without stopping for breath.
+Mira: And Master Hollen knew it. He always asked after it. "How's the heart, Aldric?" First thing, every time he came.
+<<add_clue "mira_heart_drops">>
+// Hollen's account and hers, side by side, once both are heard
+<<if has_clue("hollen_heart")>>
+    <<add_clue "contradiction_heart">>
+<<endif>>
+<<jump Mira_Ask>>
+===
+
+title: Mira_Present_Hairbrush
 ---
 Mira: His brush? I never touch it. He was particular about his things.
 Mira: I dust the study every morning, but it's only ever him in there. Him and Master Hollen, over the accounts.
 <<jump Mira_Ask>>
 ===
 
-title: Mira_Circle
+title: Mira_Present_Circle
 ---
 Mira: Under the rug? I beat that rug out in the yard last week. There was nothing on the boards then.
 Mira: Magic, is it? Then whoever did it had to be standing right there in the middle. Everyone knows the mark forms around the one who casts.
@@ -120,9 +163,24 @@ Mira: But the master was alone in there all evening. I'd swear to it.
 <<jump Mira_Ask>>
 ===
 
-title: Mira_Shelf
+title: Mira_Present_Shelf
 ---
 Mira: I saw. That bread was fresh when I baked it, and the herbs were hung the same week.
 Mira: Nothing else in the kitchen has turned. I thought the damp had got in behind the shelf.
+<<jump Mira_Ask>>
+===
+
+title: Mira_Present_Other
+---
+// Anything she knows nothing about. Several in a row and she ends the talk; the player can come back.
+<<set $mira_patience to $mira_patience + 1>>
+<<if $mira_patience >= 3>>
+    Mira: I've told you what I know. I've the whole house to keep. Come back later if you must.
+    <<stop>>
+<<elseif $mira_patience == 2>>
+    Mira: I'm sorry. I can't tell you anything about that.
+<<else>>
+    Mira: I don't know anything about that. I keep the house, that's all.
+<<endif>>
 <<jump Mira_Ask>>
 ===

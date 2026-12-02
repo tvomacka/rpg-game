@@ -50,6 +50,7 @@ namespace RpgGame.Investigation
         public bool TryGrant(ClueDefinition clue, PlayerSkills skills)
         {
             if (clue == null || string.IsNullOrEmpty(clue.Id) || HasClue(clue)) return false;
+            if (!HasBothSides(clue)) return false; // nothing to put side by side yet; not remembered either
             if (clue.FoundOnlyIfCheckPasses) return TryRevealFinding(clue, skills);
             if (!IsRecordable(clue))
             {
@@ -59,6 +60,18 @@ namespace RpgGame.Investigation
             }
 
             Found(clue);
+            return true;
+        }
+
+        /// <summary>
+        /// A contradiction entry (#24) can only be recorded once both entries it puts side by side are in the journal.
+        /// True for every ordinary clue.
+        /// </summary>
+        public bool HasBothSides(ClueDefinition clue)
+        {
+            if (clue == null || !clue.IsContradiction) return true;
+            foreach (ClueDefinition side in clue.SideBySide)
+                if (!HasClue(side)) return false;
             return true;
         }
 

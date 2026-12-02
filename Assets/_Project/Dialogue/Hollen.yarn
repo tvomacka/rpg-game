@@ -2,11 +2,16 @@
 // House rules (owner, M3/M4): he says what he saw, did or believes; never a conclusion. He tells the truth about his
 // alibi. Facts come from the case data through fact()/fact_time(), never typed here. Only new, relevant information
 // adds a clue (<<add_clue>>); ordinary answers don't.
+// Presenting (#24): the player shows him a journal entry; Hollen_Present picks his reaction. Clues no longer unlock
+// confronting questions here: the player decides what to show him.
 
 title: Hollen
 ---
 // the dust was read with Arcane Sense: that option stays (asked)
 <<declare $sensed_dust = false>>
+// irrelevant entries shown in a row, this conversation (see Hollen_Present_Other)
+<<declare $hollen_patience = 0>>
+<<set $hollen_patience to 0>>
 <<if visited("Hollen")>>
     Hollen: Investigator. Still here?
 <<else>>
@@ -22,16 +27,13 @@ title: Hollen_Ask
     <<jump Hollen_Alibi>>
 -> What do you think happened to him?
     <<jump Hollen_WhatHappened>>
--> Did you know about his heart? <<if has_clue("heart_tonic") or has_clue("mira_heart_drops")>>
-    <<jump Hollen_Heart>>
--> I found a loan note in the brazier, made out to you. <<if has_clue("brazier_papers")>>
-    <<jump Hollen_Loan>>
 -> (Look him over.)
     <<jump Hollen_LookOver>>
--> There's chalk dust on your boots. <<if has_clue("chalk_circle")>>
-    <<jump Hollen_ChalkDust>>
 -> \[Arcane Sense\] (Look closer at the dust on his boots.) <<if skill("Arcane Sense") and has_clue("chalk_dust_boots") and (not has_finding("chalk_dust_boots") or $sensed_dust)>>
     <<jump Hollen_SenseDust>>
+// never shown: the way in when the player presents a journal entry (#24)
+-> (Present an entry from the journal.) #present
+    <<jump Hollen_Present>>
 -> That's all for now. #last
     Hollen: You know where to find me.
 ===
@@ -52,19 +54,6 @@ Hollen: His heart gave out. The healer said as much.
     Hollen: Magic? In his own study, with nobody there?
     Hollen: A working leaves its mark all around the one who casts it. Everyone knows that. There would have to have been a mage standing in that room, and there wasn't.
 -> Perhaps.
-<<jump Hollen_Ask>>
-===
-
-title: Hollen_Heart
----
-Hollen: His heart? Aldric was as strong as an ox. He never said a word to me about it.
-<<jump Hollen_Ask>>
-===
-
-title: Hollen_Loan
----
-Hollen: You've been going through the ashes, have you?
-Hollen: Every merchant borrows, Investigator. It was a bad season for wool. My debts are my own affair.
 <<jump Hollen_Ask>>
 ===
 
@@ -89,7 +78,61 @@ title: Hollen_SenseDust
 <<jump Hollen_Ask>>
 ===
 
-title: Hollen_ChalkDust
+// ---------- Presenting (#24) ----------
+
+title: Hollen_Present
+---
+// The entry shown is presented(). Only entries that matter to Hollen have a reaction; anything else gets a fallback.
+<<if presented() == "mira_heart_drops" or presented() == "contradiction_heart">>
+    <<set $hollen_patience to 0>>
+    <<jump Hollen_Present_MirasWord>>
+<<elseif presented() == "heart_tonic">>
+    <<set $hollen_patience to 0>>
+    <<jump Hollen_Present_Drops>>
+<<elseif presented() == "chalk_dust_boots" or presented() == "contradiction_chalk">>
+    <<set $hollen_patience to 0>>
+    <<jump Hollen_Present_Dust>>
+<<elseif presented() == "chalk_circle">>
+    <<set $hollen_patience to 0>>
+    <<jump Hollen_Present_Circle>>
+<<elseif presented() == "brazier_papers">>
+    <<set $hollen_patience to 0>>
+    <<jump Hollen_Present_Loan>>
+<<else>>
+    <<jump Hollen_Present_Other>>
+<<endif>>
+===
+
+title: Hollen_Present_MirasWord
+---
+Hollen: The maid told you that? I asked after his health, as anyone would ask after an old friend's.
+<<jump Hollen_HeartDenial>>
+===
+
+title: Hollen_Present_Drops
+---
+Hollen: Drops? I never saw him take anything.
+<<jump Hollen_HeartDenial>>
+===
+
+title: Hollen_HeartDenial
+---
+Hollen: His heart? Aldric was {fact("hollen_on_heart")}. He never said a word to me about it.
+<<add_clue "hollen_heart">>
+// Mira's account and his, side by side, once both are heard
+<<if has_clue("mira_heart_drops")>>
+    <<add_clue "contradiction_heart">>
+<<endif>>
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_Present_Circle
+---
+Hollen: A circle? Under his rug? I know nothing about magic, Investigator. I sell cloth.
+<<jump Hollen_Present_Dust>>
+===
+
+title: Hollen_Present_Dust
 ---
 <<if not has_clue("chalk_dust_boots")>>
     (You glance down. The toes and welts of his boots are dusted with {fact("powder")}.)
@@ -98,8 +141,33 @@ title: Hollen_ChalkDust
         {finding("chalk_dust_boots")}
     <<endif>>
 <<endif>>
-Hollen: This? Tailor's chalk. We deal in cloth, Investigator.
+Hollen: The dust on my boots? Tailor's chalk. We deal in cloth, Investigator.
 Hollen: Our cutters mark every bolt with it before they cut. Little {fact("tailors_chalk")}. It gets on everything.
 <<add_clue "hollen_tailors_chalk">>
+// what he says it is, and what is on his boots, side by side
+<<add_clue "contradiction_chalk">>
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_Present_Loan
+---
+Hollen: You've been going through the ashes, have you?
+Hollen: Every merchant borrows, Investigator. It was a bad season for wool.
+Hollen: What I owed Aldric was between Aldric and me. My debts are my own affair.
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_Present_Other
+---
+// Anything that doesn't concern him. Several in a row and he ends the talk; the player can come back.
+<<set $hollen_patience to $hollen_patience + 1>>
+<<if $hollen_patience >= 3>>
+    Hollen: I've told you what I know, Investigator. Come back when you have something that concerns me.
+    <<stop>>
+<<elseif $hollen_patience == 2>>
+    Hollen: I don't see what you want me to say to that.
+<<else>>
+    Hollen: And what has that to do with me?
+<<endif>>
 <<jump Hollen_Ask>>
 ===

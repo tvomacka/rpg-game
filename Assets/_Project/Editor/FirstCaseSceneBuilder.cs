@@ -1007,7 +1007,9 @@ namespace RpgGame.Editor
 
             RectTransform panel = UiPanel("Panel", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
-            panel.anchoredPosition = new Vector2(0f, 40f);
+            // Right of centre, clear of the journal on the left (it ends at 552 of 1920), so entries can be dragged
+            // onto the dialogue with both open (#24).
+            panel.anchoredPosition = new Vector2(140f, 40f);
             panel.sizeDelta = new Vector2(1000f, 640f); // fixed: the history scrolls inside it
             var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(32, 32, 22, 22);
@@ -1046,12 +1048,20 @@ namespace RpgGame.Editor
             var continueSize = continueButton.gameObject.AddComponent<LayoutElement>();
             continueSize.preferredHeight = 44f;
 
+            // Presenting (#24): a way to the journal, and the whole window takes dropped entries.
+            (Button journalButton, _) = UiButton("PresentFromJournal", panel, "Present something from the journal (J)", font, 20);
+            journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
+            journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 0.95f);
+
             var presenter = canvasGo.AddComponent<DialogueUi>();
             SetRef(presenter, "_panel", panel.gameObject);
             SetRef(presenter, "_history", history);
             SetRef(presenter, "_continueButton", continueButton);
             SetRef(presenter, "_optionParent", options);
             SetRef(presenter, "_optionTemplate", optionButton);
+            SetRef(presenter, "_journalButton", journalButton);
+            var drop = panel.gameObject.AddComponent<PresentDropTarget>();
+            SetRef(drop, "_ui", presenter);
             panel.gameObject.SetActive(false);
 
             var go = new GameObject("Dialogue");
@@ -1217,9 +1227,24 @@ namespace RpgGame.Editor
             entryLayout.childForceExpandHeight = false;
             Text entryTitle = UiText("Title", entry.transform, font, 26, FontStyle.Bold, gold);
             Text entryBody = UiText("Body", entry.transform, font, 22, FontStyle.Normal, paper);
+            // Present (#24): a small button under the text, shown only while talking; the entry can be dragged too.
+            var presentRow = new GameObject("PresentRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            presentRow.transform.SetParent(entry.transform, false);
+            var presentRowLayout = presentRow.GetComponent<HorizontalLayoutGroup>();
+            presentRowLayout.childControlWidth = presentRowLayout.childControlHeight = true;
+            presentRowLayout.childForceExpandWidth = presentRowLayout.childForceExpandHeight = false;
+            (Button present, Text presentLabel) = UiButton("Present", presentRow.transform, JournalEntryView.PresentLabel, font, 20);
+            var presentSize = present.gameObject.AddComponent<LayoutElement>();
+            presentSize.preferredWidth = 190f;
+            presentSize.preferredHeight = 34f;
+            present.gameObject.SetActive(false);
+            var drag = entry.AddComponent<PresentDragSource>();
             var entryView = entry.AddComponent<JournalEntryView>();
             SetRef(entryView, "_title", entryTitle);
             SetRef(entryView, "_body", entryBody);
+            SetRef(entryView, "_presentButton", present);
+            SetRef(entryView, "_presentLabel", presentLabel);
+            SetRef(entryView, "_drag", drag);
             entry.SetActive(false);
 
             var journal = canvasGo.AddComponent<JournalUi>();
@@ -1243,6 +1268,7 @@ namespace RpgGame.Editor
             SetRef(journal, "_personParent", people);
             SetRef(journal, "_personTemplate", personTemplate);
             SetRef(journal, "_noConversationsHint", noConversations.gameObject);
+            SetRef(journal, "_dialogueUi", Object.FindAnyObjectByType<DialogueUi>(FindObjectsInactive.Include));
             personTemplate.gameObject.SetActive(false);
             conversations.SetActive(false);
             panel.gameObject.SetActive(false);

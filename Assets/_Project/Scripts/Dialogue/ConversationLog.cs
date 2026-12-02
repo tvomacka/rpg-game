@@ -39,6 +39,7 @@ namespace RpgGame.Dialogue
         private readonly Dictionary<string, List<ConversationEntry>> _history = new();
         private readonly List<string> _people = new();
         private readonly Dictionary<string, HashSet<string>> _asked = new();
+        private readonly Dictionary<string, HashSet<string>> _presented = new();
         private readonly Dictionary<string, Dictionary<string, int>> _firstOffered = new();
 
         /// <summary>A person's history changed.</summary>
@@ -79,6 +80,17 @@ namespace RpgGame.Dialogue
                 Changed?.Invoke(person);
                 return;
             }
+        }
+
+        /// <summary>Journal entries already presented to <paramref name="person"/> (#24): marked in the Present list, still presentable.</summary>
+        public bool IsPresented(string person, string clueId) =>
+            person != null && clueId != null && _presented.TryGetValue(person, out HashSet<string> p) && p.Contains(clueId);
+
+        public void MarkPresented(string person, string clueId)
+        {
+            if (person == null || clueId == null) return;
+            if (!_presented.TryGetValue(person, out HashSet<string> p)) _presented[person] = p = new HashSet<string>();
+            p.Add(clueId);
         }
 
         public bool IsAsked(string person, string optionId) =>
