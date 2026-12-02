@@ -22,7 +22,7 @@ namespace RpgGame.Tests.EditMode
 
         private static readonly Regex ClueCall = new(@"(?:<<\s*add_clue|\b(?:has_clue|has_finding|finding)\s*\()\s*""([^""]*)""");
         private static readonly Regex FactCall = new(@"\bfact(?:_time)?\s*\(\s*""([^""]*)""");
-        private static readonly Regex AnyCall = new(@"\b([a-z_]+)\s*\(");
+        private static readonly Regex AnyCall = new(@"\b(?!(?:and|or|not|if|elseif)\b)([a-z_]+)\s*\(");
 
         private CaseDefinition _case;
         private List<(string File, int Line, string Text)> _lines;

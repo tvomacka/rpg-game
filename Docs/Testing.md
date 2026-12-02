@@ -62,7 +62,7 @@ walks the player into the study, clicks the kitchen, and writes `TestResults/Scr
 is switched to Screen Space – Camera for the shot, because overlay UI doesn't render into a RenderTexture);
 `CaptureArtInPlayMode` zooms out with the player in the study so all three characters are in frame, writing `011-FirstCase-art.png`.
 `CaptureJournalInPlayMode` finds a few clues, reveals the chalk circle, inspects the clock and opens the journal, writing `M3-Journal.png`.
-`CaptureDialogueInPlayMode` finds the chalk circle and the heart drops, then talks to Hollen up to his questions (the chalk-dust one included), writing `M4-Dialogue.png`.
+`CaptureDialogueInPlayMode` finds the chalk circle and the heart drops, then talks to Hollen and asks two questions (history above, asked questions dimmed, the chalk-dust one new), writing `M4-Dialogue.png`, then opens the journal's Conversations tab on Hollen, writing `M4-Conversations.png`.
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
 

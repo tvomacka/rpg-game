@@ -28,6 +28,26 @@ namespace RpgGame.Investigation
         [SerializeField] private Text _notificationText;
         [SerializeField, Min(0.5f)] private float _notificationSeconds = 3.5f;
 
+        [Header("Tabs (M4): Clues | Conversations")]
+        [SerializeField] private Button _cluesTab;
+        [SerializeField] private Button _conversationsTab;
+        [SerializeField] private GameObject _cluesView;
+        [SerializeField] private ScrollRect _cluesScroll;
+        [SerializeField] private GameObject _conversationsView;
+        [Tooltip("Optional. Without it there's no Conversations tab content.")]
+        [SerializeField] private RpgGame.Dialogue.CaseDialogue _dialogue;
+        [SerializeField] private RpgGame.Dialogue.ConversationHistoryView _history;
+        [SerializeField] private RectTransform _personParent;
+        [Tooltip("Inactive template, cloned once per person talked to.")]
+        [SerializeField] private Button _personTemplate;
+        [SerializeField] private GameObject _noConversationsHint;
+
+        public enum Tab { Clues, Conversations }
+
+        private static readonly Color ActiveTabColor = new(0.45f, 0.36f, 0.2f, 0.98f);
+        private static readonly Color InactiveTabColor = new(0.2f, 0.16f, 0.1f, 0.9f);
+
+        private readonly List<Button> _personButtons = new();
         private readonly List<JournalEntryView> _entries = new();
         private readonly List<string> _recent = new(); // new clues in the notification currently showing
         private readonly List<string> _recentUpdates = new(); // journal updates in it
@@ -40,9 +60,20 @@ namespace RpgGame.Investigation
         public IReadOnlyList<JournalEntryView> Entries => _entries;
         public bool IsNotificationVisible => _notification != null && _notification.activeSelf;
         public string NotificationText => _notificationText != null ? _notificationText.text : null;
+        public Tab ActiveTab { get; private set; } = Tab.Clues;
+        /// <summary>Whose conversations the Conversations tab shows; null before anyone was talked to.</summary>
+        public string SelectedPerson { get; private set; }
+        /// <summary>The people listed on the Conversations tab, in the order they were first talked to.</summary>
+        public IReadOnlyList<string> ConversationPeople => _dialogue != null ? _dialogue.Log.People : System.Array.Empty<string>();
+        public RpgGame.Dialogue.ConversationHistoryView ConversationHistory => _history;
+        /// <summary>The clue a "noted" marker last opened; null if none.</summary>
+        public string HighlightedClueId { get; private set; }
 
         private void Awake()
         {
+            if (_personTemplate != null) _personTemplate.gameObject.SetActive(false);
+            if (_cluesTab != null) _cluesTab.onClick.AddListener(() => ShowTab(Tab.Clues));
+            if (_conversationsTab != null) _conversationsTab.onClick.AddListener(() => ShowTab(Tab.Conversations));
             if (_entryTemplate != null) _entryTemplate.gameObject.SetActive(false);
             if (_panel != null) _panel.SetActive(false);
             if (_notification != null) _notification.SetActive(false);
@@ -76,8 +107,10 @@ namespace RpgGame.Investigation
             if (_subscribed || _case == null || _case.State == null) return;
             _case.State.OnClueFound += HandleClueFound;
             _case.State.OnClueUpdated += HandleClueUpdated;
+            if (_dialogue != null) _dialogue.Log.Changed += HandleConversationChanged;
             _subscribed = true;
             Rebuild();
+            ApplyTab();
         }
 
         private void Unsubscribe()
@@ -88,6 +121,7 @@ namespace RpgGame.Investigation
                 _case.State.OnClueFound -= HandleClueFound;
                 _case.State.OnClueUpdated -= HandleClueUpdated;
             }
+            if (_dialogue != null) _dialogue.Log.Changed -= HandleConversationChanged;
             _subscribed = false;
         }
 
@@ -115,11 +149,97 @@ namespace RpgGame.Investigation
             if (_panel == null) return;
             Rebuild();
             _panel.SetActive(true);
+            ApplyTab();
         }
 
         public void Close()
         {
             if (_panel != null) _panel.SetActive(false);
+        }
+
+        public void ShowTab(Tab tab)
+        {
+            ActiveTab = tab;
+            if (tab == Tab.Conversations && SelectedPerson == null && ConversationPeople.Count > 0)
+                SelectedPerson = ConversationPeople[0];
+            if (IsOpen) ApplyTab();
+            else Open();
+        }
+
+        /// <summary>The Conversations tab, showing everything said with <paramref name="person"/>.</summary>
+        public void ShowPerson(string person)
+        {
+            SelectedPerson = person;
+            ShowTab(Tab.Conversations);
+        }
+
+        /// <summary>A conversation's "noted" marker: open the journal at that clue and mark it.</summary>
+        public void ShowClue(string clueId)
+        {
+            HighlightedClueId = clueId;
+            ActiveTab = Tab.Clues;
+            Open(); // rebuilds the entries, applies the highlight and the tab
+            JournalEntryView entry = _entries.Find(e => e.ClueId == clueId);
+            if (entry == null || _cluesScroll == null) return;
+
+            // Scroll so the entry's top is in view.
+            Canvas.ForceUpdateCanvases();
+            RectTransform content = _cluesScroll.content, viewport = _cluesScroll.viewport;
+            float hidden = content.rect.height - viewport.rect.height;
+            if (hidden <= 0f) return;
+            float top = -((RectTransform)entry.transform).anchoredPosition.y - ((RectTransform)entry.transform).rect.height * (1f - ((RectTransform)entry.transform).pivot.y);
+            _cluesScroll.verticalNormalizedPosition = Mathf.Clamp01(1f - top / hidden);
+        }
+
+        private void ApplyTab()
+        {
+            bool clues = ActiveTab == Tab.Clues;
+            if (_cluesView != null) _cluesView.SetActive(clues);
+            if (_conversationsView != null) _conversationsView.SetActive(!clues);
+            Tint(_cluesTab, clues);
+            Tint(_conversationsTab, !clues);
+            if (!clues) RefreshConversations();
+        }
+
+        private static void Tint(Button tab, bool active)
+        {
+            if (tab != null && tab.targetGraphic != null) tab.targetGraphic.color = active ? ActiveTabColor : InactiveTabColor;
+        }
+
+        private void HandleConversationChanged(string person)
+        {
+            if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations();
+        }
+
+        /// <summary>One button per person talked to, and the selected person's whole history, oldest first.</summary>
+        private void RefreshConversations()
+        {
+            foreach (Button b in _personButtons)
+                if (b != null)
+                {
+                    b.gameObject.SetActive(false);
+                    Destroy(b.gameObject);
+                }
+            _personButtons.Clear();
+            IReadOnlyList<string> people = ConversationPeople;
+            if (SelectedPerson == null && people.Count > 0) SelectedPerson = people[0];
+            if (_noConversationsHint != null) _noConversationsHint.SetActive(people.Count == 0);
+
+            if (_personTemplate != null && _personParent != null)
+                foreach (string person in people)
+                {
+                    Button b = Instantiate(_personTemplate, _personParent);
+                    b.name = "Person_" + person;
+                    b.GetComponentInChildren<Text>().text = person;
+                    string p = person;
+                    b.onClick.AddListener(() => ShowPerson(p));
+                    Tint(b, person == SelectedPerson);
+                    b.gameObject.SetActive(true);
+                    _personButtons.Add(b);
+                }
+
+            if (_history != null && _dialogue != null)
+                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowClue, scrollToBottom: true);
         }
 
         /// <summary>The journal text shown for a clue, or null if it isn't listed.</summary>
@@ -178,6 +298,7 @@ namespace RpgGame.Investigation
                 JournalEntryView view = Instantiate(_entryTemplate, _entryParent);
                 view.name = "Entry_" + clue.Id;
                 view.Show(clue.Id, ClueText.Title(clue, _case.Definition), ClueText.Journal(clue, _case.State));
+                if (clue.Id == HighlightedClueId) view.SetHighlighted(true);
                 view.gameObject.SetActive(true);
                 _entries.Add(view);
             }

@@ -5,6 +5,8 @@
 
 title: Mira
 ---
+// she was looked over with Medicine: that option stays (asked)
+<<declare $examined_mira = false>>
 <<if visited("Mira")>>
     Mira: Back again? Ask what you need to. The kettle won't watch itself.
 <<else>>
@@ -30,9 +32,9 @@ title: Mira_Ask
     <<jump Mira_Circle>>
 -> One of your kitchen shelves has gone mouldy. <<if has_clue("mouldy_shelf")>>
     <<jump Mira_Shelf>>
--> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and not has_finding("mira_lost_time")>>
+-> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and (not has_finding("mira_lost_time") or $examined_mira)>>
     <<jump Mira_Examine>>
--> That's all for now.
+-> That's all for now. #last
     Mira: I'll be in the kitchen.
 ===
 
@@ -94,6 +96,7 @@ Mira: It's nothing. My stomach's been turning since yesterday morning. I can't k
 
 title: Mira_Examine
 ---
+<<set $examined_mira to true>>
 (You take her wrist, and watch her eyes and her colour while she talks.)
 <<add_clue "mira_lost_time">>
 <<if has_finding("mira_lost_time")>>

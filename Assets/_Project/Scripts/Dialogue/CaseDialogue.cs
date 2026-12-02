@@ -20,10 +20,16 @@ namespace RpgGame.Dialogue
         public DialogueRunner Runner => _runner;
         public DialogueBridge Bridge { get; private set; }
 
+        /// <summary>Everything said with each person, and the questions asked, for as long as the case runs.</summary>
+        public ConversationLog Log { get; } = new();
+
         /// <summary>A conversation is on: from <see cref="Begin"/> until its last line or <see cref="End"/>.</summary>
         public bool IsRunning => _running;
 
-        /// <summary>The node the current conversation started from; null when none is running.</summary>
+        /// <summary>
+        /// The node the current conversation started from; null when none is running. It names the person: each
+        /// person's dialogue starts at their own node, and their history and asked questions are kept under it.
+        /// </summary>
         public string CurrentNode { get; private set; }
 
         private void Awake()
@@ -37,12 +43,23 @@ namespace RpgGame.Dialogue
 
             Bridge = new DialogueBridge(_case.State, _case.Skills);
             Bridge.Register(_runner);
+            _case.State.OnClueFound += MarkClue;
+            _case.State.OnClueUpdated += MarkClue;
         }
 
         /// <summary>Yarn's registry is static: free the names for the next scene (a restart reloads this one).</summary>
         private void OnDestroy()
         {
-            if (Bridge != null) DialogueBridge.Unregister();
+            if (Bridge == null) return;
+            DialogueBridge.Unregister();
+            _case.State.OnClueFound -= MarkClue;
+            _case.State.OnClueUpdated -= MarkClue;
+        }
+
+        /// <summary>A clue recorded while talking (by <c>add_clue</c>) is marked on the line just said.</summary>
+        private void MarkClue(ClueDefinition clue)
+        {
+            if (_running && CurrentNode != null && clue != null) Log.MarkClue(CurrentNode, clue.Id);
         }
 
         public bool HasNode(string node) =>

@@ -153,7 +153,7 @@ namespace RpgGame.Tests.PlayMode
             string journal = _journal.EntryText("chalk_dust_boots");
             Assert.That(journal, Is.EqualTo(ClueText.BaseText(boots, _case.Definition) + "\n" + finding));
             yield return UntilOptions();
-            Assert.That(_ui.OptionTexts, Has.None.Contains("[Arcane Sense]"), "Once recorded, there's nothing more to look for");
+            AssertAsked("[Arcane Sense]"); // used: it stays where it was, dimmed
 
             _debugSkills.Toggle(Skill.ArcaneSense);
             Assert.That(_journal.EntryText("chalk_dust_boots"), Is.EqualTo(journal), "Lost when the skill was toggled off");
@@ -234,7 +234,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_journal.EntryText("mira_lost_time"), Is.EqualTo(ClueText.BaseText(clue, _case.Definition) + "\n" + finding));
             Assert.That(_journal.NotificationText, Does.Contain("Journal updated: " + ClueText.Title(clue, _case.Definition)));
             yield return UntilOptions();
-            Assert.That(_ui.OptionTexts, Has.None.StartsWith("[Medicine]"), "Once recorded, there's nothing more to look for");
+            AssertAsked("[Medicine]"); // used: it stays where it was, dimmed
         }
 
         [UnityTest, Timeout(45000)]
@@ -255,7 +255,133 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.IsOpen, Is.False);
         }
 
+        /// <summary>
+        /// Owner (PR #23): an asked question is dimmed with an "asked" mark, still works, and stays where it was, in
+        /// this conversation and the next.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator AnAskedQuestion_IsDimmed_StillWorks_AndKeepsItsPosition()
+        {
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            var menu = _ui.OptionTexts.ToList();
+            Assert.That(_ui.OptionAsked, Has.All.False, "Nothing asked yet");
+            Assert.That(menu.Last(), Is.EqualTo("That's all for now."), "The closing option is last");
+            int where = menu.FindIndex(o => o.Contains("Where were you"));
+
+            yield return Choose("Where were you");
+            yield return UntilOptions();
+            Assert.That(_ui.OptionTexts, Is.EqualTo(menu), "The menu moved");
+            AssertAsked("Where were you");
+            Assert.That(_ui.OptionAsked.Count(a => a), Is.EqualTo(1), "Only the question asked is dimmed");
+
+            yield return Choose("Where were you"); // still clickable, still answered
+            yield return UntilLine(() => _ui.LineText.Contains("guild hall"));
+            yield return UntilOptions();
+            yield return Choose("That's all for now");
+            yield return UntilEnded();
+
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            Assert.That(_ui.OptionTexts, Is.EqualTo(menu), "The menu moved between conversations");
+            Assert.That(_ui.OptionAsked[where], Is.True, "Forgotten between conversations");
+        }
+
+        /// <summary>A clue that unlocks a question adds it as a new option after the others, never by re-lighting one.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator ANewlyUnlockedQuestion_AppearsAsANewOption_BeforeTheClosingOne()
+        {
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            yield return Choose("Where were you");
+            yield return UntilOptions();
+            var before = _ui.OptionTexts.ToList();
+            var askedBefore = _ui.OptionAsked.ToList();
+            yield return Choose("That's all for now");
+            yield return UntilEnded();
+
+            _case.Notice(_case.Definition.FindClue("chalk_circle"));
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            var after = _ui.OptionTexts.ToList();
+            Assert.That(after.Count, Is.EqualTo(before.Count + 1));
+            Assert.That(after.Take(before.Count - 1), Is.EqualTo(before.Take(before.Count - 1)), "Known options moved");
+            Assert.That(after[before.Count - 1], Is.EqualTo("There's chalk dust on your boots."), "The new question goes after the others");
+            Assert.That(after.Last(), Is.EqualTo("That's all for now."));
+            Assert.That(_ui.OptionAsked[before.Count - 1], Is.False, "A new question isn't asked");
+            Assert.That(_ui.OptionAsked.Take(before.Count - 1), Is.EqualTo(askedBefore.Take(before.Count - 1)), "An asked one was re-lit");
+        }
+
+        /// <summary>
+        /// Owner (PR #23): everything said with a person stays readable, rendered as shown (facts filled in, times in
+        /// words), in the dialogue window across conversations and on the journal's Conversations tab. Only lines that
+        /// recorded a clue carry the neutral marker, and it opens that clue in the journal.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator History_PersistsAcrossConversations_InBothPlaces_WithMarkersOnlyOnClueLines()
+        {
+            string bell = ClueFacts.Resolve("{time:last_bell}", _case.Definition);
+            yield return TellLostTime(expectFinding: false);
+            const string clueLine = "Mira: I don't remember anything in between. Not a thing.";
+            yield return Choose("That's all for now");
+            yield return UntilEnded();
+
+            yield return Talk("NPC_Mira");
+            yield return UntilOptions();
+            ConversationHistoryView window = _ui.History;
+            Assert.That(window.Lines, Does.Contain(clueLine), "The last conversation isn't in the dialogue window");
+            Assert.That(window.Lines, Has.Some.Contains(bell), "History shows the rendered time");
+            Assert.That(window.Lines.Any(l => l.Contains("{") || System.Text.RegularExpressions.Regex.IsMatch(l, @"\d")), Is.False, "A template or digits in history");
+            Assert.That(window.Lines, Does.Contain("· · ·"), "No break between conversations");
+            Assert.That(window.Lines.Last(), Is.EqualTo("Mira: " + _ui.LineText), "The newest line isn't at the bottom");
+            Assert.That(window.Lines, Does.Contain("You: You look pale. Are you well?"), "The player's questions are in the history");
+            yield return null; // layout settles
+            yield return null;
+            Assert.That(window.Scroll.content.rect.height, Is.GreaterThan(window.Scroll.viewport.rect.height), "Too little history to check scrolling");
+            Assert.That(window.IsShowingNewest, Is.True, "The newest line isn't scrolled into view");
+            AssertMarkers(window, clueLine, "mira_lost_time");
+
+            yield return Choose("That's all for now");
+            yield return UntilEnded();
+            _journal.ShowPerson("Mira");
+            Assert.That(_journal.IsOpen, Is.True);
+            Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Conversations));
+            Assert.That(_journal.ConversationPeople, Does.Contain("Mira"));
+            ConversationHistoryView tab = _journal.ConversationHistory;
+            Assert.That(tab.Lines, Is.EqualTo(_dialogue.Log.History("Mira").Select(e => ConversationHistoryView.Render(e, false))));
+            Assert.That(tab.Lines, Does.Contain(clueLine));
+            AssertMarkers(tab, clueLine, "mira_lost_time");
+
+            ConversationEntryView marked = tab.Entries.First(e => e.MarkerClueIds.Count > 0);
+            Assert.That(marked.ClickMarker("mira_lost_time"), Is.True);
+            Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Clues), "The marker should open the clue");
+            Assert.That(_journal.HighlightedClueId, Is.EqualTo("mira_lost_time"));
+            Assert.That(_journal.Entries.First(e => e.ClueId == "mira_lost_time").IsHighlighted, Is.True);
+        }
+
         // ---------- helpers ----------
+
+        private void AssertAsked(string option)
+        {
+            int i = _ui.OptionTexts.ToList().FindIndex(o => o.Contains(option));
+            Assert.That(i, Is.GreaterThanOrEqualTo(0), $"\"{option}\" isn't on the menu; options: {string.Join(" | ", _ui.OptionTexts)}");
+            Assert.That(_ui.OptionAsked[i], Is.True, $"\"{option}\" isn't marked as asked");
+            Assert.That(_ui.OptionButtons[i].interactable, Is.True, "An asked option must stay clickable");
+            UnityEngine.UI.Text label = _ui.OptionButtons[i].GetComponentInChildren<UnityEngine.UI.Text>();
+            Assert.That(label.text, Does.Contain(DialogueUi.AskedMark));
+            UnityEngine.UI.Text fresh = _ui.OptionButtons.Select((b, n) => (b, n)).Where(x => !_ui.OptionAsked[x.n])
+                .Select(x => x.b.GetComponentInChildren<UnityEngine.UI.Text>()).FirstOrDefault();
+            if (fresh != null) Assert.That(label.color.grayscale, Is.LessThan(fresh.color.grayscale), "Asked isn't dimmer than new");
+        }
+
+        /// <summary>Exactly one entry has a marker: the line that recorded <paramref name="clueId"/>.</summary>
+        private static void AssertMarkers(ConversationHistoryView view, string line, string clueId)
+        {
+            var marked = view.Entries.Select((e, i) => (e, i)).Where(x => x.e.MarkerClueIds.Count > 0).ToList();
+            Assert.That(marked.Count, Is.EqualTo(1), "Markers on lines that recorded nothing: " + string.Join(" | ", marked.Select(x => view.Lines[x.i])));
+            Assert.That(view.Lines[marked[0].i], Is.EqualTo(line));
+            Assert.That(marked[0].e.MarkerClueIds, Is.EqualTo(new[] { clueId }));
+        }
 
         /// <summary>Asks Mira how she is and why, up to the line after her account (the finding, if there is one).</summary>
         private IEnumerator TellLostTime(bool expectFinding = true)

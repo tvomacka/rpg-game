@@ -155,13 +155,25 @@ namespace RpgGame.Tests.PlayMode
                 if (it.name == "NPC_Hollen") hollen = it;
             interactor.Interact(hollen);
             float deadline = Time.time + 30f;
-            while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+            System.Collections.IEnumerator UntilOptions()
             {
-                if (dialogue.IsWaitingOnLine) dialogue.Advance(); // his last line stays on screen above the options
-                yield return null;
+                while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+                {
+                    if (dialogue.IsWaitingOnLine) dialogue.Advance();
+                    yield return null;
+                }
+
+                Assert.That(dialogue.IsWaitingOnOptions, Is.True, "Hollen's questions never came up");
             }
 
-            Assert.That(dialogue.IsWaitingOnOptions, Is.True, "Hollen's questions never came up");
+            // Two questions asked: their answers fill the history, and they show dimmed as asked.
+            yield return UntilOptions();
+            dialogue.Choose("Where were you");
+            while (dialogue.IsWaitingOnOptions) yield return null;
+            yield return UntilOptions();
+            dialogue.Choose("Look him over");
+            while (dialogue.IsWaitingOnOptions) yield return null;
+            yield return UntilOptions();
             yield return new WaitForSeconds(1.5f); // camera settles, Hollen turns
 
             Camera cam = Camera.main;
@@ -175,6 +187,13 @@ namespace RpgGame.Tests.PlayMode
             journal.planeDistance = 1.2f;
 
             yield return Capture(cam, "M4-Dialogue.png");
+
+            // The journal's Conversations tab with Hollen's history (the dialogue hidden for this shot).
+            canvas.enabled = false;
+            var journalUi = Object.FindAnyObjectByType<RpgGame.Investigation.JournalUi>();
+            journalUi.ShowPerson("Hollen");
+            yield return null;
+            yield return Capture(cam, "M4-Conversations.png");
         }
 
         // ---------- helpers ----------

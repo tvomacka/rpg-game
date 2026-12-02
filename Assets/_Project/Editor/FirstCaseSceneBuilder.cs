@@ -143,7 +143,7 @@ namespace RpgGame.Editor
             CaseRunner runner = BuildCase(caseDef);
             CaseDialogue dialogue = BuildDialogue(runner);
             AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner, dialogue);
-            BuildJournalUi(actions, runner);
+            BuildJournalUi(actions, runner, dialogue);
 
             BakeNavMesh(level.GetComponent<NavMeshSurface>());
 
@@ -1008,17 +1008,16 @@ namespace RpgGame.Editor
             RectTransform panel = UiPanel("Panel", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
             panel.anchoredPosition = new Vector2(0f, 40f);
-            panel.sizeDelta = new Vector2(1000f, 0f);
+            panel.sizeDelta = new Vector2(1000f, 640f); // fixed: the history scrolls inside it
             var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(32, 32, 22, 22);
             layout.spacing = 12f;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
-            FitToContent(panel.gameObject, horizontal: false);
 
-            Text speaker = UiText("Speaker", panel, font, 28, FontStyle.Bold, gold);
-            Text line = UiText("Line", panel, font, 26, FontStyle.Normal, paper);
+            // Everything said with this person, earlier conversations included; newest at the bottom.
+            ConversationHistoryView history = BuildHistoryView(panel, font, 24);
 
             var options = new GameObject("Options", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
             options.SetParent(panel, false);
@@ -1049,9 +1048,7 @@ namespace RpgGame.Editor
 
             var presenter = canvasGo.AddComponent<DialogueUi>();
             SetRef(presenter, "_panel", panel.gameObject);
-            SetRef(presenter, "_speakerRoot", speaker.gameObject);
-            SetRef(presenter, "_speaker", speaker);
-            SetRef(presenter, "_line", line);
+            SetRef(presenter, "_history", history);
             SetRef(presenter, "_continueButton", continueButton);
             SetRef(presenter, "_optionParent", options);
             SetRef(presenter, "_optionTemplate", optionButton);
@@ -1072,6 +1069,7 @@ namespace RpgGame.Editor
             var dialogue = go.AddComponent<CaseDialogue>();
             SetRef(dialogue, "_runner", runner);
             SetRef(dialogue, "_case", caseRunner);
+            SetRef(presenter, "_dialogue", dialogue);
             return dialogue;
         }
 
@@ -1079,7 +1077,7 @@ namespace RpgGame.Editor
         /// Its own canvas (above the interaction UI): the Journal button and panel (left), the "New clue" notification
         /// (top centre) and the debug skill toggles (top right, under the button).
         /// </summary>
-        private static void BuildJournalUi(InputActionAsset actions, CaseRunner runner)
+        private static void BuildJournalUi(InputActionAsset actions, CaseRunner runner, CaseDialogue dialogue)
         {
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
                         ?? throw new InvalidOperationException("Built-in LegacyRuntime font not found.");
@@ -1165,6 +1163,43 @@ namespace RpgGame.Editor
             var closeSize = closeButton.gameObject.AddComponent<LayoutElement>();
             closeSize.preferredWidth = closeSize.preferredHeight = 44f;
 
+            // Tabs: Clues | Conversations (M4).
+            var tabs = new GameObject("Tabs", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            tabs.transform.SetParent(panel, false);
+            var tabsLayout = tabs.GetComponent<HorizontalLayoutGroup>();
+            tabsLayout.spacing = 8f;
+            tabsLayout.childControlWidth = tabsLayout.childControlHeight = true;
+            tabsLayout.childForceExpandWidth = true;
+            tabsLayout.childForceExpandHeight = false;
+            (Button cluesTab, _) = UiButton("CluesTab", tabs.transform, "Clues", font, 22);
+            (Button conversationsTab, _) = UiButton("ConversationsTab", tabs.transform, "Conversations", font, 22);
+            cluesTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
+            conversationsTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
+
+            // Conversations: one button per person talked to, then that person's whole history.
+            var conversations = new GameObject("Conversations", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            conversations.transform.SetParent(panel, false);
+            var conversationsLayout = conversations.GetComponent<VerticalLayoutGroup>();
+            conversationsLayout.spacing = 10f;
+            conversationsLayout.childControlWidth = conversationsLayout.childControlHeight = true;
+            conversationsLayout.childForceExpandWidth = true;
+            conversationsLayout.childForceExpandHeight = false;
+            conversations.AddComponent<LayoutElement>().flexibleHeight = 1f;
+            var people = new GameObject("People", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
+            people.SetParent(conversations.transform, false);
+            var peopleLayout = people.GetComponent<HorizontalLayoutGroup>();
+            peopleLayout.spacing = 8f;
+            peopleLayout.childControlWidth = peopleLayout.childControlHeight = true;
+            peopleLayout.childForceExpandWidth = false;
+            peopleLayout.childForceExpandHeight = false;
+            (Button personTemplate, _) = UiButton("PersonTemplate", people, "Person", font, 22);
+            var personSize = personTemplate.gameObject.AddComponent<LayoutElement>();
+            personSize.preferredWidth = 140f;
+            personSize.preferredHeight = 38f;
+            Text noConversations = UiText("NoConversations", conversations.transform, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
+            noConversations.text = "You haven't talked to anyone yet.";
+            ConversationHistoryView journalHistory = BuildHistoryView(conversations.transform, font, 22);
+
             // Scrolling list of entries.
             RectTransform view = UiPanel("Entries", panel, new Color(0f, 0f, 0f, 0.2f), raycastTarget: true);
             view.gameObject.AddComponent<RectMask2D>();
@@ -1217,8 +1252,86 @@ namespace RpgGame.Editor
             SetRef(journal, "_closeButton", closeButton);
             SetRef(journal, "_notification", toast.gameObject);
             SetRef(journal, "_notificationText", toastText);
+            SetRef(journal, "_cluesTab", cluesTab);
+            SetRef(journal, "_conversationsTab", conversationsTab);
+            SetRef(journal, "_cluesView", view.gameObject);
+            SetRef(journal, "_cluesScroll", scroll);
+            SetRef(journal, "_conversationsView", conversations);
+            SetRef(journal, "_dialogue", dialogue);
+            SetRef(journal, "_history", journalHistory);
+            SetRef(journal, "_personParent", people);
+            SetRef(journal, "_personTemplate", personTemplate);
+            SetRef(journal, "_noConversationsHint", noConversations.gameObject);
+            personTemplate.gameObject.SetActive(false);
+            conversations.SetActive(false);
             panel.gameObject.SetActive(false);
             toast.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// A conversation history: a masked scroll view whose content grows with its lines, and an inactive line
+        /// template (wrapping text, then a small "noted" marker button per clue the line recorded).
+        /// </summary>
+        private static ConversationHistoryView BuildHistoryView(Transform parent, Font font, int size)
+        {
+            RectTransform view = UiPanel("History", parent, new Color(0f, 0f, 0f, 0.25f), raycastTarget: true);
+            view.gameObject.AddComponent<RectMask2D>();
+            var element = view.gameObject.AddComponent<LayoutElement>();
+            element.flexibleHeight = 1f;
+            element.minHeight = 140f;
+            var content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
+            content.SetParent(view, false);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            var contentLayout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            contentLayout.padding = new RectOffset(14, 14, 10, 10);
+            contentLayout.spacing = 8f;
+            contentLayout.childControlWidth = contentLayout.childControlHeight = true;
+            contentLayout.childForceExpandWidth = true;
+            contentLayout.childForceExpandHeight = false;
+            FitToContent(content.gameObject, horizontal: false);
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+
+            var entry = new GameObject("LineTemplate", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            entry.transform.SetParent(content, false);
+            var entryLayout = entry.GetComponent<VerticalLayoutGroup>();
+            entryLayout.spacing = 2f;
+            entryLayout.childControlWidth = entryLayout.childControlHeight = true;
+            entryLayout.childForceExpandWidth = false;
+            entryLayout.childForceExpandHeight = false;
+            Text text = UiText("Text", entry.transform, font, size, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
+            text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            RectTransform marker = UiPanel("Marker", entry.transform, new Color(0.3f, 0.25f, 0.12f, 0.9f), raycastTarget: true);
+            var markerButton = marker.gameObject.AddComponent<Button>();
+            markerButton.targetGraphic = marker.GetComponent<Image>();
+            var markerSize = marker.gameObject.AddComponent<LayoutElement>();
+            markerSize.preferredWidth = 210f;
+            markerSize.preferredHeight = 26f;
+            Text markerLabel = UiText("Label", marker, font, size - 4, FontStyle.Italic, new Color(1f, 0.85f, 0.45f));
+            markerLabel.text = ConversationHistoryView.MarkerLabel;
+            markerLabel.alignment = TextAnchor.MiddleCenter;
+            var labelRect = (RectTransform)markerLabel.transform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
+            marker.gameObject.SetActive(false);
+            var entryView = entry.AddComponent<ConversationEntryView>();
+            SetRef(entryView, "_text", text);
+            SetRef(entryView, "_marker", markerButton);
+            entry.SetActive(false);
+
+            var history = view.gameObject.AddComponent<ConversationHistoryView>();
+            SetRef(history, "_scroll", scroll);
+            SetRef(history, "_content", content);
+            SetRef(history, "_template", entryView);
+            return history;
         }
 
         private static (Button, Text) UiButton(string name, Transform parent, string label, Font font, int size)
