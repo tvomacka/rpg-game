@@ -29,11 +29,13 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 | Aldric's heart tonic (a bottle of drops) on his desk | Study (desk) | Inspect | Aldric had a weak heart; the healer was half right |
 | Aldric's hairbrush on the study side table, picked clean of hair | Study (side table) | Inspect | Where the hair came from; who has access? (Mira cleans there) |
 | Mira: nauseous, has a gap of a few minutes the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
-| Mira: "The master took drops for his heart. Master Hollen always asked after it." | Kitchen, dialogue | Talk (ask about Aldric's health, or about the tonic once found) | Hollen knew about the weak heart; whoever commissions a working that exploits a weakness must know it (DESIGN.md rule 3) |
+| Mira: "The master took drops for his heart. Master Hollen always asked after it." | Kitchen, dialogue | Talk (ask about Aldric's health), or present the tonic or Hollen's words to her (M4b) | Hollen knew about the weak heart; whoever commissions a working that exploits a weakness must know it (DESIGN.md rule 3) |
 | Mouldy bread and dried herbs only on one kitchen shelf | Kitchen | Inspect | A second, small working fired here (the memory wipe) |
 | Hollen: "I was at the guild hall all evening" (true) | Yard, dialogue | Talk | A real alibi that only clears him if the death needed someone present |
-| Chalk dust on Hollen's boots | Yard, dialogue/inspect | Inspect Hollen, or ask about it after finding the circle | He was in the study when the circle was drawn |
-| Half-burnt papers in the yard brazier: torn ledger page (Hollen's debt) and a loan note from a lender | Yard | Inspect | Motive, plus the money for an expensive triggered, targeted working |
+| Pale dust on Hollen's boots, and his "tailor's chalk" | Yard, dialogue/inspect | Look him over; present the circle or the dust to him for his explanation (M4b) | He was in the study when the circle was drawn; tailor's chalk is waxy and coloured, the dust is fine white powder |
+| Hollen: Aldric was "as strong as an ox" and never spoke of his heart | Yard, dialogue | Present the tonic or Mira's word to him (M4b) | Set against Mira's account, it shows he hid that he knew |
+| *Side by side* (M4b): Hollen's and Mira's accounts of the heart; Hollen's "tailor's chalk" and the dust on his boots | Journal | Recorded when a presented entry exposes it | Observations only; the player draws the conclusion |
+| Half-burnt papers in the yard brazier: torn ledger page (Hollen's debt) and a loan note from a lender | Yard | Inspect; present them to Hollen (M4b) | Motive, plus the money for an expensive triggered, targeted working |
 
 **Conclusion panel:** culprit = Hollen; method = triggered, targeted Life working exploiting a weak heart.
 - **Right:** Hollen + triggered, targeted Life working exploiting a weak heart.
@@ -44,7 +46,7 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 Clue titles are neutral and describe what and where, never what it means (owner decision 2026-12-01).
 
-This stays at **two NPCs** and about ten clues to inspect (nine plus one optional), plus three things the NPCs say. It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
+This stays at **two NPCs** and about ten clues to inspect (nine plus one optional), plus four things the NPCs say and two side-by-side entries (M4b). It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
 
 ## Decided: how the player concludes (DESIGN.md open question 2)
 
@@ -89,8 +91,33 @@ Each milestone is one PR, playable in the editor when merged.
 - Write Mira's and Hollen's dialogue (still two NPCs), including options that only appear after finding clues:
   **Medicine** on Mira recognises a Mind working; Mira says the master took drops for his heart and Master Hollen always
   asked after it; Hollen gives his true guild-hall alibi; his chalk-dusted boots can be
-  inspected, or raised once the chalk circle is found.
+  inspected, or raised once the chalk circle is found. *(Since M4b, raised by presenting the circle or the dust.)*
 - Tests: EditMode for the bridge functions.
+
+**M4b — Confront by presenting journal entries ([#24](https://github.com/tvomacka/rpg-game/issues/24))**
+- While talking, every journal entry has a **Present** button and can be dragged onto the dialogue window (lines on
+  the Conversations tab that recorded an entry too). The person reacts to it. The journal opens beside the
+  dialogue (the dialogue sits right of centre so both fit), and the dialogue has a "Present something from the journal (J)" button.
+- Presenting works while the person's questions are up (not mid-line, not in a follow-up menu). It goes in the
+  history as "You: (Presents) …", and an entry already shown to that person is marked "(shown)", still presentable.
+- **Authored reactions** (Yarn, `<Person>_Present`) only for pairs that matter: Hollen ← Mira's word on the heart,
+  the heart tonic, the dust on his boots, the chalk circle, the half-burnt papers (loan note); Mira ← the heart tonic,
+  Hollen's word on the heart, the hairbrush, the chalk circle, the mouldy shelf. Both ← the side-by-side entries
+  that concern them.
+- **Fallbacks:** two generic in-character lines per person for anything else. The third irrelevant entry in a row
+  ends the conversation ("I've told you what I know"); talk to them again and their patience is back. A relevant
+  entry resets it. Never a hard fail.
+- **Contradictions as observations:** when a reaction exposes one, the journal gets a side-by-side entry quoting both
+  statements from the case data ("Hollen said …; Mira said …"), never a conclusion. Recorded once, only when both
+  sides are in the journal. Two in the case: Aldric's heart (Hollen vs Mira) and the dust on Hollen's boots (his
+  "tailor's chalk" vs the dust).
+- **Replaced:** the clue-gated questions (Mira: the drops, the hairbrush, the circle, the shelf; Hollen: his heart, the
+  loan note, the chalk dust). Ordinary questions stay; an option may still need a clue together with a skill
+  (Medicine on Mira, Arcane Sense on the dust).
+- Tests: EditMode — every authored pair names an entry and a person that exist, fallbacks per person, side-by-side
+  entries quote data facts only and conclude nothing, no question unlocked by a clue alone. PlayMode — the Present
+  button and a drop both start a reaction, a pair records its contradiction once, fallbacks and patience, the removed
+  questions are gone, the reaction line is visible on screen with the journal open.
 
 **M5 — Conclusion and endings**
 - "Close the case" panel in the journal: pick culprit + method, confirm.

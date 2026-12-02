@@ -37,6 +37,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(entry.IsMarkedPresented, Is.False);
 
             Assert.That(entry.ClickPresent(), Is.True);
+            yield return UntilReactionStarts();
             yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("going through the ashes"));
             Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "Half-burnt papers"), "Presenting isn't in the history");
             yield return null;
@@ -108,6 +109,7 @@ namespace RpgGame.Tests.PlayMode
             ExecuteEvents.ExecuteHierarchy(under, data, ExecuteEvents.dropHandler);
             ExecuteEvents.Execute(source.gameObject, data, ExecuteEvents.endDragHandler);
             Assert.That(_ui.GetComponentInChildren<PresentDropTarget>(true).LastDropPresented, Is.True, "The drop didn't present the entry");
+            yield return UntilReactionStarts();
 
             yield return UntilLine(() => _ui.Speaker == "Mira" && _ui.LineText.StartsWith("His brush?"));
             Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "Picked-clean hairbrush"));
@@ -230,6 +232,7 @@ namespace RpgGame.Tests.PlayMode
                 _journal.Open();
                 yield return null;
                 Assert.That(_journal.Entry("brazier_papers").ClickPresent(), Is.True);
+                yield return UntilReactionStarts();
                 yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("going through the ashes"));
                 yield return null; // layout settles
                 yield return null;
@@ -255,7 +258,11 @@ namespace RpgGame.Tests.PlayMode
         {
             Assert.That(_ui.CanPresent, Is.True, "Can't present now; options: " + string.Join(" | ", _ui.OptionTexts));
             Assert.That(_ui.Present(clueId), Is.True, $"Presenting '{clueId}' was refused");
-            yield return Until(() => !_ui.IsWaitingOnOptions, 5f, "The reaction didn't start");
+            yield return UntilReactionStarts();
         }
+
+        /// <summary>The menu closes once the presented entry was taken (the next frame).</summary>
+        private IEnumerator UntilReactionStarts() =>
+            Until(() => !_ui.IsWaitingOnOptions, 5f, "The reaction didn't start");
     }
 }

@@ -104,7 +104,7 @@ namespace RpgGame.Tests.EditMode
         public void ThePairsTheIssueAsksFor_AreAuthored()
         {
             foreach ((string person, string[] anyOf) in RequiredPairs)
-                Assert.That(Pairs(person).Select(p => p.Entry), Has.Some.AnyOf(anyOf.Cast<object>().ToArray()),
+                Assert.That(Pairs(person).Select(p => p.Entry).Intersect(anyOf), Is.Not.Empty,
                     $"{person} has no reaction to {string.Join(" or ", anyOf)}");
         }
 

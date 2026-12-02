@@ -73,7 +73,7 @@ namespace RpgGame.Investigation
 
         private void Awake()
         {
-            if (_presentButton != null) _presentButton.onClick.AddListener(ClickPresent);
+            if (_presentButton != null) _presentButton.onClick.AddListener(() => ClickPresent());
         }
 
         /// <summary>What pressing Present does (also for tests, without faking a pointer). False if it can't be pressed now.</summary>

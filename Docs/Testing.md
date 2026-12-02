@@ -65,6 +65,7 @@ is switched to Screen Space – Camera for the shot, because overlay UI doesn't 
 `CaptureArtInPlayMode` zooms out with the player in the study so all three characters are in frame, writing `011-FirstCase-art.png`.
 `CaptureJournalInPlayMode` finds a few clues, reveals the chalk circle, inspects the clock and opens the journal, writing `M3-Journal.png`.
 `CaptureDialogueInPlayMode` finds the chalk circle and the heart drops, then talks to Hollen and asks two questions (history above, asked questions dimmed, the chalk-dust one new), writing `M4-Dialogue.png`, then opens the journal's Conversations tab on Hollen, writing `M4-Conversations.png`.
+`CapturePresentInPlayMode` talks to Hollen with the journal open beside the dialogue and presents Mira's word on his heart (his denial, the side-by-side entry noted, the entry marked "shown"), writing `024-Present.png` (1920×1080).
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
 
@@ -103,8 +104,11 @@ so from the command line leave out `-nographics`:
 ## Dialogue (Yarn Spinner)
 
 Mira's and Hollen's dialogue is in `Assets/_Project/Dialogue/*.yarn`, compiled by `FirstCase.yarnproject`. The case bridge
-(`add_clue`, `has_clue`, `has_finding`, `skill`, `finding`, `fact`, `fact_time`) is registered at runtime by `DialogueBridge`;
+(`add_clue`, `has_clue`, `has_finding`, `skill`, `finding`, `fact`, `fact_time`, `presented`) is registered at runtime by `DialogueBridge`;
 Yarn learns their types from `Assets/_Project/Dialogue/CaseBridge.ysls.json`, so **a new or changed bridge function must be added there too**
 (otherwise inline ones like `{fact_time("...")}` fail with "Can't determine the type of the expression").
 `DialogueScriptTests` (EditMode) checks the scripts against the case: every clue and fact they name exists, only bridge functions
 are called, and no line types a fact (time, amount, label) or any digit by hand.
+`PresentingTests` (EditMode) checks presenting (#24): every `presented() == "…"` pair in a `<Person>_Present` node names an entry
+of the case and leads to that person's node, each person has fallbacks that end the talk, side-by-side entries quote only data
+facts and conclude nothing, and no question is unlocked by a clue alone. `FirstCasePresentTests.cs` (PlayMode) drives it in the scene.

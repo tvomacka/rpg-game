@@ -201,6 +201,7 @@ namespace RpgGame.Dialogue
         {
             if (_continueButton != null) _continueButton.gameObject.SetActive(false);
             ClearOptions();
+            RefreshHistory(); // a clue recorded after the last line gets its marker now, not after the next line
 
             // Hidden by its condition: not shown at all. The way in to presenting is never shown either. The rest in
             // the menu's stable order.
