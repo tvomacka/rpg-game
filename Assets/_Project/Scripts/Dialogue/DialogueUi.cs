@@ -67,6 +67,12 @@ namespace RpgGame.Dialogue
 
         private void Awake()
         {
+            // Every line is shown through the history view. A scene built before it existed would show the options
+            // and nothing else (PR #23: an open editor kept the old scene in memory after a pull), so say so loudly.
+            if (_history == null || _dialogue == null)
+                Debug.LogError($"{nameof(DialogueUi)} on '{name}' has no history view or CaseDialogue, so no dialogue text can show. " +
+                               "The open scene is older than the code: reopen Assets/_Project/Scenes/FirstCase.unity from disk " +
+                               "(don't save the open one), or run RpgGame > Rebuild FirstCase Scene.", this);
             if (_continueButton != null) _continueButton.onClick.AddListener(Advance);
             if (_optionTemplate != null) _optionTemplate.gameObject.SetActive(false);
             SetOpen(false);

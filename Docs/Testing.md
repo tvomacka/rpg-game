@@ -54,6 +54,8 @@ In the editor: **RpgGame → Rebuild FirstCase Scene**. From the command line:
 
 (As above, `&` returns before Unity finishes — wait for the Unity process to exit before running tests.)
 
+**After a pull that changes the scene, reopen it.** If the Unity editor is open on `FirstCase` when a pull changes`FirstCase.unity`, the editor imports the new file but keeps playing the scene it has in memory (after a script reload it is restored from `Temp/__Backupscenes`). New code then runs against the old scene. In PR #23 that showed only the dialogue's option buttons and no text. Fix: **File > Open Scene > Assets/_Project/Scenes/FirstCase.unity**, and choose **Don't Save** if asked (saving would write the old scene over the new one). **RpgGame > Rebuild FirstCase Scene** also works. `DialogueUi` logs an error naming this fix when its scene is out of date.
+
 ## Play-mode screenshot
 
 `ScreenshotCapture` is an `[Explicit]` PlayMode fixture: normal runs skip it. `CaptureFirstCaseInPlayMode`

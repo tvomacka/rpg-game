@@ -196,6 +196,43 @@ namespace RpgGame.Tests.PlayMode
             yield return Capture(cam, "M4-Conversations.png");
         }
 
+        /// <summary>The dialogue as rendered at common Game-view sizes, mid-conversation with Mira (owner report on PR #23).</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureDialogueAtCommonSizes()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var dialogue = Object.FindAnyObjectByType<RpgGame.Dialogue.DialogueUi>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+            Interactable mira = null;
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                if (it.name == "NPC_Mira") mira = it;
+            interactor.Interact(mira);
+            float deadline = Time.time + 30f;
+            while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+            {
+                if (dialogue.IsWaitingOnLine) dialogue.Advance();
+                yield return null;
+            }
+
+            dialogue.Choose("What happened the evening");
+            while (!(dialogue.IsWaitingOnLine && dialogue.LineText.StartsWith("I took him his tea")) && Time.time < deadline)
+            {
+                if (dialogue.IsWaitingOnLine) dialogue.Advance();
+                yield return null;
+            }
+
+            yield return new WaitForSeconds(1.5f);
+            Camera cam = Camera.main;
+            var canvas = dialogue.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 1f;
+            foreach ((int w, int h) in new[] { (1920, 1080), (1280, 720), (800, 450), (640, 720) })
+                yield return Capture(cam, $"M4-Dialogue-{w}x{h}.png", width: w, height: h);
+        }
+
         // ---------- helpers ----------
 
         private static void RequireGraphics()
@@ -204,9 +241,9 @@ namespace RpgGame.Tests.PlayMode
                 Assert.Ignore("No graphics device (-nographics); cannot render.");
         }
 
-        private static IEnumerator Capture(Camera cam, string fileName, System.Action beforeRender = null)
+        private static IEnumerator Capture(Camera cam, string fileName, System.Action beforeRender = null, int width = 1280, int height = 720)
         {
-            var rt = new RenderTexture(1280, 720, 24);
+            var rt = new RenderTexture(width, height, 24);
             cam.targetTexture = rt;
             yield return null; // camera now renders at the RT's size
             beforeRender?.Invoke(); // screen positions are only right once the RT size applies

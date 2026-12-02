@@ -359,6 +359,133 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_journal.Entries.First(e => e.ClueId == "mira_lost_time").IsHighlighted, Is.True);
         }
 
+        /// <summary>
+        /// What's on screen, not just in the data (owner report on PR #23: only the option buttons showed). At common
+        /// sizes, the line being said is in an active, enabled, opaque text with a font and real size, fully inside
+        /// the screen and inside its scroll mask, not culled, and above the options. Batch mode can't size the Game
+        /// view, so with a graphics device the dialogue canvas renders through a camera with a render texture of exactly
+        /// that size; without one (-nographics, where render textures can't be made) it becomes a world-space canvas of
+        /// the size and scale the canvas scaler would give that screen. Either way the layout is the one the player gets.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheLineBeingSaid_IsVisibleOnScreen([Values(1280, 1920, 800)] int width)
+        {
+            int height = width * 9 / 16;
+            var canvas = _ui.GetComponent<Canvas>();
+            Camera cam = Camera.main;
+            RenderTexture rt = null;
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                rt = new RenderTexture(width, height, 24);
+                cam.targetTexture = rt;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+                _toScreen = t => ScreenRect(t, cam);
+            }
+            else
+            {
+                var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+                float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(width / scaler.referenceResolution.x, 2f),
+                    Mathf.Log(height / scaler.referenceResolution.y, 2f), scaler.matchWidthOrHeight));
+                scaler.enabled = false;
+                canvas.renderMode = RenderMode.WorldSpace;
+                var root = (RectTransform)canvas.transform;
+                root.sizeDelta = new Vector2(width / scale, height / scale);
+                root.localScale = Vector3.one;
+                root.position = new Vector3(0f, 1000f, 0f); // out of the way; nothing renders anyway
+                root.rotation = Quaternion.identity;
+                _toScreen = t => CanvasRect(t, root, scale);
+            }
+
+            try
+            {
+                yield return Talk("NPC_Mira");
+                yield return UntilLine(() => _ui.Speaker == "Mira");
+                yield return null; // layout settles
+                yield return null;
+                AssertLineVisible(cam, width, height);
+
+                // Still visible after answers pile up and the history scrolls.
+                yield return UntilOptions();
+                yield return Choose("What happened the evening");
+                yield return UntilLine(() => _ui.LineText.StartsWith("I took him his tea"));
+                yield return null;
+                yield return null;
+                AssertLineVisible(cam, width, height);
+            }
+            finally
+            {
+                if (rt != null)
+                {
+                    cam.targetTexture = null;
+                    rt.Release();
+                }
+            }
+        }
+
+        private Func<RectTransform, Rect> _toScreen;
+
+        /// <summary>A rect in screen pixels of the emulated screen: canvas units from its bottom-left, times the scale.</summary>
+        private static Rect CanvasRect(RectTransform t, RectTransform canvas, float scale)
+        {
+            var corners = new Vector3[4];
+            t.GetWorldCorners(corners);
+            Vector2 origin = canvas.rect.min;
+            Vector2 a = ((Vector2)canvas.InverseTransformPoint(corners[0]) - origin) * scale;
+            Vector2 c = ((Vector2)canvas.InverseTransformPoint(corners[2]) - origin) * scale;
+            return Rect.MinMaxRect(a.x, a.y, c.x, c.y);
+        }
+
+        private void AssertLineVisible(Camera cam, int width, int height)
+        {
+            string where = $"at {width}x{height}";
+            Assert.That(_ui.History, Is.Not.Null, "The dialogue has no history view: the scene is older than the code (rebuild or reopen FirstCase)");
+            ConversationEntryView entry = _ui.History.Entries.LastOrDefault();
+            Assert.That(entry, Is.Not.Null, $"Nothing in the history {where}");
+            UnityEngine.UI.Text text = entry.GetComponentInChildren<UnityEngine.UI.Text>();
+            Assert.That(text.text, Does.Contain(_ui.LineText), "The newest history line isn't the line being said");
+
+            Assert.That(text.isActiveAndEnabled, Is.True, $"Line text inactive {where}");
+            Assert.That(text.font, Is.Not.Null, "Line text has no font");
+            Assert.That(text.color.a, Is.GreaterThan(0.5f), "Line text is transparent");
+            Assert.That(text.canvasRenderer.GetAlpha(), Is.GreaterThan(0.5f), "Line text renderer is faded out");
+            Assert.That(text.canvasRenderer.cull, Is.False, $"Line text is culled (clipped away) {where}");
+            Rect r = text.rectTransform.rect;
+            Assert.That(r.width, Is.GreaterThan(100f), $"Line text has no width {where}");
+            Assert.That(r.height, Is.GreaterThanOrEqualTo(text.preferredHeight - 1f), $"Line text is squashed below its text {where}");
+            Assert.That(r.height, Is.GreaterThan(10f), $"Line text has no height {where}");
+
+            Rect onScreen = _toScreen(text.rectTransform);
+            Assert.That(new Rect(0, 0, width, height).Contains(onScreen.min) && new Rect(0, 0, width, height).Contains(onScreen.max - Vector2.one), Is.True,
+                $"Line text {onScreen} isn't inside the {width}x{height} screen");
+
+            var mask = text.GetComponentInParent<UnityEngine.UI.RectMask2D>();
+            Assert.That(mask, Is.Not.Null);
+            Rect maskRect = _toScreen(mask.rectTransform);
+            Assert.That(maskRect.height, Is.GreaterThan(text.preferredHeight), $"The history area is too small to show a line {where}: {maskRect}");
+            Assert.That(onScreen.yMin >= maskRect.yMin - 1f && onScreen.yMax <= maskRect.yMax + 1f &&
+                        onScreen.xMin >= maskRect.xMin - 1f && onScreen.xMax <= maskRect.xMax + 1f, Is.True,
+                $"Line text {onScreen} is (partly) outside its mask {maskRect} {where}");
+
+            // Nothing in the panel covers it: the options and Continue sit below the history.
+            foreach (UnityEngine.UI.Button b in _ui.GetComponentsInChildren<UnityEngine.UI.Button>())
+            {
+                if (b.transform.IsChildOf(_ui.History.transform)) continue;
+                Rect br = _toScreen((RectTransform)b.transform);
+                Assert.That(br.Overlaps(onScreen), Is.False, $"'{b.name}' {br} covers the line {onScreen} {where}");
+            }
+        }
+
+        private static Rect ScreenRect(RectTransform t, Camera cam)
+        {
+            var corners = new Vector3[4];
+            t.GetWorldCorners(corners);
+            Vector2 a = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
+            Vector2 c = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
+            return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+        }
+
         // ---------- helpers ----------
 
         private void AssertAsked(string option)
