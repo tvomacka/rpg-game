@@ -69,9 +69,19 @@ the Journal button and J do. It starts collapsed. It has one labelled section pe
   it opens ("(noted in journal) → mira_lost_time"). To start a scene with it on, tick **Show Ids** on
   `DebugSkillToggle` (JournalUI › Debug).
 
+- **Case** (M5): collapsed by default; **Show case state** expands it. It shows what is picked on the Close the case
+  panel (culprit and each part of the method) and the ending it leads to ("→ ending: right (Right)"), and
+  **Open Close the case** opens the panel straight away.
+
 The shortcuts work while the panel is collapsed. To start with the panel open, tick **Open At Start** on `DebugPanel`.
-To add a section (e.g. "Case state" for M5), call `DebugSection(body, "…")` in `FirstCaseSceneBuilder.BuildDebugPanel`
-and add its controls there.
+To add a section, call `DebugSection(body, "…")` in `FirstCaseSceneBuilder.BuildDebugPanel` and add its controls there.
+
+## Closing the case (M5)
+
+The journal's **Close the case…** button opens the panel (`CloseCaseUi`, its own canvas above everything). Its rows are
+built at runtime from the case data (`Suspects`, `MethodQuestions` in `Data/Case/FirstCase.asset`); endings and the
+ordered `EndingRules` that pick them are there too. `CaseEndingsTests` (EditMode) walks every combination; 
+`FirstCaseCloseCaseTests.cs` (PlayMode) drives the panel, the second question, the ending on screen and the restart.
 
 **Gating:** the panel only exists in the editor and development builds (`Debug.isDebugBuild`). In a release build,
 the whole panel, its button and its keys are switched off when the scene starts, and ids stay hidden.
@@ -85,6 +95,7 @@ is switched to Screen Space – Camera for the shot, because overlay UI doesn't 
 `CaptureJournalInPlayMode` finds a few clues, reveals the chalk circle, inspects the clock and opens the journal, writing `M3-Journal.png`.
 `CaptureDialogueInPlayMode` finds the chalk circle and the heart drops, then talks to Hollen and asks two questions (history above, asked questions dimmed, the chalk-dust one new), writing `M4-Dialogue.png`, then opens the journal's Conversations tab on Hollen, writing `M4-Conversations.png`.
 `CapturePresentInPlayMode` talks to Hollen with the journal open beside the dialogue and presents Mira's word on his heart (his denial, the side-by-side entry noted, the entry marked "shown"), writing `024-Present.png` (1920×1080).
+`CaptureCloseCaseInPlayMode` opens the Close the case panel with the right answer picked, writing `M5-CloseCase.png`, then confirms it, writing `M5-Ending.png` (both 1920×1080).
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
 

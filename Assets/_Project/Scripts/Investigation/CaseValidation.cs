@@ -61,8 +61,17 @@ namespace RpgGame.Investigation
             }
 
             ValidateIds(c.Suspects, s => s.Id, "suspect", errors);
-            ValidateIds(c.Methods, m => m.Id, "method", errors);
+            ValidateIds(c.MethodQuestions, q => q.Id, "method question", errors);
             ValidateIds(c.Endings, e => e.Id, "ending", errors);
+            foreach (EndingEntry e in c.Endings)
+            {
+                if (e == null) continue;
+                if (string.IsNullOrWhiteSpace(e.Title) || string.IsNullOrWhiteSpace(e.Text)) errors.Add($"Ending '{e.Id}' has no title or text.");
+                foreach (string t in new[] { e.Title, e.Text })
+                    if (Unresolved(ClueFacts.Resolve(t, c)) is { } p) errors.Add($"Ending '{e.Id}': unknown placeholder {p}.");
+            }
+
+            errors.AddRange(CaseEndings.Validate(c));
             return errors;
         }
 
