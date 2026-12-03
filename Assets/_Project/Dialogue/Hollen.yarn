@@ -12,9 +12,13 @@ title: Hollen
 // irrelevant entries shown in a row, this conversation (see Hollen_Present_Other)
 <<declare $hollen_patience = 0>>
 <<set $hollen_patience to 0>>
-<<if visited("Hollen")>>
+// met once this case. Not visited("Hollen"): in this setup Yarn's visit counts stay at zero after a conversation
+// (measured on PR #28), so the introduction repeated. The variable lives in the scene's storage: a restart resets it.
+<<declare $met_hollen = false>>
+<<if $met_hollen>>
     Hollen: Investigator. Still here?
 <<else>>
+    <<set $met_hollen to true>>
     Hollen: You'll be the investigator his sister sent for. Hollen. I was Aldric's partner.
     Hollen: A terrible business. We built the firm together, he and I.
 <<endif>>

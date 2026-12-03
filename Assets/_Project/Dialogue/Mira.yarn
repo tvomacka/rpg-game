@@ -12,9 +12,13 @@ title: Mira
 // irrelevant entries shown in a row, this conversation (see Mira_Present_Other)
 <<declare $mira_patience = 0>>
 <<set $mira_patience to 0>>
-<<if visited("Mira")>>
+// met once this case. Not visited("Mira"): in this setup Yarn's visit counts stay at zero after a conversation
+// (measured on PR #28), so the introduction repeated. The variable lives in the scene's storage: a restart resets it.
+<<declare $met_mira = false>>
+<<if $met_mira>>
     Mira: Back again? Ask what you need to. The kettle won't watch itself.
 <<else>>
+    <<set $met_mira to true>>
     Mira: You're the investigator? The master's sister said you'd come.
     Mira: I'm Mira. I keep the house. Kept it, for him.
 <<endif>>

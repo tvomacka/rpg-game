@@ -194,6 +194,44 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(before == null, Is.True);
         }
 
+        /// <summary>
+        /// Owner bug on PR #28: talking to someone a second time repeated their introduction. It plays once per case;
+        /// after that they greet the player as someone already met. A restart from an ending is a new case: introduction again.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheIntroduction_PlaysOncePerCase_AndAgainAfterARestart(
+            [Values("NPC_Hollen", "NPC_Mira")] string npc)
+        {
+            string intro = npc == "NPC_Hollen" ? "You'll be the investigator" : "You're the investigator?";
+            string again = npc == "NPC_Hollen" ? "Still here?" : "Back again?";
+
+            var said = new List<string>(); // what was said before the first question menu, last conversation
+            IEnumerator Converse()
+            {
+                yield return Talk(npc);
+                yield return UntilOptions();
+                said = _ui.Transcript.ToList();
+                yield return Choose("That's all for now");
+                yield return UntilEnded();
+            }
+
+            yield return Converse();
+            Assert.That(said, Has.Some.Contains(intro), "The first conversation should introduce them");
+            Assert.That(said, Has.None.Contains(again));
+
+            yield return Converse();
+            Assert.That(said, Has.None.Contains(intro), "The introduction played again: " + string.Join(" | ", said));
+            Assert.That(said, Has.Some.Contains(again), "No \"back again\" greeting");
+
+            CaseRunner before = _case;
+            CloseCase().Restart();
+            yield return Until(() => before == null, 10f, "The scene didn't reload");
+            yield return null;
+            FindSceneObjects();
+            yield return Converse();
+            Assert.That(said, Has.Some.Contains(intro), "A restart is a new case: the introduction plays again");
+        }
+
         [UnityTest, Timeout(30000)]
         public IEnumerator TheDebugPanelsCaseSection_ShowsThePicksAndTheirEnding_AndOpensThePanel()
         {
