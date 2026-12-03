@@ -331,6 +331,39 @@ namespace RpgGame.Tests.PlayMode
             yield return Capture(cam, "024-Debug.png", width: 1920, height: 1080);
         }
 
+        /// <summary>
+        /// M5: the Close the case panel with a full answer picked, over the study (M5-CloseCase.png), then the ending it
+        /// leads to (M5-Ending.png). Both 1920×1080.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureCloseCaseInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var mover = Object.FindAnyObjectByType<PlayerMover>();
+            var close = Object.FindAnyObjectByType<RpgGame.Investigation.CloseCaseUi>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+            mover.MoveTo(FirstCaseMovementTests.StudyPoint + new Vector3(0.5f, 0f, -1f));
+            yield return FirstCaseMovementTests.WalkUntilArrived(mover);
+            yield return new WaitForSeconds(1.5f);
+
+            close.Open();
+            foreach ((string q, string o) in new[] { ((string)null, "hollen"), ("firing", "triggered"), ("school", "life"), ("target", "aldric"), ("cause", "weakness") })
+                close.ButtonFor(q, o).onClick.Invoke();
+            Camera cam = Camera.main;
+            var canvas = close.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 1f;
+            yield return null;
+            yield return Capture(cam, "M5-CloseCase.png", width: 1920, height: 1080);
+
+            close.AskToConfirm();
+            close.Confirm();
+            yield return null;
+            yield return Capture(cam, "M5-Ending.png", width: 1920, height: 1080);
+        }
+
         // ---------- helpers ----------
 
         private static void RequireGraphics()

@@ -213,7 +213,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 ## 12. Open questions
 
 1. **Final lists** of races, attributes and skills (investigation skills first).
-2. **Deduction UI:** how the player states a conclusion (journal board, accusation dialogue, …).
+2. ~~**Deduction UI:** how the player states a conclusion~~ Decided: the "Close the case" panel in the journal (Docs/MVP-plan.md, M5).
 3. **Region travel:** walk to the edge, or a travel map between known places?
 
 ## 13. Decision log
@@ -250,6 +250,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-11-28 | MVP case: about 8–9 inspectable clues; the traces around the desk are one clue. |
 | 2026-12-01 | The traces near the desk are separate clues with neutral titles (about 10 inspectable clues). The player works out where the draw was centred; no clue says it. |
 | 2026-12-03 | Confronting is presenting a journal entry in conversation (#24); it replaces clue-gated confrontation options. Contradictions are recorded side by side as observations, never as conclusions. |
+| 2026-12-03 | Closing a case (#7): the player names a culprit and builds the method from independent parts (how it fired, school, target, what killed him). Every option is there from the start and none is unlocked by clues, so the panel never gives the answer away. Only the ending states what happened. |
 
 ## 14. Influences
 

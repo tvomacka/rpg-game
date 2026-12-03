@@ -1,0 +1,224 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace RpgGame.Investigation
+{
+    /// <summary>
+    /// Closing the case (M5): the "Close the case" panel opened from the journal, the "Are you sure?" question, and the
+    /// ending screen with its restart.
+    /// <para>
+    /// The panel never gives the answer away (owner rule): the player names a culprit and builds the method from a few
+    /// independent questions. Every list comes from the case definition when the scene starts, all options there from
+    /// the start, and none of them grows, shrinks or changes as clues are found. Thin: the lookup is
+    /// <see cref="CaseEndings"/>; the answer is a <see cref="CaseAnswer"/>.
+    /// </para>
+    /// Restart reloads the scene, which builds a fresh case state (the Yarn registry is freed by <c>CaseDialogue</c>).
+    /// </summary>
+    public sealed class CloseCaseUi : MonoBehaviour
+    {
+        public const string ConfirmQuestion = "Are you sure? The case will be closed.";
+        public const string CulpritButtonPrefix = "Culprit_";
+        public const string OptionButtonPrefix = "Option_";
+
+        [SerializeField] private CaseRunner _case;
+        [SerializeField] private JournalUi _journal;
+        [Tooltip("Ended when the panel opens: closing the case isn't done mid-conversation.")]
+        [SerializeField] private RpgGame.Dialogue.CaseDialogue _dialogue;
+        [Tooltip("The journal's \"Close the case\" button.")]
+        [SerializeField] private Button _openButton;
+
+        [Header("Panel")]
+        [SerializeField] private GameObject _panel;
+        [SerializeField] private RectTransform _rows;
+        [Tooltip("Inactive template: a question's prompt, then its option buttons.")]
+        [SerializeField] private GameObject _rowTemplate;
+        [SerializeField] private Button _closeCaseButton;
+        [SerializeField] private Button _cancelButton;
+
+        [Header("Are you sure?")]
+        [SerializeField] private GameObject _confirm;
+        [SerializeField] private Text _confirmText;
+        [SerializeField] private Button _yesButton;
+        [SerializeField] private Button _noButton;
+
+        [Header("Ending")]
+        [SerializeField] private GameObject _ending;
+        [SerializeField] private Text _endingTitle;
+        [SerializeField] private Text _endingText;
+        [SerializeField] private Button _restartButton;
+
+        private static readonly Color Picked = new(0.85f, 0.66f, 0.3f, 1f);
+        private static readonly Color PickedLabel = new(0.12f, 0.08f, 0.03f, 1f);
+        private static readonly Color NotPickedLabel = new(1f, 0.92f, 0.7f, 1f);
+        private static readonly Color NotPicked = new(0.2f, 0.16f, 0.1f, 0.95f);
+
+        private readonly Dictionary<string, List<Button>> _buttons = new(); // "" = culprits, else question id
+        private bool _reopenJournal;
+
+        public CaseAnswer Answer { get; private set; }
+        public bool IsOpen => _panel != null && _panel.activeSelf;
+        public bool IsConfirming => _confirm != null && _confirm.activeSelf;
+        public bool IsEndingShown => _ending != null && _ending.activeSelf;
+        /// <summary>The ending the case was closed with; null while it's open.</summary>
+        public EndingEntry ClosedWith { get; private set; }
+        public string EndingTitleText => _endingTitle != null ? _endingTitle.text : null;
+        public string EndingBodyText => _endingText != null ? _endingText.text : null;
+        public Text EndingBody => _endingText;
+        public Button CloseCaseButton => _closeCaseButton;
+
+        /// <summary>The culprit buttons' labels, then each question's, in order. For the "never changes" checks.</summary>
+        public List<string> OptionLabels()
+        {
+            var labels = new List<string>();
+            foreach (List<Button> row in _buttons.Values)
+                foreach (Button b in row)
+                    labels.Add(b.GetComponentInChildren<Text>(true).text);
+            return labels;
+        }
+
+        private void Awake()
+        {
+            foreach (GameObject go in new[] { _panel, _confirm, _ending, _rowTemplate })
+                if (go != null) go.SetActive(false);
+            if (_case == null || _case.Definition == null)
+            {
+                Debug.LogError($"{nameof(CloseCaseUi)} on '{name}' has no case.", this);
+                enabled = false;
+                return;
+            }
+
+            Answer = new CaseAnswer(_case.Definition);
+            Answer.Changed += Refresh;
+            BuildRows();
+            if (_openButton != null) _openButton.onClick.AddListener(Open);
+            if (_closeCaseButton != null) _closeCaseButton.onClick.AddListener(AskToConfirm);
+            if (_cancelButton != null) _cancelButton.onClick.AddListener(Cancel);
+            if (_yesButton != null) _yesButton.onClick.AddListener(Confirm);
+            if (_noButton != null) _noButton.onClick.AddListener(Decline);
+            if (_restartButton != null) _restartButton.onClick.AddListener(Restart);
+            if (_confirmText != null) _confirmText.text = ConfirmQuestion;
+            Refresh();
+        }
+
+        /// <summary>One row for the culprit and one per method question, built once from the case definition.</summary>
+        private void BuildRows()
+        {
+            if (_rowTemplate == null || _rows == null) return;
+            CaseDefinition def = _case.Definition;
+            var culprits = new List<(string, string)>();
+            foreach (SuspectEntry s in def.Suspects) culprits.Add((s.Id, s.Name));
+            AddRow("", def.CulpritPrompt, culprits, CulpritButtonPrefix, id => Answer.SetCulprit(id));
+            foreach (MethodQuestion q in def.MethodQuestions)
+            {
+                var options = new List<(string, string)>();
+                foreach (MethodOption o in q.Options) options.Add((o.Id, o.Label));
+                string qid = q.Id;
+                AddRow(qid, q.Prompt, options, OptionButtonPrefix + qid + "_", id => Answer.Choose(qid, id));
+            }
+        }
+
+        private void AddRow(string key, string prompt, List<(string Id, string Label)> options, string prefix, System.Action<string> pick)
+        {
+            GameObject row = Instantiate(_rowTemplate, _rows);
+            row.name = "Row_" + (key == "" ? "culprit" : key);
+            row.transform.Find("Prompt").GetComponent<Text>().text = prompt;
+            Transform optionParent = row.transform.Find("Options");
+            Button template = optionParent.GetComponentInChildren<Button>(true);
+            var buttons = new List<Button>();
+            foreach ((string id, string label) in options)
+            {
+                Button b = Instantiate(template, optionParent);
+                b.name = prefix + id;
+                b.GetComponentInChildren<Text>(true).text = label;
+                b.onClick.AddListener(() => pick(id));
+                b.gameObject.SetActive(true);
+                buttons.Add(b);
+            }
+            template.gameObject.SetActive(false);
+            Destroy(template.gameObject);
+            row.SetActive(true);
+            _buttons[key] = buttons;
+        }
+
+        /// <summary>Tints what's picked; the "Close the case" button works once everything is.</summary>
+        private void Refresh()
+        {
+            if (Answer == null) return;
+            foreach (KeyValuePair<string, List<Button>> row in _buttons)
+            {
+                string picked = row.Key == "" ? Answer.Culprit : Answer.Choice(row.Key);
+                foreach (Button b in row.Value)
+                {
+                    bool on = picked != null && b == ButtonFor(row.Key, picked);
+                    b.targetGraphic.color = on ? Picked : NotPicked;
+                    b.GetComponentInChildren<Text>(true).color = on ? PickedLabel : NotPickedLabel; // dark on gold reads better
+                }
+            }
+            if (_closeCaseButton != null) _closeCaseButton.interactable = Answer.IsComplete && ClosedWith == null;
+        }
+
+        /// <summary>The button for a culprit (<paramref name="questionId"/> null or "") or a question's option; null if there's none.</summary>
+        public Button ButtonFor(string questionId, string optionId)
+        {
+            string key = questionId ?? "";
+            string name = key == "" ? CulpritButtonPrefix + optionId : OptionButtonPrefix + key + "_" + optionId;
+            if (_buttons.TryGetValue(key, out List<Button> row))
+                foreach (Button b in row)
+                    if (b.name == name) return b;
+            return null;
+        }
+
+        /// <summary>Whether a button shows as picked (tinted).</summary>
+        public static bool LooksPicked(Button b) => b != null && b.targetGraphic.color == Picked;
+
+        /// <summary>Opens the panel. A conversation in progress ends; the journal steps aside and comes back on Cancel.</summary>
+        public void Open()
+        {
+            if (_panel == null || ClosedWith != null) return;
+            if (_dialogue != null && _dialogue.IsRunning) _dialogue.End();
+            _reopenJournal = _journal != null && _journal.IsOpen;
+            if (_reopenJournal) _journal.Close();
+            _panel.SetActive(true);
+            if (_confirm != null) _confirm.SetActive(false);
+            Refresh();
+        }
+
+        public void Cancel()
+        {
+            if (_panel != null) _panel.SetActive(false);
+            if (_confirm != null) _confirm.SetActive(false);
+            if (_reopenJournal && _journal != null) _journal.Open();
+            _reopenJournal = false;
+        }
+
+        /// <summary>"Close the case": it's final, so it asks once more.</summary>
+        public void AskToConfirm()
+        {
+            if (!IsOpen || Answer == null || !Answer.IsComplete) return;
+            if (_confirm != null) _confirm.SetActive(true);
+        }
+
+        public void Decline()
+        {
+            if (_confirm != null) _confirm.SetActive(false);
+        }
+
+        /// <summary>"Yes": the case is closed with the answer's ending, shown full screen.</summary>
+        public void Confirm()
+        {
+            if (!IsConfirming || Answer?.Ending is not { } ending) return;
+            ClosedWith = ending;
+            _confirm.SetActive(false);
+            _panel.SetActive(false);
+            if (_journal != null) _journal.Close();
+            if (_endingTitle != null) _endingTitle.text = CaseEndings.Title(ending, _case.Definition);
+            if (_endingText != null) _endingText.text = CaseEndings.Text(ending, _case.Definition);
+            if (_ending != null) _ending.SetActive(true);
+        }
+
+        /// <summary>Starts the case again: the scene reloads with a fresh case state.</summary>
+        public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
+    }
+}

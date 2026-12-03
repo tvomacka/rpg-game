@@ -4,20 +4,35 @@ using UnityEngine;
 
 namespace RpgGame.Investigation
 {
-    /// <summary>Someone the player can name as the culprit.</summary>
+    /// <summary>Someone the player can name as the culprit: a person, or "nobody" / "someone I haven't met".</summary>
     [Serializable]
     public sealed class SuspectEntry
     {
         public string Id;
+        [Tooltip("What the Close the case panel shows.")]
         public string Name;
     }
 
-    /// <summary>A way the death could have happened, for the "Close the case" panel (M5).</summary>
+    /// <summary>One option of a <see cref="MethodQuestion"/>.</summary>
     [Serializable]
-    public sealed class MethodEntry
+    public sealed class MethodOption
     {
         public string Id;
-        [TextArea(1, 3)] public string Description;
+        [Tooltip("Neutral: one part of a method, never a whole account the right answer could be recognised by.")]
+        public string Label;
+    }
+
+    /// <summary>
+    /// One independent part of how it was done ("How was it done?", "Which school?"). The player builds the method from
+    /// one option of each (owner rule, M5): the panel never lists whole methods, where the right one would stand out.
+    /// Every option is there from the start; none is unlocked by clues.
+    /// </summary>
+    [Serializable]
+    public sealed class MethodQuestion
+    {
+        public string Id;
+        public string Prompt;
+        public List<MethodOption> Options = new();
     }
 
     public enum EndingOutcome
@@ -27,26 +42,54 @@ namespace RpgGame.Investigation
         Wrong,
     }
 
-    /// <summary>An ending. Which (culprit, method) pairs lead to it, and its final text, are M5's.</summary>
+    /// <summary>An ending: a short scene shown when the case is closed. Its text inserts facts as <c>{key}</c> (see <see cref="ClueFacts"/>).</summary>
     [Serializable]
     public sealed class EndingEntry
     {
         public string Id;
         public EndingOutcome Outcome;
         public string Title;
-        [TextArea(2, 8)] public string Text;
+        [TextArea(3, 10)] public string Text;
     }
 
-    /// <summary>One case: its clues, the people and methods the player can name, and its endings.</summary>
+    /// <summary>One method question's allowed answers in an <see cref="EndingRule"/>.</summary>
+    [Serializable]
+    public sealed class RuleCondition
+    {
+        public string Question;
+        public List<string> AnyOf = new();
+    }
+
+    /// <summary>
+    /// Which answers lead to an ending: the culprit is one of <see cref="Culprits"/> (empty: anyone) and every condition
+    /// holds (a question without one: any option). Rules are read in order and the first that matches wins (see
+    /// <see cref="CaseEndings"/>).
+    /// </summary>
+    [Serializable]
+    public sealed class EndingRule
+    {
+        public string Ending;
+        public List<string> Culprits = new();
+        public List<RuleCondition> Conditions = new();
+    }
+
+    /// <summary>One case: its clues, who and what the player can name when closing it, and its endings.</summary>
     [CreateAssetMenu(menuName = "RpgGame/Case", fileName = "Case")]
     public sealed class CaseDefinition : ScriptableObject
     {
         public string Id;
         public string Title;
         public List<ClueDefinition> Clues = new();
+
+        [Header("Close the case (M5)")]
+        [Tooltip("Who the player can name. Fixed: the list never grows or shrinks as the case goes on.")]
+        public string CulpritPrompt = "Who is responsible?";
         public List<SuspectEntry> Suspects = new();
-        public List<MethodEntry> Methods = new();
+        [Tooltip("The independent parts the player builds the method from, each with all its options from the start.")]
+        public List<MethodQuestion> MethodQuestions = new();
         public List<EndingEntry> Endings = new();
+        [Tooltip("Read in order; the first rule an answer matches picks its ending. Every answer must match one.")]
+        public List<EndingRule> EndingRules = new();
 
         public ClueDefinition FindClue(string id)
         {
@@ -54,5 +97,9 @@ namespace RpgGame.Investigation
                 if (c != null && c.Id == id) return c;
             return null;
         }
+
+        public EndingEntry FindEnding(string id) => Endings.Find(e => e != null && e.Id == id);
+        public SuspectEntry FindSuspect(string id) => Suspects.Find(s => s != null && s.Id == id);
+        public MethodQuestion FindQuestion(string id) => MethodQuestions.Find(q => q != null && q.Id == id);
     }
 }

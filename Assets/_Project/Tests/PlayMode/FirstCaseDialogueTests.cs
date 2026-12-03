@@ -28,6 +28,12 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator SetUp()
         {
             yield return FirstCaseMovementTests.LoadScene();
+            FindSceneObjects();
+        }
+
+        /// <summary>The scene's objects the tests drive; again after a restart reloads the scene (M5).</summary>
+        private void FindSceneObjects()
+        {
             _interactor = Object.FindAnyObjectByType<PlayerInteractor>();
             _case = Object.FindAnyObjectByType<CaseRunner>();
             _dialogue = Object.FindAnyObjectByType<CaseDialogue>();

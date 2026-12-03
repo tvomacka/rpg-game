@@ -33,38 +33,133 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a1c4e7f02b3d4c5e8f9a0b1c2d3e4f51, type: 2}
   - {fileID: 11400000, guid: b2d5f8013c4e4d6f9a0b1c2d3e4f5a62, type: 2}
   - {fileID: 11400000, guid: c3e6a9124d5f4e7a8b1c2d3e4f5a6b73, type: 2}
+  CulpritPrompt: "Who is responsible?"
   Suspects:
   - Id: hollen
     Name: "Hollen"
   - Id: mira
     Name: "Mira"
-  Methods:
-  - Id: triggered_targeted_life
-    Description: "A triggered chalk circle, targeted at Aldric, that strained his weak heart (a Life working)"
-  - Id: cast_in_person
-    Description: "A working cast by someone in the study with him"
-  - Id: scroll
-    Description: "A scroll used in the study"
-  - Id: natural_death
-    Description: "Natural death: his weak heart simply failed"
+  - Id: nobody
+    Name: "Nobody"
+  - Id: unmet
+    Name: "Someone I haven't met"
+  MethodQuestions:
+  - Id: firing
+    Prompt: "How was it done?"
+    Options:
+    - Id: present
+      Label: "Someone was there and cast it"
+    - Id: triggered
+      Label: "It was set to go off on its own"
+    - Id: no_magic
+      Label: "No magic was involved"
+  - Id: school
+    Prompt: "Which school of magic?"
+    Options:
+    - Id: life
+      Label: "Life"
+    - Id: mind
+      Label: "Mind"
+    - Id: matter
+      Label: "Matter"
+    - Id: sight
+      Label: "Sight"
+    - Id: none
+      Label: "None"
+  - Id: target
+    Prompt: "Who was it aimed at?"
+    Options:
+    - Id: aldric
+      Label: "Aldric himself"
+    - Id: whoever
+      Label: "Whoever set it off"
+    - Id: no_one
+      Label: "No one"
+  - Id: cause
+    Prompt: "What killed him?"
+    Options:
+    - Id: working_alone
+      Label: "The working alone"
+    - Id: weakness
+      Label: "The working, through a weakness he had"
+    - Id: natural
+      Label: "Natural causes"
   Endings:
   - Id: right
     Outcome: 0
     Title: "Justice for Aldric"
-    Text: "You lay it out for the magistrate: the circle under the rug, the hair from Aldric's own brush, the loan note, and a partner who always asked after his heart. Hollen is arrested. The mage who drew the circle is still out there."
-  - Id: partial
+    Text: "You lay it out for the magistrate. A chalk circle under the rug, drawn the night before and set to fire when Aldric stepped on it, with hair from his own brush in its lines. A Life working, no stronger than it had to be to stop a heart that was already weak, paid for by the one man who always asked after that heart. The clock in the study stopped at {time:stopped_at}, while Hollen sat at the guild hall in front of every cloth merchant in town: that was the point of it. Hollen is taken away without a word. The mage who drew the circle, and the lender whose money paid for it, are still out there."
+  - Id: partial_alibi
     Outcome: 1
     Title: "The alibi holds"
-    Text: "You name Hollen, but say the working was cast by someone in the room. Half the guild saw Hollen at the guild hall all evening. The case collapses in court."
+    Text: "You name Hollen, and tell the magistrate the working was cast by someone standing in the study with Aldric. Hollen's advocate calls the guild, one merchant after another. Hollen came into the hall at {time:hall_from} and didn't leave until {time:hall_until}, and the clock in the study stopped at {time:stopped_at}. Nobody can put him in that room, and your case needs him there. It collapses in court, and Hollen nods to you politely on his way out."
+  - Id: partial_method
+    Outcome: 1
+    Title: "A case full of holes"
+    Text: "You name Hollen and the circle under the rug, but the working you describe isn't the one that killed Aldric. Hollen's advocate asks the questions your account can't answer: what the working did, who it was meant for, and how it killed him. Every answer you give leaves a hole, and the magistrate sees each one. Hollen is let go for want of a clear case. Aldric's sister doesn't look at you as she leaves the court."
   - Id: wrong_mira
     Outcome: 2
     Title: "The wrong hands"
-    Text: "Mira is taken away. She remembers nothing of that night, which is exactly what the real culprit wanted."
+    Text: "You name Mira, and the watch takes her from the kitchen. She tells the magistrate what she told you: the bell rang {time:last_bell}, and the next thing she knew it was ringing {time:next_bell}. She can't say where she was in between, and for the magistrate that is enough. Weeks later, in the cells, she still wakes up sick. Whoever took those minutes from her had a use for them, and it was never hers."
   - Id: wrong_natural
     Outcome: 2
     Title: "Heart failure"
-    Text: "You agree with the healer. Aldric's sister pays you and doesn't thank you. Hollen comes to the funeral."
-  - Id: wrong_scroll
+    Text: "You tell Aldric's sister the healer was right: his heart gave out, and nobody is to blame. She pays you, and doesn't thank you. The study is cleared out that week, and the rug goes to the rag-and-bone man with whatever was under it. At the funeral, Hollen tells everyone Aldric was {hollen_on_heart}."
+  - Id: wrong_unmet
     Outcome: 2
-    Title: "No scroll here"
-    Text: "Your scroll doesn't fit what's in the study. The magistrate thanks you for your time and sends you home."
+    Title: "A stranger in the dark"
+    Text: "You tell the magistrate it was someone you never met: a stranger who came and went with nobody the wiser. The magistrate asks for a name, a face, anything to look for. You have nothing to give. The case is written up as unsolved and put away on a shelf. Aldric's sister stops writing to you after a month."
+  - Id: wrong_no_magic
+    Outcome: 2
+    Title: "No magic"
+    Text: "You name Hollen, and tell the magistrate no magic was involved. The healer looks Aldric over again for poison, a blow, anything a man could do with his hands, and finds only a heart that stopped. Hollen was at the guild hall from {time:hall_from} until {time:hall_until}, with the whole guild around him. With no wound and no working, the magistrate has nothing to try him for. You are thanked for your time and sent home."
+  EndingRules:
+  - Ending: wrong_natural
+    Culprits:
+    - nobody
+    Conditions: []
+  - Ending: wrong_mira
+    Culprits:
+    - mira
+    Conditions: []
+  - Ending: wrong_unmet
+    Culprits:
+    - unmet
+    Conditions: []
+  - Ending: wrong_no_magic
+    Culprits:
+    - hollen
+    Conditions:
+    - Question: firing
+      AnyOf:
+      - no_magic
+  - Ending: partial_alibi
+    Culprits:
+    - hollen
+    Conditions:
+    - Question: firing
+      AnyOf:
+      - present
+  - Ending: right
+    Culprits:
+    - hollen
+    Conditions:
+    - Question: firing
+      AnyOf:
+      - triggered
+    - Question: school
+      AnyOf:
+      - life
+    - Question: target
+      AnyOf:
+      - aldric
+    - Question: cause
+      AnyOf:
+      - weakness
+  - Ending: partial_method
+    Culprits:
+    - hollen
+    Conditions:
+    - Question: firing
+      AnyOf:
+      - triggered

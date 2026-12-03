@@ -1,0 +1,293 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using RpgGame.Investigation;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace RpgGame.Tests.PlayMode
+{
+    /// <summary>
+    /// Closing the case (M5) in the real scene: the panel opens from the journal, confirming asks once more, the ending
+    /// shows on screen, and restarting reloads the scene with a fresh case (no stale Yarn registry). The Debug panel's
+    /// Case section.
+    /// </summary>
+    public partial class FirstCaseDialogueTests
+    {
+        private CloseCaseUi CloseCase()
+        {
+            var ui = Object.FindAnyObjectByType<CloseCaseUi>(FindObjectsInactive.Include);
+            Assert.That(ui, Is.Not.Null, "The scene has no Close the case UI: rebuild or reopen FirstCase");
+            return ui;
+        }
+
+        private Button JournalCloseCaseButton() =>
+            _journal.GetComponentsInChildren<Button>(true).Single(b => b.name == "CloseCaseButton");
+
+        private static void Click(Button b)
+        {
+            Assert.That(b, Is.Not.Null);
+            Assert.That(b.isActiveAndEnabled && b.interactable, Is.True, $"'{b.name}' can't be clicked");
+            b.onClick.Invoke();
+        }
+
+        /// <summary>Picks an answer on the panel by clicking its buttons, the culprit first.</summary>
+        private static void Pick(CloseCaseUi ui, string culprit, params (string Question, string Option)[] parts)
+        {
+            Click(ui.ButtonFor(null, culprit));
+            foreach ((string q, string o) in parts) Click(ui.ButtonFor(q, o));
+        }
+
+        private static readonly (string, string)[] RightMethod =
+            { ("firing", "triggered"), ("school", "life"), ("target", "aldric"), ("cause", "weakness") };
+
+        [UnityTest, Timeout(30000)]
+        public IEnumerator ThePanel_OpensFromTheJournal_AndConfirmingAsksOnceMore()
+        {
+            CloseCaseUi ui = CloseCase();
+            Assert.That(ui.IsOpen || ui.IsEndingShown, Is.False, "Nothing of it shows at the start");
+
+            _journal.Open();
+            yield return null;
+            Click(JournalCloseCaseButton());
+            yield return null;
+            Assert.That(ui.IsOpen, Is.True, "The journal's button didn't open the panel");
+            Assert.That(_journal.IsOpen, Is.False, "The journal should step aside");
+            Assert.That(ui.CloseCaseButton.interactable, Is.False, "Closing needs a culprit and every part of the method");
+
+            Pick(ui, "hollen", RightMethod.Take(3).ToArray());
+            Assert.That(ui.CloseCaseButton.interactable, Is.False, "One part is still missing");
+            Assert.That(CloseCaseUi.LooksPicked(ui.ButtonFor(null, "hollen")), Is.True, "The pick isn't shown");
+            Assert.That(CloseCaseUi.LooksPicked(ui.ButtonFor(null, "mira")), Is.False);
+            Pick(ui, "mira", RightMethod.Skip(3).ToArray());
+            Click(ui.ButtonFor(null, "hollen")); // changed their mind
+            Assert.That(CloseCaseUi.LooksPicked(ui.ButtonFor(null, "mira")), Is.False, "Only one culprit at a time");
+
+            Click(ui.CloseCaseButton);
+            yield return null;
+            Assert.That(ui.IsConfirming, Is.True, "Closing must ask once more");
+            Text question = ui.GetComponentsInChildren<Text>().Single(t => t.name == "Question");
+            Assert.That(question.text, Is.EqualTo("Are you sure? The case will be closed."));
+            Assert.That(ui.IsEndingShown, Is.False, "Ended before the player said yes");
+
+            Click(ui.GetComponentsInChildren<Button>().Single(b => b.name == "No"));
+            yield return null;
+            Assert.That(ui.IsConfirming || ui.IsEndingShown, Is.False, "\"No\" must go back");
+            Assert.That(ui.IsOpen, Is.True, "\"No\" goes back to the panel, picks kept");
+            Assert.That(ui.Answer.IsComplete, Is.True);
+
+            Click(ui.CloseCaseButton);
+            yield return null;
+            Click(ui.GetComponentsInChildren<Button>().Single(b => b.name == "Yes"));
+            yield return null;
+            Assert.That(ui.IsEndingShown, Is.True, "No ending after confirming");
+            Assert.That(ui.IsOpen, Is.False);
+            Assert.That(ui.ClosedWith.Id, Is.EqualTo("right"));
+            Assert.That(ui.EndingTitleText, Is.EqualTo("Justice for Aldric"));
+            Assert.That(ui.EndingBodyText, Is.EqualTo(CaseEndings.Text(_case.Definition.FindEnding("right"), _case.Definition)));
+            Assert.That(ui.EndingBodyText, Does.Contain(ClueFacts.Resolve("{time:stopped_at}", _case.Definition)), "Its facts come from the data");
+        }
+
+        /// <summary>Owner rule: the lists don't grow, shrink or change as clues are found, and all of it is there from the start.</summary>
+        [UnityTest, Timeout(30000)]
+        public IEnumerator ThePanelsChoices_AreTheSame_BeforeAndAfterFindingEverything()
+        {
+            CloseCaseUi ui = CloseCase();
+            ui.Open();
+            yield return null;
+            List<string> atStart = ui.OptionLabels();
+            int expected = _case.Definition.Suspects.Count + _case.Definition.MethodQuestions.Sum(q => q.Options.Count);
+            Assert.That(atStart.Count, Is.EqualTo(expected), "Every option should be there from the start");
+            Assert.That(atStart, Does.Contain("Someone I haven't met").And.Contain("No magic was involved"));
+            ui.Cancel();
+
+            foreach (Skill s in new[] { Skill.ArcaneSense, Skill.Medicine })
+                if (_case.Skills.Rank(s) < PlayerSkills.TrainedRank) _debugSkills.Toggle(s); // trained in both
+            for (int pass = 0; pass < 3; pass++)
+                foreach (ClueDefinition c in _case.Definition.Clues) _case.Notice(c);
+            Assert.That(_case.State.FoundClues.Count, Is.EqualTo(_case.Definition.Clues.Count), "Setup: every clue found");
+
+            ui.Open();
+            yield return null;
+            Assert.That(ui.OptionLabels(), Is.EqualTo(atStart), "The choices changed with what was found");
+            foreach (Button b in ui.GetComponentsInChildren<Button>().Where(b => b.name.StartsWith(CloseCaseUi.CulpritButtonPrefix) ||
+                                                                               b.name.StartsWith(CloseCaseUi.OptionButtonPrefix)))
+                Assert.That(b.interactable, Is.True, $"'{b.name}' is locked");
+        }
+
+        /// <summary>The ending's text is on screen, whole, at common sizes, with the restart button below it.</summary>
+        [UnityTest, Timeout(30000)]
+        public IEnumerator TheEndingText_IsVisibleOnScreen([Values(1280, 1920, 800)] int width)
+        {
+            int height = width * 9 / 16;
+            CloseCaseUi ui = CloseCase();
+            RenderTexture rt = null;
+            try
+            {
+                System.Func<RectTransform, Rect> toScreen = EmulateCanvas(ui.GetComponent<Canvas>(), width, height, out rt);
+                ui.Open();
+                Pick(ui, "mira", ("firing", "present"), ("school", "mind"), ("target", "aldric"), ("cause", "working_alone"));
+                ui.AskToConfirm();
+                ui.Confirm();
+                yield return Settle();
+                Assert.That(ui.ClosedWith.Id, Is.EqualTo("wrong_mira"));
+
+                Text text = ui.EndingBody;
+                Assert.That(text.isActiveAndEnabled, Is.True, "The ending text is hidden");
+                Assert.That(text.text, Is.Not.Empty);
+                Assert.That(text.color.a, Is.GreaterThan(0.5f));
+                Assert.That(text.rectTransform.rect.height, Is.GreaterThanOrEqualTo(text.preferredHeight - 1f), "The text is squashed");
+                var screen = new Rect(0, 0, width, height);
+                foreach (RectTransform r in new[] { text.rectTransform, (RectTransform)ui.GetComponentsInChildren<Button>().Single(b => b.name == "Restart").transform })
+                {
+                    Rect onScreen = toScreen(r);
+                    Assert.That(screen.Contains(onScreen.min) && screen.Contains(onScreen.max - Vector2.one), Is.True,
+                        $"'{r.name}' {onScreen} isn't inside the {width}x{height} screen");
+                }
+            }
+            finally
+            {
+                EndEmulation(rt);
+            }
+        }
+
+        /// <summary>
+        /// "Start again" reloads the scene: a new, empty case state, nothing of the closing left, and conversations work
+        /// (the Yarn registry was freed; a stale one logs errors, which fail the test).
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator Restart_ReloadsTheScene_WithAFreshCase()
+        {
+            CaseRunner before = _case;
+            _case.Notice(_case.Definition.FindClue("stopped_clock"));
+            yield return Talk("NPC_Mira");
+            yield return UntilOptions();
+
+            CloseCaseUi ui = CloseCase();
+            ui.Open();
+            yield return Until(() => !_dialogue.IsRunning, 5f, "Opening the panel should end the conversation");
+            Pick(ui, "nobody", ("firing", "no_magic"), ("school", "none"), ("target", "no_one"), ("cause", "natural"));
+            ui.AskToConfirm();
+            ui.Confirm();
+            Assert.That(ui.ClosedWith.Id, Is.EqualTo("wrong_natural"));
+
+            Click(ui.GetComponentsInChildren<Button>().Single(b => b.name == "Restart"));
+            yield return Until(() => before == null, 10f, "The scene didn't reload");
+            yield return null;
+            FindSceneObjects();
+            Assert.That(_case, Is.Not.Null.And.Not.SameAs(before));
+            Assert.That(_case.State.FoundClues, Is.Empty, "The new case should start with nothing found");
+            CloseCaseUi fresh = CloseCase();
+            Assert.That(fresh.IsEndingShown || fresh.IsOpen, Is.False, "The ending survived the restart");
+            Assert.That(fresh.Answer.Culprit, Is.Null, "The old answer survived the restart");
+
+            yield return Talk("NPC_Mira");
+            yield return UntilOptions();
+            yield return Choose("Are you well");
+            yield return UntilOptions();
+            yield return Choose("Did something happen");
+            yield return UntilOptions();
+            Assert.That(_case.State.HasClue("mira_lost_time"), Is.True, "add_clue went to the old case: the Yarn registry is stale");
+            Assert.That(before == null, Is.True);
+        }
+
+        /// <summary>
+        /// Owner bug on PR #28: talking to someone a second time repeated their introduction. It plays once per case;
+        /// after that they greet the player as someone already met. A restart from an ending is a new case: introduction again.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheIntroduction_PlaysOncePerCase_AndAgainAfterARestart(
+            [Values("NPC_Hollen", "NPC_Mira")] string npc)
+        {
+            string intro = npc == "NPC_Hollen" ? "You'll be the investigator" : "You're the investigator?";
+            string again = npc == "NPC_Hollen" ? "Still here?" : "Back again?";
+
+            var said = new List<string>(); // what was said before the first question menu, last conversation
+            IEnumerator Converse()
+            {
+                yield return Talk(npc);
+                yield return UntilOptions();
+                said = _ui.Transcript.ToList();
+                yield return Choose("That's all for now");
+                yield return UntilEnded();
+            }
+
+            yield return Converse();
+            Assert.That(said, Has.Some.Contains(intro), "The first conversation should introduce them");
+            Assert.That(said, Has.None.Contains(again));
+
+            yield return Converse();
+            Assert.That(said, Has.None.Contains(intro), "The introduction played again: " + string.Join(" | ", said));
+            Assert.That(said, Has.Some.Contains(again), "No \"back again\" greeting");
+
+            CaseRunner before = _case;
+            CloseCase().Restart();
+            yield return Until(() => before == null, 10f, "The scene didn't reload");
+            yield return null;
+            FindSceneObjects();
+            yield return Converse();
+            Assert.That(said, Has.Some.Contains(intro), "A restart is a new case: the introduction plays again");
+        }
+
+        [UnityTest, Timeout(30000)]
+        public IEnumerator TheDebugPanelsCaseSection_ShowsThePicksAndTheirEnding_AndOpensThePanel()
+        {
+            DebugPanel panel = Panel();
+            panel.SetOpen(true);
+            yield return null;
+            Transform section = panel.Section("Case");
+            Assert.That(section, Is.Not.Null, "No 'Case' section");
+            Assert.That(section.Find("Heading").GetComponent<Text>().text, Is.EqualTo("Case"));
+            var debugCase = section.GetComponent<DebugCaseSection>();
+            Assert.That(debugCase.IsExpanded, Is.False, "Collapsed by default");
+            Click(section.Find("Toggle").GetComponent<Button>());
+            yield return null;
+            Assert.That(debugCase.IsExpanded, Is.True);
+            Text status = section.GetComponentsInChildren<Text>().Single(t => t.name == "Status");
+            Assert.That(status.fontSize, Is.EqualTo(section.parent.GetComponentsInChildren<Button>().First(b => b.name == "Ids")
+                .GetComponentInChildren<Text>().fontSize), "Same size text as the rest of the panel");
+            Assert.That(status.text, Does.Contain("not every part picked"));
+
+            Click(section.GetComponentsInChildren<Button>().Single(b => b.name == "OpenCloseCase"));
+            CloseCaseUi ui = CloseCase();
+            Assert.That(ui.IsOpen, Is.True, "The debug button didn't open the panel");
+            Pick(ui, "hollen", ("firing", "present"), ("school", "life"), ("target", "aldric"), ("cause", "weakness"));
+            yield return null;
+            Assert.That(status.text, Does.Contain("Hollen").And.Contain("Someone was there and cast it").And.Contain("partial_alibi"));
+            Click(ui.ButtonFor("firing", "triggered"));
+            yield return null;
+            Assert.That(status.text, Does.Contain("→ ending: right (Right)"));
+        }
+
+        /// <summary>Lays one canvas out for a width×height screen (see <see cref="EmulateScreen"/>); returns its rect-to-screen map.</summary>
+        private static System.Func<RectTransform, Rect> EmulateCanvas(Canvas canvas, int width, int height, out RenderTexture rt)
+        {
+            Camera cam = Camera.main;
+            rt = null;
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                rt = new RenderTexture(width, height, 24);
+                cam.targetTexture = rt;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+                return t => ScreenRect(t, cam);
+            }
+
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(width / scaler.referenceResolution.x, 2f),
+                Mathf.Log(height / scaler.referenceResolution.y, 2f), scaler.matchWidthOrHeight));
+            scaler.enabled = false;
+            canvas.renderMode = RenderMode.WorldSpace;
+            var root = (RectTransform)canvas.transform;
+            root.sizeDelta = new Vector2(width / scale, height / scale);
+            root.localScale = Vector3.one;
+            root.position = new Vector3(0f, 5000f, 0f);
+            root.rotation = Quaternion.identity;
+            return t => CanvasRect(t, root, scale);
+        }
+    }
+}

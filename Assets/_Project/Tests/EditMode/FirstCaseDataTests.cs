@@ -283,8 +283,8 @@ namespace RpgGame.Tests.EditMode
         [Test]
         public void TheCase_HasItsSuspectsMethodsAndEndings()
         {
-            Assert.That(_case.Suspects.Select(s => s.Id), Is.EquivalentTo(new[] { "hollen", "mira" }));
-            Assert.That(_case.Methods.Select(m => m.Id), Does.Contain("triggered_targeted_life"));
+            Assert.That(_case.Suspects.Select(s => s.Id), Is.EqualTo(new[] { "hollen", "mira", "nobody", "unmet" }));
+            Assert.That(_case.MethodQuestions.Select(q => q.Id), Is.EqualTo(new[] { "firing", "school", "target", "cause" }));
             Assert.That(_case.Endings.Select(e => e.Outcome).Distinct(),
                 Is.EquivalentTo(new[] { EndingOutcome.Right, EndingOutcome.Partial, EndingOutcome.Wrong }));
         }

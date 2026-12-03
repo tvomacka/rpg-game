@@ -1110,7 +1110,7 @@ namespace RpgGame.Editor
             openRect.sizeDelta = new Vector2(220f, 56f);
 
             // The Debug panel under it (owner, PR #25): a button (and F4) opens and collapses it, one section per thing it debugs.
-            (RectTransform debug, Transform skills, Transform idsSection) = BuildDebugPanel(canvasGo.transform, font);
+            (RectTransform debug, Transform skills, Transform idsSection, Transform caseSection) = BuildDebugPanel(canvasGo.transform, font);
             (Button arcane, Text arcaneLabel) = UiButton("ArcaneSense", skills, "Arcane Sense", font, 20);
             (Button medicine, Text medicineLabel) = UiButton("Medicine", skills, "Medicine", font, 20);
             arcane.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
@@ -1211,6 +1211,11 @@ namespace RpgGame.Editor
             Text empty = UiText("EmptyHint", content, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
             empty.text = "No clues yet. Inspect things to find them.";
 
+            // Close the case (M5): at the bottom of the journal, whichever tab is shown.
+            (Button closeCase, _) = UiButton("CloseCaseButton", panel, "Close the case…", font, 24);
+            closeCase.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
+            closeCase.GetComponent<Image>().color = new Color(0.35f, 0.12f, 0.08f, 0.95f);
+
             var entry = new GameObject("EntryTemplate", typeof(RectTransform), typeof(VerticalLayoutGroup));
             entry.transform.SetParent(content, false);
             var entryLayout = entry.GetComponent<VerticalLayoutGroup>();
@@ -1266,6 +1271,200 @@ namespace RpgGame.Editor
             conversations.SetActive(false);
             panel.gameObject.SetActive(false);
             toast.gameObject.SetActive(false);
+
+            CloseCaseUi close = BuildCloseCaseUi(font, runner, journal, dialogue, closeCase);
+            BuildDebugCaseSection(caseSection, font, close);
+        }
+
+        // ---------- Close the case (M5) ----------
+
+        /// <summary>
+        /// Its own canvas, above everything: the Close the case panel (a dimmed backdrop that blocks the world, a window
+        /// with one row per question, built at runtime from the case data), the "Are you sure?" box over it, and the
+        /// full-screen ending.
+        /// </summary>
+        private static CloseCaseUi BuildCloseCaseUi(Font font, CaseRunner runner, JournalUi journal, CaseDialogue dialogue, Button openButton)
+        {
+            var canvasGo = new GameObject("CloseCaseUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 20; // over the journal and the dialogue
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            var gold = new Color(1f, 0.85f, 0.45f);
+            var paper = new Color(0.92f, 0.9f, 0.86f);
+            var dim = new Color(0.7f, 0.68f, 0.64f);
+
+            // The panel: a backdrop over the whole screen (blocks clicks on the world), a window in the middle.
+            RectTransform backdrop = FullScreen("CloseCasePanel", canvasGo.transform, new Color(0f, 0f, 0f, 0.6f));
+            RectTransform window = CentredWindow("Window", backdrop, 1200f, new RectOffset(36, 36, 26, 28), 14f);
+            UiText("Title", window, font, 34, FontStyle.Bold, gold).text = "Close the case";
+            UiText("Hint", window, font, 22, FontStyle.Italic, dim).text =
+                "Name who is responsible and how it was done: one answer in each row. Once you close the case, it stays closed.";
+
+            var rows = new GameObject("Rows", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            rows.SetParent(window, false);
+            var rowsLayout = rows.GetComponent<VerticalLayoutGroup>();
+            rowsLayout.spacing = 14f;
+            rowsLayout.childControlWidth = rowsLayout.childControlHeight = true;
+            rowsLayout.childForceExpandWidth = true;
+            rowsLayout.childForceExpandHeight = false;
+
+            // Row template: the question, then its options side by side (cloned per option at runtime).
+            var row = new GameObject("RowTemplate", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            row.transform.SetParent(rows, false);
+            var rowLayout = row.GetComponent<VerticalLayoutGroup>();
+            rowLayout.spacing = 6f;
+            rowLayout.childControlWidth = rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = true;
+            rowLayout.childForceExpandHeight = false;
+            UiText("Prompt", row.transform, font, 24, FontStyle.Bold, gold);
+            var options = new GameObject("Options", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            options.transform.SetParent(row.transform, false);
+            var optionsLayout = options.GetComponent<HorizontalLayoutGroup>();
+            optionsLayout.spacing = 8f;
+            optionsLayout.childControlWidth = optionsLayout.childControlHeight = true;
+            optionsLayout.childForceExpandWidth = true;
+            optionsLayout.childForceExpandHeight = true;
+            (Button option, Text optionLabel) = UiButton("OptionTemplate", options.transform, "Option", font, 22);
+            optionLabel.fontStyle = FontStyle.Normal;
+            var optionSize = option.gameObject.AddComponent<LayoutElement>();
+            optionSize.preferredHeight = 54f;
+            optionSize.flexibleWidth = 1f;
+            option.gameObject.SetActive(false);
+            row.SetActive(false);
+
+            var actions = new GameObject("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            actions.transform.SetParent(window, false);
+            var actionsLayout = actions.GetComponent<HorizontalLayoutGroup>();
+            actionsLayout.spacing = 16f;
+            actionsLayout.childControlWidth = actionsLayout.childControlHeight = true;
+            actionsLayout.childForceExpandWidth = actionsLayout.childForceExpandHeight = false;
+            actionsLayout.childAlignment = TextAnchor.MiddleRight;
+            (Button cancel, _) = UiButton("Cancel", actions.transform, "Not yet", font, 24);
+            (Button closeCase, _) = UiButton("CloseTheCase", actions.transform, "Close the case", font, 24);
+            closeCase.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 0.98f);
+            foreach (Button b in new[] { cancel, closeCase })
+            {
+                var size = b.gameObject.AddComponent<LayoutElement>();
+                size.preferredWidth = 260f;
+                size.preferredHeight = 54f;
+            }
+
+            // "Are you sure?": over the panel, which stays visible behind it.
+            RectTransform confirm = FullScreen("Confirm", backdrop, new Color(0f, 0f, 0f, 0.55f));
+            RectTransform box = CentredWindow("Box", confirm, 760f, new RectOffset(36, 36, 28, 28), 20f);
+            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+            Text question = UiText("Question", box, font, 28, FontStyle.Bold, gold);
+            question.alignment = TextAnchor.MiddleCenter;
+            question.text = CloseCaseUi.ConfirmQuestion;
+            var answers = new GameObject("Answers", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            answers.transform.SetParent(box, false);
+            var answersLayout = answers.GetComponent<HorizontalLayoutGroup>();
+            answersLayout.spacing = 16f;
+            answersLayout.childControlWidth = answersLayout.childControlHeight = true;
+            answersLayout.childForceExpandWidth = true;
+            answersLayout.childForceExpandHeight = false;
+            (Button no, _) = UiButton("No", answers.transform, "No, go back", font, 24);
+            (Button yes, _) = UiButton("Yes", answers.transform, "Yes, close it", font, 24);
+            yes.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 0.98f);
+            no.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+            yes.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+            confirm.gameObject.SetActive(false);
+
+            // The ending: the whole screen, the scene's last word, then a restart.
+            RectTransform ending = FullScreen("Ending", canvasGo.transform, new Color(0.04f, 0.035f, 0.03f, 0.97f));
+            RectTransform endingWindow = CentredWindow("Window", ending, 1100f, new RectOffset(40, 40, 30, 30), 24f);
+            endingWindow.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+            Text endingTitle = UiText("Title", endingWindow, font, 42, FontStyle.Bold, gold);
+            endingTitle.alignment = TextAnchor.MiddleCenter;
+            Text endingText = UiText("Text", endingWindow, font, 28, FontStyle.Normal, paper);
+            endingText.lineSpacing = 1.15f;
+            var restartRow = new GameObject("RestartRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            restartRow.transform.SetParent(endingWindow, false);
+            var restartLayout = restartRow.GetComponent<HorizontalLayoutGroup>();
+            restartLayout.childControlWidth = restartLayout.childControlHeight = true;
+            restartLayout.childForceExpandWidth = restartLayout.childForceExpandHeight = false;
+            restartLayout.childAlignment = TextAnchor.MiddleCenter;
+            (Button restart, _) = UiButton("Restart", restartRow.transform, "Start again", font, 26);
+            var restartSize = restart.gameObject.AddComponent<LayoutElement>();
+            restartSize.preferredWidth = 280f;
+            restartSize.preferredHeight = 58f;
+            ending.gameObject.SetActive(false);
+
+            var ui = canvasGo.AddComponent<CloseCaseUi>();
+            SetRef(ui, "_case", runner);
+            SetRef(ui, "_journal", journal);
+            SetRef(ui, "_dialogue", dialogue);
+            SetRef(ui, "_openButton", openButton);
+            SetRef(ui, "_panel", backdrop.gameObject);
+            SetRef(ui, "_rows", rows);
+            SetRef(ui, "_rowTemplate", row);
+            SetRef(ui, "_closeCaseButton", closeCase);
+            SetRef(ui, "_cancelButton", cancel);
+            SetRef(ui, "_confirm", confirm.gameObject);
+            SetRef(ui, "_confirmText", question);
+            SetRef(ui, "_yesButton", yes);
+            SetRef(ui, "_noButton", no);
+            SetRef(ui, "_ending", ending.gameObject);
+            SetRef(ui, "_endingTitle", endingTitle);
+            SetRef(ui, "_endingText", endingText);
+            SetRef(ui, "_restartButton", restart);
+            backdrop.gameObject.SetActive(false);
+            return ui;
+        }
+
+        /// <summary>The Debug panel's "Case" section: a toggle, then (collapsed by default) the picks, their ending and a button to the panel.</summary>
+        private static void BuildDebugCaseSection(Transform section, Font font, CloseCaseUi close)
+        {
+            (Button toggle, Text toggleLabel) = UiButton("Toggle", section, "Show case state", font, 20);
+            toggle.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            var content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            content.transform.SetParent(section, false);
+            var layout = content.GetComponent<VerticalLayoutGroup>();
+            layout.spacing = 6f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            Text status = UiText("Status", content.transform, font, 20, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
+            (Button open, _) = UiButton("OpenCloseCase", content.transform, "Open Close the case", font, 20);
+            open.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            content.SetActive(false);
+
+            var debugCase = section.gameObject.AddComponent<DebugCaseSection>();
+            SetRef(debugCase, "_closeCase", close);
+            SetRef(debugCase, "_toggleButton", toggle);
+            SetRef(debugCase, "_toggleLabel", toggleLabel);
+            SetRef(debugCase, "_content", content);
+            SetRef(debugCase, "_status", status);
+            SetRef(debugCase, "_openPanelButton", open);
+        }
+
+        private static RectTransform FullScreen(string name, Transform parent, Color color)
+        {
+            RectTransform r = UiPanel(name, parent, color, raycastTarget: true);
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = r.offsetMax = Vector2.zero;
+            return r;
+        }
+
+        /// <summary>A window in the middle of its parent: fixed width, as tall as its content, children stacked.</summary>
+        private static RectTransform CentredWindow(string name, Transform parent, float width, RectOffset padding, float spacing)
+        {
+            RectTransform w = UiPanel(name, parent, new Color(0.08f, 0.07f, 0.06f, 0.97f), raycastTarget: true);
+            w.anchorMin = w.anchorMax = w.pivot = new Vector2(0.5f, 0.5f);
+            w.sizeDelta = new Vector2(width, 0f);
+            var layout = w.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = padding;
+            layout.spacing = spacing;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            FitToContent(w.gameObject, horizontal: false);
+            return w;
         }
 
         /// <summary>
@@ -1273,7 +1472,7 @@ namespace RpgGame.Editor
         /// <see cref="DebugPanel"/>, and a collapsible body of labelled sections. Returns the root and the "Skills" and
         /// "Ids" sections. To add a section, call <see cref="DebugSection"/> on the body here.
         /// </summary>
-        private static (RectTransform Root, Transform Skills, Transform Ids) BuildDebugPanel(Transform canvas, Font font)
+        private static (RectTransform Root, Transform Skills, Transform Ids, Transform Case) BuildDebugPanel(Transform canvas, Font font)
         {
             var root = new GameObject("Debug", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
             root.SetParent(canvas, false);
@@ -1300,13 +1499,14 @@ namespace RpgGame.Editor
             bodyLayout.childForceExpandHeight = false;
             Transform skills = DebugSection(body, "Skills", font);
             Transform ids = DebugSection(body, "Ids", font);
+            Transform caseSection = DebugSection(body, "Case", font);
             body.gameObject.SetActive(false); // collapsed by default
 
             var panel = root.gameObject.AddComponent<DebugPanel>();
             SetRef(panel, "_body", body.gameObject);
             SetRef(panel, "_openButton", open);
             SetRef(panel, "_openLabel", openLabel);
-            return (root, skills, ids);
+            return (root, skills, ids, caseSection);
         }
 
         /// <summary>A labelled section of the Debug panel; its controls go in the returned transform, under the label.</summary>

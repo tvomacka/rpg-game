@@ -120,10 +120,23 @@ Each milestone is one PR, playable in the editor when merged.
   questions are gone, the reaction line is visible on screen with the journal open.
 
 **M5 — Conclusion and endings**
-- "Close the case" panel in the journal: pick culprit + method, confirm.
-- Ending lookup from (culprit, method) → ending text screen → restart. Right: Hollen + triggered, targeted Life working exploiting a weak heart;
-  partial: Hollen + a method that needed him present; wrong: Mira, "natural death", anyone + "scroll".
-- Tests: EditMode — every (culprit, method) pair maps to an ending.
+- "Close the case" panel in the journal: pick culprit + method, confirm. Confirming asks once more ("Are you sure? The case will be closed.").
+- **The panel must not give the answer away** (owner, #7). No list of whole methods: the method is built from four
+  independent parts, each with all its options from the start, never unlocked by clues:
+  *how it fired* (someone was there and cast it / set to go off on its own / no magic), *school* (Life, Mind, Matter,
+  Sight, none), *who it was aimed at* (Aldric / whoever set it off / no one), *what killed him* (the working alone /
+  the working through a weakness / natural causes). Culprits: Hollen, Mira, nobody, someone I haven't met. Neither
+  list changes as the case goes on.
+- Ending lookup: ordered rules in the case data (`EndingRules`), first match wins → ending text screen → restart (reloads the scene).
+  - **Right:** Hollen + triggered + Life + aimed at Aldric + through a weakness.
+  - **Partial:** Hollen + someone was there and cast it (his alibi breaks it in court); Hollen + triggered with any other part wrong.
+  - **Wrong:** nobody (natural death); Mira (she was used); someone I haven't met; Hollen + no magic. Culprit first: Mira
+    or someone never met with "no magic" get their own culprit's ending.
+- Ending texts are short scenes that insert facts from the data (`{time:stopped_at}` and the like), never retyped.
+- Debug panel: a "Case" section (collapsed) with the current picks, the ending they lead to, and a button to the panel.
+- Tests: EditMode — every combination maps to exactly one ending, the right one to "right", the lists never depend on
+  progress, ending texts retype no facts. PlayMode — the panel from the journal, the second question, the ending on
+  screen, restart with a fresh case state.
 
 **M6 — Make it readable, then playtest**
 - Visual traces: the withered herbs on the desk window, the tarnished inkstand and the healthy herbs on the far window, stopped wall clock
