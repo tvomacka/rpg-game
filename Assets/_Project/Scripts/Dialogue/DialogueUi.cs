@@ -17,14 +17,22 @@ namespace RpgGame.Dialogue
     /// <item>Options are buttons (or number keys) under the history. Options a condition hides are not shown. A
     /// question already asked is dimmed with an "asked" mark and still works; the menu keeps its order
     /// (<see cref="ConversationLog.MenuOrder"/>), with the closing option (<c>#last</c>) always last.</item>
+    /// <item>Presenting (#24): a person's question menu has one option tagged <c>#present</c>. It is never shown; it is
+    /// the way in to their reaction. <see cref="Present"/> (a journal entry's Present button, or dropping the entry
+    /// on this window) tells the bridge which entry it is and picks that option, so the reaction runs through Yarn like
+    /// any answer: in the history, with clue markers, back to the menu after.</item>
     /// </list>
-    /// Public <see cref="Advance"/> / <see cref="Choose(int)"/> let PlayMode tests drive it without faking input.
+    /// Public <see cref="Advance"/> / <see cref="Choose(int)"/> / <see cref="Present"/> let PlayMode tests drive it without faking input.
     /// </summary>
     public sealed class DialogueUi : DialoguePresenterBase
     {
         /// <summary>The line tag that keeps an option at the end of its menu ("That's all for now").</summary>
         public const string LastOptionTag = "last";
+        /// <summary>The line tag of the hidden option that leads to the person's reaction to a presented entry.</summary>
+        public const string PresentOptionTag = "present";
         public const string AskedMark = "(asked)";
+        /// <summary>How presenting shows in the history, after "You:".</summary>
+        public const string PresentedPrefix = "(Presents) ";
 
         [SerializeField] private GameObject? _panel;
         [SerializeField] private CaseDialogue? _dialogue;
@@ -35,8 +43,11 @@ namespace RpgGame.Dialogue
         [SerializeField] private Button? _optionTemplate;
         [SerializeField] private Color _askedColor = new(0.62f, 0.6f, 0.56f, 1f);
         [SerializeField] private Color _optionColor = new(1f, 0.92f, 0.7f, 1f);
+        [Tooltip("Opens the journal to present an entry. Optional.")]
+        [SerializeField] private Button? _journalButton;
 
         private readonly List<Button> _optionButtons = new();
+        private DialogueOption? _presentOption;
         private readonly List<DialogueOption> _shownOptions = new();
         private readonly List<string> _optionTexts = new();
         private readonly List<bool> _optionAsked = new();
@@ -63,7 +74,33 @@ namespace RpgGame.Dialogue
         public List<string> Transcript { get; } = new();
         public ConversationHistoryView? History => _history;
 
-        private ConversationLog? Log => _dialogue != null ? _dialogue.Log : null;
+        /// <summary>Who the conversation is with (their node); null when none is open.</summary>
+        public string? Person => _person;
+
+        /// <summary>
+        /// A journal entry can be presented now: the person's question menu is up and has the way in to their reactions.
+        /// Not while a line is being said, nor in a follow-up menu.
+        /// </summary>
+        public bool CanPresent => IsWaitingOnOptions && _chosen == null && _presentOption != null && _person != null &&
+                                  _dialogue != null && _dialogue.Bridge != null;
+
+        /// <summary>The conversation's log (history, asked questions, presented entries); null without a CaseDialogue.</summary>
+        public ConversationLog? Log => _dialogue != null ? _dialogue.Log : null;
+
+        /// <summary>
+        /// Presents the journal entry <paramref name="clueId"/> to the person: it goes in the history, is marked as
+        /// presented to them, and their reaction starts. False (and nothing happens) if presenting isn't possible now or
+        /// the entry isn't in the journal.
+        /// </summary>
+        public bool Present(string clueId)
+        {
+            if (!CanPresent || !_dialogue!.Bridge.IsInJournal(clueId)) return false;
+            _dialogue.Bridge.Presented = clueId;
+            Log!.MarkPresented(_person!, clueId);
+            Log.AddChoice(_person!, PresentedPrefix + _dialogue.Bridge.Title(clueId), "present:" + clueId);
+            _chosen = _presentOption;
+            return true;
+        }
 
         private void Awake()
         {
@@ -74,6 +111,7 @@ namespace RpgGame.Dialogue
                                "The open scene is older than the code: reopen Assets/_Project/Scenes/FirstCase.unity from disk " +
                                "(don't save the open one), or run RpgGame > Rebuild FirstCase Scene.", this);
             if (_continueButton != null) _continueButton.onClick.AddListener(Advance);
+            if (_journalButton != null) _journalButton.onClick.AddListener(OpenJournal);
             if (_optionTemplate != null) _optionTemplate.gameObject.SetActive(false);
             SetOpen(false);
         }
@@ -126,6 +164,7 @@ namespace RpgGame.Dialogue
         {
             IsWaitingOnLine = IsWaitingOnOptions = false;
             _person = null;
+            _presentOption = null;
             if (this != null)
             {
                 ClearOptions();
@@ -140,7 +179,7 @@ namespace RpgGame.Dialogue
             Speaker = line.CharacterName ?? string.Empty;
             LineText = line.TextWithoutCharacterName.Text?.Trim() ?? string.Empty;
             Transcript.Add(Speaker.Length > 0 ? $"{Speaker}: {LineText}" : LineText);
-            if (_person != null) Log?.AddLine(_person, Speaker, LineText);
+            if (_person != null) Log?.AddLine(_person, Speaker, LineText, line.TextID);
             ClearOptions();
             RefreshHistory();
             if (_continueButton != null) _continueButton.gameObject.SetActive(true);
@@ -162,9 +201,12 @@ namespace RpgGame.Dialogue
         {
             if (_continueButton != null) _continueButton.gameObject.SetActive(false);
             ClearOptions();
+            RefreshHistory(); // a clue recorded after the last line gets its marker now, not after the next line
 
-            // Hidden by its condition: not shown at all. The rest in the menu's stable order.
-            List<DialogueOption> available = options.Where(o => o.IsAvailable).ToList();
+            // Hidden by its condition: not shown at all. The way in to presenting is never shown either. The rest in
+            // the menu's stable order.
+            _presentOption = options.FirstOrDefault(o => o.IsAvailable && HasTag(o, PresentOptionTag));
+            List<DialogueOption> available = options.Where(o => o.IsAvailable && o != _presentOption).ToList();
             List<int> order = Log != null && _person != null
                 ? Log.MenuOrder(_person, available.Select(o => o.TextID).ToList(), available.Select(IsLast).ToList())
                 : Enumerable.Range(0, available.Count).ToList();
@@ -202,10 +244,12 @@ namespace RpgGame.Dialogue
             }
 
             DialogueOption? chosen = _chosen;
-            if (chosen != null && _person != null && Log != null)
+            bool presented = chosen != null && chosen == _presentOption; // already in the history (Present)
+            _presentOption = null;
+            if (chosen != null && !presented && _person != null && Log != null)
             {
                 Log.MarkAsked(_person, chosen.TextID);
-                Log.AddChoice(_person, chosen.Line.TextWithoutCharacterName.Text?.Trim() ?? string.Empty);
+                Log.AddChoice(_person, chosen.Line.TextWithoutCharacterName.Text?.Trim() ?? string.Empty, chosen.TextID);
             }
 
             if (this != null)
@@ -217,8 +261,17 @@ namespace RpgGame.Dialogue
             return chosen;
         }
 
-        private static bool IsLast(DialogueOption option) =>
-            option.Line.Metadata != null && System.Array.IndexOf(option.Line.Metadata, LastOptionTag) >= 0;
+        private static bool IsLast(DialogueOption option) => HasTag(option, LastOptionTag);
+
+        private static bool HasTag(DialogueOption option, string tag) =>
+            option.Line.Metadata != null && System.Array.IndexOf(option.Line.Metadata, tag) >= 0;
+
+        /// <summary>The journal, on its clues, to pick an entry to present.</summary>
+        private void OpenJournal()
+        {
+            var journal = FindAnyObjectByType<Investigation.JournalUi>(FindObjectsInactive.Include);
+            if (journal != null) journal.ShowTab(Investigation.JournalUi.Tab.Clues);
+        }
 
         private void RefreshHistory(bool jumpToNewest = false)
         {

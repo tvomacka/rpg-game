@@ -1007,7 +1007,9 @@ namespace RpgGame.Editor
 
             RectTransform panel = UiPanel("Panel", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
-            panel.anchoredPosition = new Vector2(0f, 40f);
+            // Right of centre, clear of the journal on the left (it ends at 552 of 1920), so entries can be dragged
+            // onto the dialogue with both open (#24).
+            panel.anchoredPosition = new Vector2(140f, 40f);
             panel.sizeDelta = new Vector2(1000f, 640f); // fixed: the history scrolls inside it
             var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(32, 32, 22, 22);
@@ -1046,12 +1048,20 @@ namespace RpgGame.Editor
             var continueSize = continueButton.gameObject.AddComponent<LayoutElement>();
             continueSize.preferredHeight = 44f;
 
+            // Presenting (#24): a way to the journal, and the whole window takes dropped entries.
+            (Button journalButton, _) = UiButton("PresentFromJournal", panel, "Present something from the journal (J)", font, 20);
+            journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
+            journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 0.95f);
+
             var presenter = canvasGo.AddComponent<DialogueUi>();
             SetRef(presenter, "_panel", panel.gameObject);
             SetRef(presenter, "_history", history);
             SetRef(presenter, "_continueButton", continueButton);
             SetRef(presenter, "_optionParent", options);
             SetRef(presenter, "_optionTemplate", optionButton);
+            SetRef(presenter, "_journalButton", journalButton);
+            var drop = panel.gameObject.AddComponent<PresentDropTarget>();
+            SetRef(drop, "_ui", presenter);
             panel.gameObject.SetActive(false);
 
             var go = new GameObject("Dialogue");
@@ -1099,24 +1109,17 @@ namespace RpgGame.Editor
             openRect.anchoredPosition = new Vector2(-32f, -32f);
             openRect.sizeDelta = new Vector2(220f, 56f);
 
-            // Debug skill toggles under it.
-            RectTransform debug = UiPanel("DebugSkills", canvasGo.transform, new Color(0.15f, 0.05f, 0.05f, 0.8f), raycastTarget: true);
-            debug.anchorMin = debug.anchorMax = debug.pivot = Vector2.one;
-            debug.anchoredPosition = new Vector2(-32f, -100f);
-            debug.sizeDelta = new Vector2(380f, 0f);
-            var debugLayout = debug.gameObject.AddComponent<VerticalLayoutGroup>();
-            debugLayout.padding = new RectOffset(10, 10, 8, 10);
-            debugLayout.spacing = 6f;
-            debugLayout.childControlWidth = debugLayout.childControlHeight = true;
-            debugLayout.childForceExpandWidth = true;
-            debugLayout.childForceExpandHeight = false;
-            FitToContent(debug.gameObject, horizontal: false);
-            UiText("Heading", debug, font, 18, FontStyle.Italic, new Color(1f, 0.7f, 0.6f)).text = "Debug: skills";
-            (Button arcane, Text arcaneLabel) = UiButton("ArcaneSense", debug, "Arcane Sense", font, 20);
-            (Button medicine, Text medicineLabel) = UiButton("Medicine", debug, "Medicine", font, 20);
+            // The Debug panel under it (owner, PR #25): a button (and F4) opens and collapses it, one section per thing it debugs.
+            (RectTransform debug, Transform skills, Transform idsSection) = BuildDebugPanel(canvasGo.transform, font);
+            (Button arcane, Text arcaneLabel) = UiButton("ArcaneSense", skills, "Arcane Sense", font, 20);
+            (Button medicine, Text medicineLabel) = UiButton("Medicine", skills, "Medicine", font, 20);
             arcane.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             medicine.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
-            var toggle = debug.gameObject.AddComponent<DebugSkillToggle>();
+            (Button ids, Text idsLabel) = UiButton("Ids", idsSection, "Ids: hidden (F3)", font, 20);
+            ids.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            var toggle = debug.gameObject.AddComponent<DebugSkillToggle>(); // on the always-active root: F1–F3 work while collapsed
+            SetRef(toggle, "_idsButton", ids);
+            SetRef(toggle, "_idsLabel", idsLabel);
             SetRef(toggle, "_case", runner);
             SetRef(toggle, "_arcaneSenseButton", arcane);
             SetRef(toggle, "_arcaneSenseLabel", arcaneLabel);
@@ -1217,9 +1220,24 @@ namespace RpgGame.Editor
             entryLayout.childForceExpandHeight = false;
             Text entryTitle = UiText("Title", entry.transform, font, 26, FontStyle.Bold, gold);
             Text entryBody = UiText("Body", entry.transform, font, 22, FontStyle.Normal, paper);
+            // Present (#24): a small button under the text, shown only while talking; the entry can be dragged too.
+            var presentRow = new GameObject("PresentRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            presentRow.transform.SetParent(entry.transform, false);
+            var presentRowLayout = presentRow.GetComponent<HorizontalLayoutGroup>();
+            presentRowLayout.childControlWidth = presentRowLayout.childControlHeight = true;
+            presentRowLayout.childForceExpandWidth = presentRowLayout.childForceExpandHeight = false;
+            (Button present, Text presentLabel) = UiButton("Present", presentRow.transform, JournalEntryView.PresentLabel, font, 20);
+            var presentSize = present.gameObject.AddComponent<LayoutElement>();
+            presentSize.preferredWidth = 190f;
+            presentSize.preferredHeight = 34f;
+            present.gameObject.SetActive(false);
+            var drag = entry.AddComponent<PresentDragSource>();
             var entryView = entry.AddComponent<JournalEntryView>();
             SetRef(entryView, "_title", entryTitle);
             SetRef(entryView, "_body", entryBody);
+            SetRef(entryView, "_presentButton", present);
+            SetRef(entryView, "_presentLabel", presentLabel);
+            SetRef(entryView, "_drag", drag);
             entry.SetActive(false);
 
             var journal = canvasGo.AddComponent<JournalUi>();
@@ -1243,10 +1261,66 @@ namespace RpgGame.Editor
             SetRef(journal, "_personParent", people);
             SetRef(journal, "_personTemplate", personTemplate);
             SetRef(journal, "_noConversationsHint", noConversations.gameObject);
+            SetRef(journal, "_dialogueUi", Object.FindAnyObjectByType<DialogueUi>(FindObjectsInactive.Include));
             personTemplate.gameObject.SetActive(false);
             conversations.SetActive(false);
             panel.gameObject.SetActive(false);
             toast.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// The Debug panel, top right under the Journal button: an always-active root with the open/collapse button and
+        /// <see cref="DebugPanel"/>, and a collapsible body of labelled sections. Returns the root and the "Skills" and
+        /// "Ids" sections. To add a section, call <see cref="DebugSection"/> on the body here.
+        /// </summary>
+        private static (RectTransform Root, Transform Skills, Transform Ids) BuildDebugPanel(Transform canvas, Font font)
+        {
+            var root = new GameObject("Debug", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            root.SetParent(canvas, false);
+            root.anchorMin = root.anchorMax = root.pivot = Vector2.one;
+            root.anchoredPosition = new Vector2(-32f, -100f);
+            root.sizeDelta = new Vector2(380f, 0f);
+            var rootLayout = root.GetComponent<VerticalLayoutGroup>();
+            rootLayout.spacing = 4f;
+            rootLayout.childControlWidth = rootLayout.childControlHeight = true;
+            rootLayout.childForceExpandWidth = true;
+            rootLayout.childForceExpandHeight = false;
+            FitToContent(root.gameObject, horizontal: false);
+
+            (Button open, Text openLabel) = UiButton("DebugButton", root, "Debug (F4)", font, 20);
+            open.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            open.GetComponent<Image>().color = new Color(0.3f, 0.1f, 0.08f, 0.9f);
+
+            RectTransform body = UiPanel("Body", root, new Color(0.15f, 0.05f, 0.05f, 0.85f), raycastTarget: true);
+            var bodyLayout = body.gameObject.AddComponent<VerticalLayoutGroup>();
+            bodyLayout.padding = new RectOffset(10, 10, 8, 10);
+            bodyLayout.spacing = 10f;
+            bodyLayout.childControlWidth = bodyLayout.childControlHeight = true;
+            bodyLayout.childForceExpandWidth = true;
+            bodyLayout.childForceExpandHeight = false;
+            Transform skills = DebugSection(body, "Skills", font);
+            Transform ids = DebugSection(body, "Ids", font);
+            body.gameObject.SetActive(false); // collapsed by default
+
+            var panel = root.gameObject.AddComponent<DebugPanel>();
+            SetRef(panel, "_body", body.gameObject);
+            SetRef(panel, "_openButton", open);
+            SetRef(panel, "_openLabel", openLabel);
+            return (root, skills, ids);
+        }
+
+        /// <summary>A labelled section of the Debug panel; its controls go in the returned transform, under the label.</summary>
+        private static Transform DebugSection(Transform body, string title, Font font)
+        {
+            var section = new GameObject(DebugPanel.SectionPrefix + title, typeof(RectTransform), typeof(VerticalLayoutGroup));
+            section.transform.SetParent(body, false);
+            var layout = section.GetComponent<VerticalLayoutGroup>();
+            layout.spacing = 6f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            UiText("Heading", section.transform, font, 18, FontStyle.Bold, new Color(1f, 0.7f, 0.6f)).text = title;
+            return section.transform;
         }
 
         public const float ScrollbarWidth = 16f;

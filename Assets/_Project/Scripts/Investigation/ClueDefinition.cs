@@ -43,5 +43,14 @@ namespace RpgGame.Investigation
         [Header("Magical trace")]
         public bool IsMagical;
         public TraceData Trace = new();
+
+        [Header("Side by side (#24)")]
+        [Tooltip("A contradiction entry: the two entries whose statements it puts side by side (\"Hollen said …; Mira said …\"). " +
+                 "Recorded only once both are in the journal, and only when a reaction in dialogue records it. It observes, never " +
+                 "concludes. Empty: an ordinary clue.")]
+        public List<ClueDefinition> SideBySide = new();
+
+        /// <summary>This entry puts two others side by side: a contradiction the player exposed, as an observation.</summary>
+        public bool IsContradiction => SideBySide != null && SideBySide.Count > 0;
     }
 }

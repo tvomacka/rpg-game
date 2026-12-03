@@ -13,8 +13,8 @@ using Object = UnityEngine.Object;
 
 namespace RpgGame.Tests.PlayMode
 {
-    /// <summary>Talking to Mira and Hollen in the real FirstCase scene (M4).</summary>
-    public class FirstCaseDialogueTests
+    /// <summary>Talking to Mira and Hollen in the real FirstCase scene (M4). Presenting entries (#24) is in FirstCasePresentTests.cs.</summary>
+    public partial class FirstCaseDialogueTests
     {
         private PlayerInteractor _interactor;
         private CaseRunner _case;
@@ -66,9 +66,12 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(facing.IsFacingSomeone, Is.False, "Mira should turn back when the talk ends");
         }
 
-        /// <summary>The plan: asking Hollen about chalk dust only appears once the chalk circle is found.</summary>
+        /// <summary>
+        /// Looking Hollen over shows pale dust and never names chalk. Finding the circle no longer adds a question about
+        /// the dust (#24): the player presents the circle or the dust, and that is what raises it.
+        /// </summary>
         [UnityTest, Timeout(60000)]
-        public IEnumerator HollensChalkDustQuestion_IsAbsentBeforeTheCircle_AndPresentAfter()
+        public IEnumerator HollensChalkDust_IsRaisedByPresenting_NotByAQuestionTheCircleUnlocks()
         {
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
@@ -78,7 +81,6 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.Transcript, Has.None.Contains("chalk"), "Looking him over named chalk");
             Assert.That(_case.State.HasClue("chalk_dust_boots"), Is.True);
             Assert.That(ClueText.Title(_case.Definition.FindClue("chalk_dust_boots"), _case.Definition), Is.EqualTo("Pale dust on Hollen's boots"));
-            Assert.That(_ui.OptionTexts, Has.None.Contains("chalk"), "Chalk named before the circle was found");
             Assert.That(_ui.OptionTexts, Has.Some.Contains("Where were you"));
             yield return Choose("That's all for now");
             yield return UntilEnded();
@@ -86,12 +88,10 @@ namespace RpgGame.Tests.PlayMode
             _case.Notice(_case.Definition.FindClue("chalk_circle")); // as inspecting the rug does
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            Assert.That(_ui.OptionTexts, Has.Some.Contains("chalk dust on your boots"), "Chalk dust not offered after the circle was found");
+            Assert.That(_ui.OptionTexts, Has.None.Contains("chalk").And.None.Contains("boots"), "The circle unlocked a question again");
 
-            yield return Choose("chalk dust on your boots");
-            yield return UntilLine(() => _ui.Speaker == "Hollen");
-            Assert.That(_case.State.HasClue("chalk_dust_boots"), Is.True, "Seeing the dust should note it");
-            Assert.That(_ui.LineText, Does.Contain("Tailor's chalk"));
+            yield return PresentEntry("chalk_circle");
+            yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("Tailor's chalk"));
         }
 
         /// <summary>
@@ -106,8 +106,9 @@ namespace RpgGame.Tests.PlayMode
             _case.Notice(_case.Definition.FindClue("chalk_circle"));
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            yield return Choose("chalk dust on your boots");
+            yield return PresentEntry("chalk_circle");
             yield return UntilLine(() => _ui.LineText.Contains("Tailor's chalk"));
+            Assert.That(_case.State.HasClue("chalk_dust_boots"), Is.True, "Seeing the dust should note it");
             Assert.That(_ui.Transcript, Has.Some.Contains(powder), "The powder was described before the excuse");
             yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("waxy"));
             Assert.That(_ui.LineText, Does.Contain(ClueFacts.Resolve("{tailors_chalk}", _case.Definition)));
@@ -118,6 +119,8 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_journal.EntryText("hollen_tailors_chalk"), Does.Contain("waxy").And.Contain("blue and yellow"));
             foreach (string line in _ui.Transcript)
                 Assert.That(line, Does.Not.Match(@"\b(lie|lied|lying)\b"), "The game called it a lie");
+            Assert.That(_journal.EntryText("contradiction_chalk"), Does.Contain(powder).And.Contain("blue and yellow"),
+                "His words and the dust, side by side");
         }
 
         /// <summary>
@@ -289,7 +292,10 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.OptionAsked[where], Is.True, "Forgotten between conversations");
         }
 
-        /// <summary>A clue that unlocks a question adds it as a new option after the others, never by re-lighting one.</summary>
+        /// <summary>
+        /// A newly unlocked option is added after the others, never by re-lighting one. Since #24 only a skill together
+        /// with a clue unlocks one: Arcane Sense (trained by default) once the dust on his boots is noted.
+        /// </summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator ANewlyUnlockedQuestion_AppearsAsANewOption_BeforeTheClosingOne()
         {
@@ -302,13 +308,14 @@ namespace RpgGame.Tests.PlayMode
             yield return Choose("That's all for now");
             yield return UntilEnded();
 
-            _case.Notice(_case.Definition.FindClue("chalk_circle"));
+            // Noted without its skill finding (as looking him over while untrained does), so looking closer is offered.
+            _case.State.TryGrant(_case.Definition.FindClue("chalk_dust_boots"), _case.Skills);
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
             var after = _ui.OptionTexts.ToList();
             Assert.That(after.Count, Is.EqualTo(before.Count + 1));
             Assert.That(after.Take(before.Count - 1), Is.EqualTo(before.Take(before.Count - 1)), "Known options moved");
-            Assert.That(after[before.Count - 1], Is.EqualTo("There's chalk dust on your boots."), "The new question goes after the others");
+            Assert.That(after[before.Count - 1], Does.StartWith("[Arcane Sense]"), "The new option goes after the others");
             Assert.That(after.Last(), Is.EqualTo("That's all for now."));
             Assert.That(_ui.OptionAsked[before.Count - 1], Is.False, "A new question isn't asked");
             Assert.That(_ui.OptionAsked.Take(before.Count - 1), Is.EqualTo(askedBefore.Take(before.Count - 1)), "An asked one was re-lit");
@@ -373,33 +380,8 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator TheLineBeingSaid_IsVisibleOnScreen([Values(1280, 1920, 800)] int width)
         {
             int height = width * 9 / 16;
-            var canvas = _ui.GetComponent<Canvas>();
             Camera cam = Camera.main;
-            RenderTexture rt = null;
-            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
-            {
-                rt = new RenderTexture(width, height, 24);
-                cam.targetTexture = rt;
-                canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                canvas.worldCamera = cam;
-                canvas.planeDistance = 1f;
-                _toScreen = t => ScreenRect(t, cam);
-            }
-            else
-            {
-                var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
-                float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(width / scaler.referenceResolution.x, 2f),
-                    Mathf.Log(height / scaler.referenceResolution.y, 2f), scaler.matchWidthOrHeight));
-                scaler.enabled = false;
-                canvas.renderMode = RenderMode.WorldSpace;
-                var root = (RectTransform)canvas.transform;
-                root.sizeDelta = new Vector2(width / scale, height / scale);
-                root.localScale = Vector3.one;
-                root.position = new Vector3(0f, 1000f, 0f); // out of the way; nothing renders anyway
-                root.rotation = Quaternion.identity;
-                _toScreen = t => CanvasRect(t, root, scale);
-            }
-
+            RenderTexture rt = EmulateScreen(width, height);
             try
             {
                 yield return Talk("NPC_Mira");
@@ -418,15 +400,64 @@ namespace RpgGame.Tests.PlayMode
             }
             finally
             {
-                if (rt != null)
-                {
-                    cam.targetTexture = null;
-                    rt.Release();
-                }
+                EndEmulation(rt);
             }
         }
 
         private Func<RectTransform, Rect> _toScreen;
+        /// <summary>Like <see cref="_toScreen"/>, for rects on the journal's canvas.</summary>
+        private Func<RectTransform, Rect> _journalToScreen;
+
+        /// <summary>
+        /// Lays the dialogue and journal canvases out for a <paramref name="width"/>×<paramref name="height"/> screen (see
+        /// <see cref="TheLineBeingSaid_IsVisibleOnScreen"/>) and sets <see cref="_toScreen"/> / <see cref="_journalToScreen"/>.
+        /// Returns the camera's render texture, if one was made; release it with <see cref="EndEmulation"/>.
+        /// </summary>
+        private RenderTexture EmulateScreen(int width, int height)
+        {
+            Camera cam = Camera.main;
+            RenderTexture rt = null;
+            bool graphics = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            if (graphics)
+            {
+                rt = new RenderTexture(width, height, 24);
+                cam.targetTexture = rt;
+            }
+
+            Func<RectTransform, Rect> Emulate(Canvas canvas, float plane, float y)
+            {
+                if (graphics)
+                {
+                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    canvas.worldCamera = cam;
+                    canvas.planeDistance = plane;
+                    return t => ScreenRect(t, cam);
+                }
+
+                var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+                float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(width / scaler.referenceResolution.x, 2f),
+                    Mathf.Log(height / scaler.referenceResolution.y, 2f), scaler.matchWidthOrHeight));
+                scaler.enabled = false;
+                canvas.renderMode = RenderMode.WorldSpace;
+                var root = (RectTransform)canvas.transform;
+                root.sizeDelta = new Vector2(width / scale, height / scale);
+                root.localScale = Vector3.one;
+                root.position = new Vector3(0f, y, 0f); // out of the way; nothing renders anyway
+                root.rotation = Quaternion.identity;
+                return t => CanvasRect(t, root, scale);
+            }
+
+            _toScreen = Emulate(_ui.GetComponent<Canvas>(), 1f, 1000f);
+            _journalToScreen = Emulate(_journal.GetComponent<Canvas>(), 0.8f, 3000f);
+            return rt;
+        }
+
+        private static void EndEmulation(RenderTexture rt)
+        {
+            if (rt == null) return;
+            Camera.main.targetTexture = null;
+            rt.Release();
+        }
 
         // ---------- scrolling (owner, PR #23) ----------
 

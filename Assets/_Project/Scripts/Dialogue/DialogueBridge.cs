@@ -15,6 +15,7 @@ namespace RpgGame.Dialogue
     /// <item><c>{finding("id")}</c>: the recorded finding line, exactly as the journal has it ("[Medicine] …"); empty if none.</item>
     /// <item><c>{fact("key")}</c>, <c>{fact_time("key")}</c>: a fact from the case data, as a value or a time in words,
     /// so dialogue never types a fact again (owner rule).</item>
+    /// <item><c>presented()</c>: the journal entry just presented (#24), which a person's <c>*_Present</c> node reacts to.</item>
     /// </list>
     /// An unknown clue id, skill or fact key throws: a typo must not quietly hide an option forever.
     /// </summary>
@@ -27,10 +28,17 @@ namespace RpgGame.Dialogue
         public const string FindingFunction = "finding";
         public const string FactFunction = "fact";
         public const string FactTimeFunction = "fact_time";
+        public const string PresentedFunction = "presented";
 
         /// <summary>Every function the bridge registers, for the script checks.</summary>
         public static readonly string[] FunctionNames =
-            { HasClueFunction, HasFindingFunction, SkillFunction, FindingFunction, FactFunction, FactTimeFunction };
+            { HasClueFunction, HasFindingFunction, SkillFunction, FindingFunction, FactFunction, FactTimeFunction, PresentedFunction };
+
+        /// <summary>
+        /// The journal entry (clue id) the player presented last (#24); <c>presented()</c> in Yarn. Set just before the
+        /// person's <c>*_Present</c> node runs, which picks their reaction from it. Empty before anything was presented.
+        /// </summary>
+        public string Presented { get; set; } = string.Empty;
 
         private readonly CaseState _state;
         private readonly PlayerSkills _skills;
@@ -59,7 +67,14 @@ namespace RpgGame.Dialogue
             runner.AddFunction(FindingFunction, (Func<string, string>)(id => Finding(id)));
             runner.AddFunction(FactFunction, (Func<string, string>)(key => Fact(key)));
             runner.AddFunction(FactTimeFunction, (Func<string, string>)(key => FactTime(key)));
+            runner.AddFunction(PresentedFunction, (Func<string>)(() => Presented ?? string.Empty));
         }
+
+        /// <summary>The journal holds this entry (an unknown id is simply not held: presenting must never throw).</summary>
+        public bool IsInJournal(string id) => !string.IsNullOrEmpty(id) && _state.HasClue(Case.FindClue(id));
+
+        /// <summary>A journal entry's title as the journal shows it.</summary>
+        public string Title(string id) => ClueText.Title(Case.FindClue(id), Case);
 
         /// <summary>Removes what <see cref="Register"/> added to Yarn's shared registry. Call once per Register.</summary>
         public static void Unregister()

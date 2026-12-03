@@ -5,6 +5,7 @@
         "RpgGame",
         "YarnSpinner.Unity",
         "Unity.Cinemachine",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],

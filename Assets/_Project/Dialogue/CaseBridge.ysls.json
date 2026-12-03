@@ -23,6 +23,9 @@
  "parameters": [{"name": "key", "type": "string", "isParamsArray": false}], "return": {"type": "string"}},
 {"yarnName": "fact_time", "definitionName": "RpgGame.Dialogue.DialogueBridge.FactTime", "language": "csharp", "async": false,
  "documentation": "A time fact from the case data, in words (\"twenty to ten\").",
- "parameters": [{"name": "key", "type": "string", "isParamsArray": false}], "return": {"type": "string"}}
+ "parameters": [{"name": "key", "type": "string", "isParamsArray": false}], "return": {"type": "string"}},
+{"yarnName": "presented", "definitionName": "RpgGame.Dialogue.DialogueBridge.Presented", "language": "csharp", "async": false,
+ "documentation": "The id of the journal entry the player just presented (#24); a person's *_Present node reacts to it.",
+ "parameters": [], "return": {"type": "string"}}
 ]
 }

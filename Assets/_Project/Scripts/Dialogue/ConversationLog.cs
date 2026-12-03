@@ -20,6 +20,8 @@ namespace RpgGame.Dialogue
         /// <summary>Who said it; empty for narration and the player's choices.</summary>
         public string Speaker = string.Empty;
         public string Text = string.Empty;
+        /// <summary>The Yarn line or option id it came from ("present:<clue>" for presenting); shown by the debug view.</summary>
+        public string Id = string.Empty;
         /// <summary>Clues recorded right after this line (a new clue, or a skill finding added). Usually empty.</summary>
         public readonly List<string> ClueIds = new();
     }
@@ -39,6 +41,7 @@ namespace RpgGame.Dialogue
         private readonly Dictionary<string, List<ConversationEntry>> _history = new();
         private readonly List<string> _people = new();
         private readonly Dictionary<string, HashSet<string>> _asked = new();
+        private readonly Dictionary<string, HashSet<string>> _presented = new();
         private readonly Dictionary<string, Dictionary<string, int>> _firstOffered = new();
 
         /// <summary>A person's history changed.</summary>
@@ -61,11 +64,11 @@ namespace RpgGame.Dialogue
             }
         }
 
-        public ConversationEntry AddLine(string person, string speaker, string text) =>
-            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Line, Speaker = speaker ?? string.Empty, Text = text ?? string.Empty });
+        public ConversationEntry AddLine(string person, string speaker, string text, string id = null) =>
+            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Line, Speaker = speaker ?? string.Empty, Text = text ?? string.Empty, Id = id ?? string.Empty });
 
-        public ConversationEntry AddChoice(string person, string text) =>
-            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Choice, Text = text ?? string.Empty });
+        public ConversationEntry AddChoice(string person, string text, string id = null) =>
+            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Choice, Text = text ?? string.Empty, Id = id ?? string.Empty });
 
         /// <summary>A clue was recorded during this conversation: its marker goes on the line just before.</summary>
         public void MarkClue(string person, string clueId)
@@ -79,6 +82,17 @@ namespace RpgGame.Dialogue
                 Changed?.Invoke(person);
                 return;
             }
+        }
+
+        /// <summary>Journal entries already presented to <paramref name="person"/> (#24): marked in the Present list, still presentable.</summary>
+        public bool IsPresented(string person, string clueId) =>
+            person != null && clueId != null && _presented.TryGetValue(person, out HashSet<string> p) && p.Contains(clueId);
+
+        public void MarkPresented(string person, string clueId)
+        {
+            if (person == null || clueId == null) return;
+            if (!_presented.TryGetValue(person, out HashSet<string> p)) _presented[person] = p = new HashSet<string>();
+            p.Add(clueId);
         }
 
         public bool IsAsked(string person, string optionId) =>

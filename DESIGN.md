@@ -193,7 +193,7 @@ One small, playable crime scene, with placeholder art. It proves the investigati
 - One small hand-built area (a house and its yard, or a village corner).
 - Click-to-move player with the isometric camera.
 - About 10 inspectable clues plus what the NPCs say, at least one magical trace (e.g. withered plants near the window).
-- 2 NPCs to interview; at least one dialogue option unlocked by a found clue.
+- 2 NPCs to interview; skill checks reveal extra options, and at least one contradiction is caught by presenting a journal entry.
 - A minimal journal listing found clues.
 - An ending that differs depending on what you found (at least a right and a wrong conclusion).
 
@@ -249,6 +249,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-11-28 | A working that exploits a known weakness can kill at a lower tier; knowing about the weakness is evidence. Tier 4 is killing a healthy person. |
 | 2026-11-28 | MVP case: about 8–9 inspectable clues; the traces around the desk are one clue. |
 | 2026-12-01 | The traces near the desk are separate clues with neutral titles (about 10 inspectable clues). The player works out where the draw was centred; no clue says it. |
+| 2026-12-03 | Confronting is presenting a journal entry in conversation (#24); it replaces clue-gated confrontation options. Contradictions are recorded side by side as observations, never as conclusions. |
 
 ## 14. Influences
 
