@@ -25,11 +25,15 @@ namespace RpgGame.Investigation
         /// <summary>The view was switched on or off: anything that shows ids redraws.</summary>
         public static event Action Changed;
 
-        public const string Colour = "#7FD07F";
+        /// <summary>A muted green: readable, but clearly not part of the text.</summary>
+        public const string Colour = "#8FB88F";
 
-        /// <summary>A small id tag to append to rich text while the debug view is on; empty otherwise.</summary>
+        /// <summary>
+        /// An id prefix ("[mira_lost_time] ") for rich text while the debug view is on; empty otherwise. Same font size as
+        /// the text it precedes (owner, PR #25: smaller ids were unreadable), only a dimmer colour.
+        /// </summary>
         public static string Tag(string id) =>
-            Visible && !string.IsNullOrEmpty(id) ? $"  <size=14><color={Colour}>[{id}]</color></size>" : string.Empty;
+            Visible && !string.IsNullOrEmpty(id) ? $"<color={Colour}>[{id}]</color> " : string.Empty;
 
         /// <summary>A link's label with the id it leads to while the debug view is on ("(noted in journal) → mira_lost_time").</summary>
         public static string Link(string label, string target) =>

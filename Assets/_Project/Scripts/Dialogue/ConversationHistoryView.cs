@@ -201,7 +201,7 @@ namespace RpgGame.Dialogue
         /// on), plain for comparisons. Plain text never carries ids.
         /// </summary>
         public static string Render(ConversationEntry e, bool rich) =>
-            rich && e.Kind != ConversationEntryKind.Break ? RenderText(e, true) + RpgGame.Investigation.DebugIds.Tag(e.Id) : RenderText(e, rich);
+            rich && e.Kind != ConversationEntryKind.Break ? RpgGame.Investigation.DebugIds.Tag(e.Id) + RenderText(e, true) : RenderText(e, rich);
 
         private static string RenderText(ConversationEntry e, bool rich)
         {

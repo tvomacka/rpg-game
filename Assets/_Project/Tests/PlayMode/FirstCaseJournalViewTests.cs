@@ -120,6 +120,9 @@ namespace RpgGame.Tests.PlayMode
             JournalEntryView papers = _journal.Entry("brazier_papers");
             Assert.That(papers.Title.Contains("[brazier_papers]"), Is.EqualTo(shown), $"Journal entry id {state}: \"{papers.Title}\"");
             Assert.That(papers.PresentLabelText.Contains("→ brazier_papers"), Is.EqualTo(shown), $"Present target {state}");
+            // Owner (PR #25): ids at the size of the text around them, never shrunk.
+            Assert.That(papers.Title, Does.Not.Contain("<size"), "The entry's id is drawn at another size than its title");
+            if (shown) Assert.That(papers.Title, Does.Match(@"^<color=[^>]+>\[brazier_papers\]</color> Half-burnt papers$"), "The id is a bracketed prefix");
 
             _journal.ShowPerson("Mira");
             foreach ((ConversationHistoryView view, string where) in new[] { (_ui.History, "dialogue window"), (_journal.ConversationHistory, "Conversations tab") })
@@ -127,6 +130,7 @@ namespace RpgGame.Tests.PlayMode
                 string[] texts = view.Entries.Select(e => e.Text).ToArray();
                 Assert.That(texts.Any(t => t.Contains("[line:")), Is.EqualTo(shown), $"Line ids in the {where} {state}");
                 Assert.That(texts.Any(t => t.Contains("You:") && t.Contains("[line:")), Is.EqualTo(shown), $"Choice ids in the {where} {state}");
+                Assert.That(texts.Any(t => t.Contains("<size")), Is.False, $"A line's id is drawn at another size than the line in the {where}");
                 ConversationEntryView marked = view.Entries.Single(e => e.MarkerClueIds.Count > 0);
                 string label = marked.LinkLabels().First();
                 Assert.That(label, shown ? Is.EqualTo(ConversationHistoryView.MarkerLabel + " → mira_lost_time") : Is.EqualTo(ConversationHistoryView.MarkerLabel),

@@ -285,6 +285,52 @@ namespace RpgGame.Tests.PlayMode
             yield return Capture(cam, "024-Present.png", width: 1920, height: 1080);
         }
 
+        /// <summary>The Debug panel open, with ids shown in the journal and the dialogue history; writes 024-Debug.png.</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureDebugInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var runner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
+            var dialogue = Object.FindAnyObjectByType<RpgGame.Dialogue.DialogueUi>();
+            var journal = Object.FindAnyObjectByType<RpgGame.Investigation.JournalUi>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+            foreach (string id in new[] { "brazier_papers", "mira_heart_drops" }) runner.Notice(runner.Definition.FindClue(id));
+            Interactable hollen = null;
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                if (it.name == "NPC_Hollen") hollen = it;
+            interactor.Interact(hollen);
+            float deadline = Time.time + 30f;
+            while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+            {
+                if (dialogue.IsWaitingOnLine) dialogue.Advance();
+                yield return null;
+            }
+
+            journal.Open();
+            yield return null;
+            journal.Present("mira_heart_drops");
+            while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+            {
+                if (dialogue.IsWaitingOnLine) dialogue.Advance();
+                yield return null;
+            }
+
+            Object.FindAnyObjectByType<RpgGame.Investigation.DebugPanel>().SetOpen(true);
+            Object.FindAnyObjectByType<RpgGame.Investigation.DebugSkillToggle>().ToggleIds();
+            yield return new WaitForSeconds(1.5f);
+            Camera cam = Camera.main;
+            foreach (Canvas c in new[] { dialogue.GetComponent<Canvas>(), journal.GetComponent<Canvas>() })
+            {
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+            }
+            dialogue.GetComponent<Canvas>().planeDistance = 1f;
+            journal.GetComponent<Canvas>().planeDistance = 0.8f;
+            yield return Capture(cam, "024-Debug.png", width: 1920, height: 1080);
+        }
+
         // ---------- helpers ----------
 
         private static void RequireGraphics()

@@ -64,7 +64,7 @@ namespace RpgGame.Investigation
         /// <summary>The title, marked if highlighted, with the entry's id while the debug view is on.</summary>
         private void ShowTitle()
         {
-            if (_title != null) _title.text = (IsHighlighted ? "» " : "") + _plainTitle + DebugIds.Tag(ClueId);
+            if (_title != null) _title.text = (IsHighlighted ? "» " : "") + DebugIds.Tag(ClueId) + _plainTitle;
         }
 
         private void ShowPresentLabel()
