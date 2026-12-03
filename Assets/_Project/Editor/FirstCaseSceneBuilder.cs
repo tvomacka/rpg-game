@@ -1126,7 +1126,11 @@ namespace RpgGame.Editor
             (Button medicine, Text medicineLabel) = UiButton("Medicine", debug, "Medicine", font, 20);
             arcane.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             medicine.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            (Button ids, Text idsLabel) = UiButton("Ids", debug, "Ids: hidden (F3)", font, 20);
+            ids.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             var toggle = debug.gameObject.AddComponent<DebugSkillToggle>();
+            SetRef(toggle, "_idsButton", ids);
+            SetRef(toggle, "_idsLabel", idsLabel);
             SetRef(toggle, "_case", runner);
             SetRef(toggle, "_arcaneSenseButton", arcane);
             SetRef(toggle, "_arcaneSenseLabel", arcaneLabel);

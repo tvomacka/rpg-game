@@ -209,9 +209,32 @@ namespace RpgGame.Tests.PlayMode
 
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            foreach (string gone in new[] { "chalk dust", "loan note", "about his heart", "Present an entry" })
+            foreach (string gone in new[] { "chalk dust", "loan note", "Present an entry" })
                 Assert.That(_ui.OptionTexts, Has.None.Contains(gone), $"Hollen still offers \"{gone}\"");
             Assert.That(_ui.OptionTexts, Has.Some.Contains("Where were you"), "Ordinary questions stay");
+        }
+
+        /// <summary>
+        /// Owner (PR #25): "Did you know about his heart?" is an ordinary question from the start. His answer isn't
+        /// journaled; presenting Mira's word later records it and the contradiction.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator HollensHeartQuestion_IsOrdinary_AndItsAnswerIsNotJournaled()
+        {
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            Assert.That(_case.State.FoundClues, Is.Empty);
+            yield return Choose("Did you know about his heart?");
+            string ox = ClueFacts.Resolve("{hollen_on_heart}", _case.Definition);
+            yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains(ox));
+            yield return UntilOptions();
+            Assert.That(_case.State.HasClue("hollen_heart"), Is.False, "His answer to an ordinary question was journaled");
+            Assert.That(_ui.History.Entries.All(e => e.MarkerClueIds.Count == 0), Is.True);
+
+            _case.Notice(_case.Definition.FindClue("mira_heart_drops"));
+            yield return PresentEntry("mira_heart_drops");
+            yield return UntilOptions();
+            Assert.That(_case.State.HasClue("hollen_heart") && _case.State.HasClue("contradiction_heart"), Is.True);
         }
 
         /// <summary>

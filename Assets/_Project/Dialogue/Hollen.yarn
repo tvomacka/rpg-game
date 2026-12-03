@@ -27,6 +27,8 @@ title: Hollen_Ask
     <<jump Hollen_Alibi>>
 -> What do you think happened to him?
     <<jump Hollen_WhatHappened>>
+-> Did you know about his heart?
+    <<jump Hollen_Heart>>
 -> (Look him over.)
     <<jump Hollen_LookOver>>
 -> \[Arcane Sense\] (Look closer at the dust on his boots.) <<if skill("Arcane Sense") and has_clue("chalk_dust_boots") and (not has_finding("chalk_dust_boots") or $sensed_dust)>>
@@ -54,6 +56,13 @@ Hollen: His heart gave out. The healer said as much.
     Hollen: Magic? In his own study, with nobody there?
     Hollen: A working leaves its mark all around the one who casts it. Everyone knows that. There would have to have been a mage standing in that room, and there wasn't.
 -> Perhaps.
+<<jump Hollen_Ask>>
+===
+
+title: Hollen_Heart
+---
+// An ordinary question (owner, PR #25): his answer isn't journaled. Presenting Mira's word records it, side by side.
+Hollen: His heart? Aldric was {fact("hollen_on_heart")}. He never said a word to me about it.
 <<jump Hollen_Ask>>
 ===
 

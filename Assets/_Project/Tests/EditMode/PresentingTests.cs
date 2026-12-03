@@ -149,7 +149,7 @@ namespace RpgGame.Tests.EditMode
                 Assert.That(line, Does.Contain("skill("), $"{node.Key}: a clue unlocks a question: \"{line}\"");
 
             string all = string.Join("\n", _nodes.Values.SelectMany(v => v));
-            foreach (string gone in new[] { "There's chalk dust on your boots.", "I found a loan note", "I found heart drops", "His hairbrush is picked clean.", "Did you know about his heart?" })
+            foreach (string gone in new[] { "There's chalk dust on your boots.", "I found a loan note", "I found heart drops", "His hairbrush is picked clean." })
                 Assert.That(all, Does.Not.Contain(gone), $"\"{gone}\" should be presenting now");
         }
 

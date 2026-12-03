@@ -25,18 +25,64 @@ namespace RpgGame.Dialogue
         [SerializeField] private RectTransform _content;
         [Tooltip("Inactive template: a Text, and a Button child for the marker.")]
         [SerializeField] private ConversationEntryView _template;
+        [Tooltip("The live dialogue window: follows the newest line while the player hasn't scrolled up. Off for the " +
+                 "journal's Conversations tab, which stays where the player left it (owner, PR #25).")]
+        [SerializeField] private bool _live = true;
 
         private readonly List<ConversationEntryView> _views = new();
         private bool _followNewest = true;
         private bool _userMoved;
+        private float _pinnedOffset;
+        private int _pinFrames;
+
+        // What was shown last, to redraw it when the debug view is switched.
+        private IReadOnlyList<ConversationEntry> _lastHistory;
+        private Action<string> _lastOnMarker, _lastOnPresent;
+        private bool _lastPresentEnabled;
 
         /// <summary>The lines shown, as plain text ("Mira: …", "You: …", "· · ·"), top to bottom.</summary>
         public List<string> Lines { get; } = new();
         public IReadOnlyList<ConversationEntryView> Entries => _views;
         public ScrollRect Scroll => _scroll;
 
-        /// <summary>Following the newest line: true until the player scrolls up themselves.</summary>
+        /// <summary>Following the newest line: true until the player scrolls up themselves. Never for a view that isn't live.</summary>
         public bool IsFollowingNewest => _followNewest;
+
+        /// <summary>The live dialogue window (follows new lines), or a history to read (keeps its position).</summary>
+        public bool IsLive
+        {
+            get => _live;
+            set => _live = value;
+        }
+
+        /// <summary>How far down the history is scrolled: the content's offset from the top, in canvas units.</summary>
+        public float ScrollOffset => _content != null ? _content.anchoredPosition.y : 0f;
+
+        /// <summary>
+        /// Scrolls to <paramref name="offset"/> (see <see cref="ScrollOffset"/>) and holds it while the layout settles.
+        /// Stops following the newest line.
+        /// </summary>
+        public void SetScrollOffset(float offset)
+        {
+            _followNewest = false;
+            _scrollFrames = 0;
+            _pinnedOffset = offset;
+            _pinFrames = 2;
+            ApplyOffset();
+        }
+
+        private void OnEnable() => RpgGame.Investigation.DebugIds.Changed += Redraw;
+        private void OnDisable() => RpgGame.Investigation.DebugIds.Changed -= Redraw;
+
+        /// <summary>The debug view was switched: the same history again, ids shown or hidden, scrolled where it was.</summary>
+        private void Redraw()
+        {
+            if (_lastHistory == null) return;
+            bool follow = _followNewest;
+            float offset = ScrollOffset;
+            Show(_lastHistory, _lastOnMarker, false, _lastOnPresent, _lastPresentEnabled);
+            if (!follow) SetScrollOffset(offset);
+        }
 
         private void Awake()
         {
@@ -61,7 +107,13 @@ namespace RpgGame.Dialogue
         public void Show(IReadOnlyList<ConversationEntry> history, Action<string> onMarker, bool jumpToNewest = false,
                          Action<string> onPresent = null, bool presentEnabled = false)
         {
+            _lastHistory = history;
+            _lastOnMarker = onMarker;
+            _lastOnPresent = onPresent;
+            _lastPresentEnabled = presentEnabled;
             if (jumpToNewest) _followNewest = true;
+            bool keep = !_live && !jumpToNewest && _views.Count > 0; // a history to read stays where it is
+            float offset = ScrollOffset;
             foreach (ConversationEntryView v in _views)
                 if (v != null)
                 {
@@ -82,7 +134,8 @@ namespace RpgGame.Dialogue
                 Lines.Add(Render(e, rich: false));
             }
 
-            if (_followNewest) ScrollToBottom();
+            if (keep) SetScrollOffset(offset);
+            else if (_followNewest) ScrollToBottom();
         }
 
         /// <summary>
@@ -103,14 +156,33 @@ namespace RpgGame.Dialogue
             if (_userMoved)
             {
                 // The player moved it: follow again only if they're back at the bottom.
+                // A history to read never follows; the player's position wins over any pending one.
                 _userMoved = false;
-                _followNewest = IsShowingNewest;
+                _followNewest = _live && IsShowingNewest;
+                _pinFrames = 0;
                 if (!_followNewest) _scrollFrames = 0;
+            }
+
+            if (_pinFrames > 0)
+            {
+                _pinFrames--;
+                ApplyOffset();
             }
 
             if (_scrollFrames <= 0 || !_followNewest) return;
             _scrollFrames--;
             ApplyBottom();
+            if (_scrollFrames == 0 && !_live) _followNewest = false; // shown at the newest once, then left alone
+        }
+
+        private void ApplyOffset()
+        {
+            if (_content == null) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_content);
+            Canvas.ForceUpdateCanvases();
+            float max = _scroll != null ? Mathf.Max(0f, _content.rect.height - _scroll.viewport.rect.height) : _pinnedOffset;
+            _content.anchoredPosition = new Vector2(_content.anchoredPosition.x, Mathf.Clamp(_pinnedOffset, 0f, max));
+            if (_scroll != null) _scroll.velocity = Vector2.zero;
         }
 
         private void ApplyBottom()
@@ -124,7 +196,14 @@ namespace RpgGame.Dialogue
         public bool IsShowingNewest =>
             _scroll == null || _scroll.content.rect.height <= _scroll.viewport.rect.height + 1f || _scroll.verticalNormalizedPosition <= 0.01f;
 
-        public static string Render(ConversationEntry e, bool rich)
+        /// <summary>
+        /// A line as shown: <paramref name="rich"/> for the history views (colours, and its id while the debug view is
+        /// on), plain for comparisons. Plain text never carries ids.
+        /// </summary>
+        public static string Render(ConversationEntry e, bool rich) =>
+            rich && e.Kind != ConversationEntryKind.Break ? RenderText(e, true) + RpgGame.Investigation.DebugIds.Tag(e.Id) : RenderText(e, rich);
+
+        private static string RenderText(ConversationEntry e, bool rich)
         {
             switch (e.Kind)
             {

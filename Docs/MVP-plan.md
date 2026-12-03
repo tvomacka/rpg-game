@@ -33,7 +33,7 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 | Mouldy bread and dried herbs only on one kitchen shelf | Kitchen | Inspect | A second, small working fired here (the memory wipe) |
 | Hollen: "I was at the guild hall all evening" (true) | Yard, dialogue | Talk | A real alibi that only clears him if the death needed someone present |
 | Pale dust on Hollen's boots, and his "tailor's chalk" | Yard, dialogue/inspect | Look him over; present the circle or the dust to him for his explanation (M4b) | He was in the study when the circle was drawn; tailor's chalk is waxy and coloured, the dust is fine white powder |
-| Hollen: Aldric was "as strong as an ox" and never spoke of his heart | Yard, dialogue | Present the tonic or Mira's word to him (M4b) | Set against Mira's account, it shows he hid that he knew |
+| Hollen: Aldric was "as strong as an ox" and never spoke of his heart | Yard, dialogue | Ask him (not journaled), or present the tonic or Mira's word to him, which journals it (M4b) | Set against Mira's account, it shows he hid that he knew |
 | *Side by side* (M4b): Hollen's and Mira's accounts of the heart; Hollen's "tailor's chalk" and the dust on his boots | Journal | Recorded when a presented entry exposes it | Observations only; the player draws the conclusion |
 | Half-burnt papers in the yard brazier: torn ledger page (Hollen's debt) and a loan note from a lender | Yard | Inspect; present them to Hollen (M4b) | Motive, plus the money for an expensive triggered, targeted working |
 
@@ -111,8 +111,8 @@ Each milestone is one PR, playable in the editor when merged.
   statements from the case data ("Hollen said …; Mira said …"), never a conclusion. Recorded once, only when both
   sides are in the journal. Two in the case: Aldric's heart (Hollen vs Mira) and the dust on Hollen's boots (his
   "tailor's chalk" vs the dust).
-- **Replaced:** the clue-gated questions (Mira: the drops, the hairbrush, the circle, the shelf; Hollen: his heart, the
-  loan note, the chalk dust). Ordinary questions stay; an option may still need a clue together with a skill
+- **Replaced:** the clue-gated questions (Mira: the drops, the hairbrush, the circle, the shelf; Hollen: the loan note,
+  the chalk dust). Hollen's "Did you know about his heart?" stays as an ordinary question from the start; his answer isn't journaled (owner, PR #25). Ordinary questions stay; an option may still need a clue together with a skill
   (Medicine on Mira, Arcane Sense on the dust).
 - Tests: EditMode — every authored pair names an entry and a person that exist, fallbacks per person, side-by-side
   entries quote data facts only and conclude nothing, no question unlocked by a clue alone. PlayMode — the Present

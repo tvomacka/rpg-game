@@ -193,7 +193,7 @@ One small, playable crime scene, with placeholder art. It proves the investigati
 - One small hand-built area (a house and its yard, or a village corner).
 - Click-to-move player with the isometric camera.
 - About 10 inspectable clues plus what the NPCs say, at least one magical trace (e.g. withered plants near the window).
-- 2 NPCs to interview; at least one dialogue option unlocked by a found clue.
+- 2 NPCs to interview; skill checks reveal extra options, and at least one contradiction is caught by presenting a journal entry.
 - A minimal journal listing found clues.
 - An ending that differs depending on what you found (at least a right and a wrong conclusion).
 

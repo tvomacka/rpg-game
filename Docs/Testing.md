@@ -56,6 +56,18 @@ In the editor: **RpgGame → Rebuild FirstCase Scene**. From the command line:
 
 **After a pull that changes the scene, reopen it.** If the Unity editor is open on `FirstCase` when a pull changes `FirstCase.unity`, the editor imports the new file but keeps playing the scene it has in memory (after a script reload it is restored from `Temp/__Backupscenes`). New code then runs against the old scene. In PR #23 that showed only the dialogue's option buttons and no text. Fix: **File > Open Scene > Assets/_Project/Scenes/FirstCase.unity**, and choose **Don't Save** if asked (saving would write the old scene over the new one). **RpgGame > Rebuild FirstCase Scene** also works. `DialogueUi` logs an error naming this fix when its scene is out of date.
 
+## Debug keys (development builds and the editor)
+
+The debug panel under the Journal button (top right) has a button for each, and a key:
+
+- **F1** — Arcane Sense trained / untrained.
+- **F2** — Medicine trained / untrained.
+- **F3** — debug view of ids, **off by default**. When on, the journal shows each entry's id after its title and the
+  target of its Present button ("Present → brazier_papers"). The Conversations tab and the dialogue history show each
+  line's Yarn line id (choices too; presenting shows `present:<entry>`), and each "noted" link shows the entry it
+  opens ("(noted in journal) → mira_lost_time"). To start a scene with it on, tick **Show Ids** on the `DebugSkillToggle`
+  (JournalUI › DebugSkills). Plain history text used by tests never carries ids.
+
 ## Play-mode screenshot
 
 `ScreenshotCapture` is an `[Explicit]` PlayMode fixture: normal runs skip it. `CaptureFirstCaseInPlayMode`

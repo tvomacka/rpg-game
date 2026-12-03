@@ -60,6 +60,8 @@ namespace RpgGame.Investigation
         private float _notificationUntil;
         private bool _subscribed;
         private (string Person, bool Enabled) _presentState; // what the Present buttons were last set for
+        private readonly Dictionary<string, float> _conversationScroll = new(); // per person: where the tab was left
+        private string _shownPerson; // whose history the Conversations tab shows now; null while it isn't shown
 
         public bool IsOpen => _panel != null && _panel.activeSelf;
         public IReadOnlyList<JournalEntryView> Entries => _entries;
@@ -77,6 +79,7 @@ namespace RpgGame.Investigation
         private void Awake()
         {
             if (_personTemplate != null) _personTemplate.gameObject.SetActive(false);
+            if (_history != null) _history.IsLive = false; // a history to read: it stays where the player left it
             if (_cluesTab != null) _cluesTab.onClick.AddListener(() => ShowTab(Tab.Clues));
             if (_conversationsTab != null) _conversationsTab.onClick.AddListener(() => ShowTab(Tab.Conversations));
             if (_entryTemplate != null) _entryTemplate.gameObject.SetActive(false);
@@ -155,7 +158,7 @@ namespace RpgGame.Investigation
         {
             _presentState = CurrentPresentState();
             foreach (JournalEntryView e in _entries) ApplyPresent(e);
-            if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations(jumpToNewest: false);
+            if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations();
         }
 
         private void ApplyPresent(JournalEntryView e)
@@ -192,11 +195,13 @@ namespace RpgGame.Investigation
 
         public void Close()
         {
+            RememberConversationScroll();
             if (_panel != null) _panel.SetActive(false);
         }
 
         public void ShowTab(Tab tab)
         {
+            if (tab != ActiveTab) RememberConversationScroll();
             ActiveTab = tab;
             if (tab == Tab.Conversations && SelectedPerson == null && ConversationPeople.Count > 0)
                 SelectedPerson = ConversationPeople[0];
@@ -207,6 +212,7 @@ namespace RpgGame.Investigation
         /// <summary>The Conversations tab, showing everything said with <paramref name="person"/>.</summary>
         public void ShowPerson(string person)
         {
+            RememberConversationScroll();
             SelectedPerson = person;
             ShowTab(Tab.Conversations);
         }
@@ -214,6 +220,7 @@ namespace RpgGame.Investigation
         /// <summary>A conversation's "noted" marker: open the journal at that clue and mark it.</summary>
         public void ShowClue(string clueId)
         {
+            RememberConversationScroll(); // a link followed from the Conversations tab: coming back finds the same place
             HighlightedClueId = clueId;
             ActiveTab = Tab.Clues;
             Open(); // rebuilds the entries, applies the highlight and the tab
@@ -234,6 +241,7 @@ namespace RpgGame.Investigation
             bool clues = ActiveTab == Tab.Clues;
             if (_cluesView != null) _cluesView.SetActive(clues);
             if (_conversationsView != null) _conversationsView.SetActive(!clues);
+            if (clues) _shownPerson = null;
             Tint(_cluesTab, clues);
             Tint(_conversationsTab, !clues);
             if (!clues) RefreshConversations();
@@ -246,11 +254,29 @@ namespace RpgGame.Investigation
 
         private void HandleConversationChanged(string person)
         {
-            if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations(jumpToNewest: false);
+            if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations();
         }
 
-        /// <summary>One button per person talked to, and the selected person's whole history, oldest first.</summary>
-        private void RefreshConversations(bool jumpToNewest = true)
+        /// <summary>
+        /// Remembers where the Conversations tab is scrolled for the person it shows, before it is left (another tab, a
+        /// followed link, another person, closing the journal). Owner, PR #25: coming back finds the same place.
+        /// </summary>
+        private void RememberConversationScroll()
+        {
+            if (_shownPerson != null && _history != null) _conversationScroll[_shownPerson] = _history.ScrollOffset;
+        }
+
+        /// <summary>Where the Conversations tab was left for <paramref name="person"/>; null if it was never shown.</summary>
+        public float? ConversationScroll(string person) =>
+            person != null && _conversationScroll.TryGetValue(person, out float y) ? y : null;
+
+        /// <summary>
+        /// One button per person talked to, and the selected person's whole history, oldest first. It stays where the
+        /// player left it: refreshed in place, it keeps its position; shown again for a person, it returns to where it
+        /// was left; shown for the first time, it starts at the newest line. It never follows new lines by itself:
+        /// that is the live dialogue window's job.
+        /// </summary>
+        private void RefreshConversations()
         {
             foreach (Button b in _personButtons)
                 if (b != null)
@@ -278,8 +304,17 @@ namespace RpgGame.Investigation
 
             // While talking, a line that recorded something can be presented from here too (its noted entry).
             if (_history != null && _dialogue != null)
-                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowClue, jumpToNewest,
+            {
+                bool inPlace = _shownPerson != null && _shownPerson == SelectedPerson;
+                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowClue, false,
                     _presentState.Person != null ? (System.Action<string>)(id => Present(id)) : null, _presentState.Enabled);
+                if (!inPlace && SelectedPerson != null)
+                {
+                    if (ConversationScroll(SelectedPerson) is { } y) _history.SetScrollOffset(y);
+                    else _history.ScrollToBottom();
+                }
+                _shownPerson = SelectedPerson;
+            }
         }
 
         /// <summary>The journal text shown for a clue, or null if it isn't listed.</summary>

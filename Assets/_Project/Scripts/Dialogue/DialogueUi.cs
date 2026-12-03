@@ -97,7 +97,7 @@ namespace RpgGame.Dialogue
             if (!CanPresent || !_dialogue!.Bridge.IsInJournal(clueId)) return false;
             _dialogue.Bridge.Presented = clueId;
             Log!.MarkPresented(_person!, clueId);
-            Log.AddChoice(_person!, PresentedPrefix + _dialogue.Bridge.Title(clueId));
+            Log.AddChoice(_person!, PresentedPrefix + _dialogue.Bridge.Title(clueId), "present:" + clueId);
             _chosen = _presentOption;
             return true;
         }
@@ -179,7 +179,7 @@ namespace RpgGame.Dialogue
             Speaker = line.CharacterName ?? string.Empty;
             LineText = line.TextWithoutCharacterName.Text?.Trim() ?? string.Empty;
             Transcript.Add(Speaker.Length > 0 ? $"{Speaker}: {LineText}" : LineText);
-            if (_person != null) Log?.AddLine(_person, Speaker, LineText);
+            if (_person != null) Log?.AddLine(_person, Speaker, LineText, line.TextID);
             ClearOptions();
             RefreshHistory();
             if (_continueButton != null) _continueButton.gameObject.SetActive(true);
@@ -249,7 +249,7 @@ namespace RpgGame.Dialogue
             if (chosen != null && !presented && _person != null && Log != null)
             {
                 Log.MarkAsked(_person, chosen.TextID);
-                Log.AddChoice(_person, chosen.Line.TextWithoutCharacterName.Text?.Trim() ?? string.Empty);
+                Log.AddChoice(_person, chosen.Line.TextWithoutCharacterName.Text?.Trim() ?? string.Empty, chosen.TextID);
             }
 
             if (this != null)

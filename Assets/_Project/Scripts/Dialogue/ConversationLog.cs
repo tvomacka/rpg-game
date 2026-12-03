@@ -20,6 +20,8 @@ namespace RpgGame.Dialogue
         /// <summary>Who said it; empty for narration and the player's choices.</summary>
         public string Speaker = string.Empty;
         public string Text = string.Empty;
+        /// <summary>The Yarn line or option id it came from ("present:<clue>" for presenting); shown by the debug view.</summary>
+        public string Id = string.Empty;
         /// <summary>Clues recorded right after this line (a new clue, or a skill finding added). Usually empty.</summary>
         public readonly List<string> ClueIds = new();
     }
@@ -62,11 +64,11 @@ namespace RpgGame.Dialogue
             }
         }
 
-        public ConversationEntry AddLine(string person, string speaker, string text) =>
-            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Line, Speaker = speaker ?? string.Empty, Text = text ?? string.Empty });
+        public ConversationEntry AddLine(string person, string speaker, string text, string id = null) =>
+            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Line, Speaker = speaker ?? string.Empty, Text = text ?? string.Empty, Id = id ?? string.Empty });
 
-        public ConversationEntry AddChoice(string person, string text) =>
-            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Choice, Text = text ?? string.Empty });
+        public ConversationEntry AddChoice(string person, string text, string id = null) =>
+            Add(person, new ConversationEntry { Kind = ConversationEntryKind.Choice, Text = text ?? string.Empty, Id = id ?? string.Empty });
 
         /// <summary>A clue was recorded during this conversation: its marker goes on the line just before.</summary>
         public void MarkClue(string person, string clueId)
