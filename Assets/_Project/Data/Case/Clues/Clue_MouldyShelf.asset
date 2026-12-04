@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clue_MouldyShelf
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: mouldy_shelf
-  Title: "Mouldy kitchen shelf"
   Text: "On one kitchen shelf the bread has gone mouldy and the herbs have dried to dust. Everything else in the kitchen is fresh."
   Optional: 0
   Check:

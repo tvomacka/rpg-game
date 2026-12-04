@@ -23,13 +23,23 @@ namespace RpgGame.Tests.EditMode
         private const string ProjectPath = "Assets/_Project/Dialogue/FirstCase.yarnproject";
         private static readonly string[] Npcs = { "NPC_Mira", "NPC_Hollen" };
 
-        /// <summary>The pairs #24 asks for at least: (person, any of these entries).</summary>
+        /// <summary>The pairs #24 asks for at least, as topics since #29: (person, any of these topics).</summary>
         private static readonly (string Person, string[] AnyOf)[] RequiredPairs =
         {
-            ("Hollen", new[] { "mira_heart_drops" }),                // Mira: Hollen always asked after the heart
-            ("Hollen", new[] { "chalk_dust_boots", "chalk_circle" }), // the powder on his boots, or the circle
-            ("Mira", new[] { "picked_hairbrush" }),
-            ("Hollen", new[] { "brazier_papers" }),                  // the loan note
+            ("Hollen", new[] { "aldric_heart" }),        // Mira: Hollen always asked after the heart
+            ("Hollen", new[] { "dust_boots", "rug" }),   // the powder on his boots, or the circle
+            ("Mira", new[] { "hairbrush" }),
+            ("Hollen", new[] { "brazier_papers" }),      // the loan note
+        };
+
+        /// <summary>
+        /// Reactions that depend on which lines the presented topic has (#29): (node, the line it checks, where it goes
+        /// with that line, where it goes without).
+        /// </summary>
+        private static readonly (string Node, string Line, string With, string Without)[] LineDependent =
+        {
+            ("Hollen_Present_Heart", "mira_heart_drops", "Hollen_Present_MirasWord", "Hollen_Present_Drops"),
+            ("Mira_Present_Heart", "hollen_heart", "Mira_Present_HollensWord", "Mira_Present_Drops"),
         };
 
         /// <summary>Words that would turn an observation into a verdict. Side-by-side entries must never use them.</summary>
@@ -91,13 +101,36 @@ namespace RpgGame.Tests.EditMode
                 foreach ((string entry, string destination) in Pairs(person))
                 {
                     count++;
-                    Assert.That(_case.FindClue(entry), Is.Not.Null, $"{person} reacts to '{entry}', which isn't a journal entry of the case");
+                    Assert.That(_case.FindTopic(entry), Is.Not.Null, $"{person} reacts to '{entry}', which isn't a journal topic of the case");
                     Assert.That(project.NodeNames, Does.Contain(destination), $"{person}'s reaction to '{entry}' jumps to a missing node");
                     Assert.That(destination, Does.StartWith(person + "_"), $"{person}'s reaction to '{entry}' is someone else's node");
                 }
             }
 
             Assert.That(count, Is.GreaterThanOrEqualTo(8), "Suspiciously few authored pairs; is the parsing still right?");
+        }
+
+        /// <summary>
+        /// #29: presenting "Aldric's heart" gets a different reaction depending on its lines. Hollen answers Mira's word
+        /// once it is in the topic, otherwise the drops; Mira answers Hollen's word once it is there, otherwise the drops.
+        /// The line checked must be a line of the topic presented.
+        /// </summary>
+        [Test]
+        public void ReactionsToATopic_DependOnWhichLinesItHas()
+        {
+            foreach ((string node, string line, string with, string without) in LineDependent)
+            {
+                Assert.That(_nodes.ContainsKey(node), Is.True, $"No {node}");
+                List<string> body = _nodes[node];
+                Assert.That(body[0], Is.EqualTo($"<<if has_clue(\"{line}\")>>"), $"{node} must branch on the line '{line}'");
+                Assert.That(body[1], Is.EqualTo($"<<jump {with}>>"));
+                Assert.That(body[2], Is.EqualTo("<<else>>"));
+                Assert.That(body[3], Is.EqualTo($"<<jump {without}>>"));
+                Assert.That(_case.FindTopic("aldric_heart").Contains(_case.FindClue(line)), Is.True, $"'{line}' isn't a line of the heart topic");
+            }
+
+            Assert.That(Pairs("Hollen").Single(p => p.Entry == "aldric_heart").Destination, Is.EqualTo("Hollen_Present_Heart"));
+            Assert.That(Pairs("Mira").Single(p => p.Entry == "aldric_heart").Destination, Is.EqualTo("Mira_Present_Heart"));
         }
 
         [Test]
@@ -182,7 +215,7 @@ namespace RpgGame.Tests.EditMode
                     Assert.That(Regex.IsMatch(literal, @"(?<![A-Za-z])" + Regex.Escape(v) + @"(?![A-Za-z])", RegexOptions.IgnoreCase), Is.False,
                         $"{c.Id} retypes the value \"{v}\" instead of quoting it");
 
-                string resolved = ClueText.Title(c, _case) + " " + ClueText.BaseText(c, _case);
+                string resolved = ClueText.Title(_case.TopicOf(c), _case) + " " + ClueText.BaseText(c, _case);
                 Assert.That(CaseValidation.Unresolved(resolved), Is.Null, $"{c.Id} leaves a placeholder");
                 Match verdict = Conclusion.Match(resolved);
                 Assert.That(verdict.Success, Is.False, $"{c.Id} concludes ('{verdict.Value}'): \"{resolved}\"");
@@ -200,7 +233,6 @@ namespace RpgGame.Tests.EditMode
             {
                 var c = ScriptableObject.CreateInstance<ClueDefinition>();
                 c.Id = id;
-                c.Title = id;
                 c.Text = text;
                 created.Add(c);
                 return c;
@@ -255,9 +287,13 @@ namespace RpgGame.Tests.EditMode
             Assert.That(bridge.Presented, Is.Empty);
             Assert.That(bridge.IsInJournal("no_such_entry"), Is.False);
             Assert.That(bridge.IsInJournal("brazier_papers"), Is.False, "Not found yet");
-            Assert.That(bridge.Title("brazier_papers"), Is.EqualTo("Half-burnt papers"));
+            Assert.That(bridge.Title("brazier_papers"), Is.EqualTo("The papers in the brazier"));
             bridge.AddClue("brazier_papers");
             Assert.That(bridge.IsInJournal("brazier_papers"), Is.True);
+            Assert.That(bridge.IsInJournal("aldric_heart"), Is.False);
+            bridge.AddClue("heart_tonic");
+            Assert.That(bridge.IsInJournal("aldric_heart"), Is.True, "A topic is in the journal once any of its lines is");
+            Assert.That(bridge.IsInJournal("heart_tonic"), Is.False, "Presenting presents topics, not single lines");
             Assert.That(DialogueBridge.FunctionNames, Does.Contain(DialogueBridge.PresentedFunction));
         }
     }

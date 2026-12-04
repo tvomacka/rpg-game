@@ -6,9 +6,10 @@ using UnityEngine.UI;
 namespace RpgGame.Investigation
 {
     /// <summary>
-    /// Placeholder uGUI journal: a panel listing the found clues with their text (J key or the Journal button), and a
-    /// short "New clue" notification whenever one is found. Entries are rebuilt from what the case has recorded
-    /// (<see cref="ClueText.Journal"/>): a skill finding, once written, stays even if the skill is toggled off.
+    /// Placeholder uGUI journal: a panel listing the topics found so far, each with its lines (J key or the Journal
+    /// button), and one short "Journal updated: &lt;topic&gt;" notification per event, however many lines it added
+    /// (#29, see <see cref="JournalNotifications"/>). Entries are rebuilt from what the case has recorded
+    /// (<see cref="ClueText.Lines"/>): a skill finding, once written, stays even if the skill is toggled off.
     /// </summary>
     public sealed class JournalUi : MonoBehaviour
     {
@@ -28,11 +29,11 @@ namespace RpgGame.Investigation
         [SerializeField] private Text _notificationText;
         [SerializeField, Min(0.5f)] private float _notificationSeconds = 3.5f;
 
-        [Header("Tabs (M4): Clues | Conversations")]
-        [SerializeField] private Button _cluesTab;
+        [Header("Tabs (M4): Notes | Conversations")]
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("_notesTab")] private Button _notesTab;
         [SerializeField] private Button _conversationsTab;
-        [SerializeField] private GameObject _cluesView;
-        [SerializeField] private ScrollRect _cluesScroll;
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("_notesView")] private GameObject _notesView;
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("_notesScroll")] private ScrollRect _notesScroll;
         [SerializeField] private GameObject _conversationsView;
         [Tooltip("Optional. Without it there's no Conversations tab content.")]
         [SerializeField] private RpgGame.Dialogue.CaseDialogue _dialogue;
@@ -46,15 +47,15 @@ namespace RpgGame.Investigation
         [Tooltip("The dialogue window entries are presented to. Optional: without it there are no Present buttons.")]
         [SerializeField] private RpgGame.Dialogue.DialogueUi _dialogueUi;
 
-        public enum Tab { Clues, Conversations }
+        public enum Tab { Notes, Conversations }
 
         private static readonly Color ActiveTabColor = new(0.45f, 0.36f, 0.2f, 0.98f);
         private static readonly Color InactiveTabColor = new(0.2f, 0.16f, 0.1f, 0.9f);
 
         private readonly List<Button> _personButtons = new();
         private readonly List<JournalEntryView> _entries = new();
-        private readonly List<string> _recent = new(); // new clues in the notification currently showing
-        private readonly List<string> _recentUpdates = new(); // journal updates in it
+        private JournalNotifications _notifications;
+        private readonly List<string> _highlightedLines = new(); // clue ids a "noted" marker highlighted
         private InputAction _toggle;
         private InputAction _cancel;
         private float _notificationUntil;
@@ -67,20 +68,24 @@ namespace RpgGame.Investigation
         public IReadOnlyList<JournalEntryView> Entries => _entries;
         public bool IsNotificationVisible => _notification != null && _notification.activeSelf;
         public string NotificationText => _notificationText != null ? _notificationText.text : null;
-        public Tab ActiveTab { get; private set; } = Tab.Clues;
+        public Tab ActiveTab { get; private set; } = Tab.Notes;
         /// <summary>Whose conversations the Conversations tab shows; null before anyone was talked to.</summary>
         public string SelectedPerson { get; private set; }
         /// <summary>The people listed on the Conversations tab, in the order they were first talked to.</summary>
         public IReadOnlyList<string> ConversationPeople => _dialogue != null ? _dialogue.Log.People : System.Array.Empty<string>();
         public RpgGame.Dialogue.ConversationHistoryView ConversationHistory => _history;
-        /// <summary>The clue a "noted" marker last opened; null if none.</summary>
-        public string HighlightedClueId { get; private set; }
+        /// <summary>The topic a "noted" marker last opened; null if none.</summary>
+        public string HighlightedTopicId { get; private set; }
+        /// <summary>The clues whose lines that marker highlighted.</summary>
+        public IReadOnlyList<string> HighlightedLineIds => _highlightedLines;
+        /// <summary>How many "Journal updated" notifications have been shown (#29: one per event).</summary>
+        public int NotificationCount => _notifications?.Count ?? 0;
 
         private void Awake()
         {
             if (_personTemplate != null) _personTemplate.gameObject.SetActive(false);
             if (_history != null) _history.IsLive = false; // a history to read: it stays where the player left it
-            if (_cluesTab != null) _cluesTab.onClick.AddListener(() => ShowTab(Tab.Clues));
+            if (_notesTab != null) _notesTab.onClick.AddListener(() => ShowTab(Tab.Notes));
             if (_conversationsTab != null) _conversationsTab.onClick.AddListener(() => ShowTab(Tab.Conversations));
             if (_entryTemplate != null) _entryTemplate.gameObject.SetActive(false);
             if (_panel != null) _panel.SetActive(false);
@@ -113,6 +118,7 @@ namespace RpgGame.Investigation
         private void Subscribe()
         {
             if (_subscribed || _case == null || _case.State == null) return;
+            _notifications ??= new JournalNotifications(_case.Definition);
             _case.State.OnClueFound += HandleClueFound;
             _case.State.OnClueUpdated += HandleClueUpdated;
             if (_dialogue != null) _dialogue.Log.Changed += HandleConversationChanged;
@@ -141,12 +147,19 @@ namespace RpgGame.Investigation
             if (IsNotificationVisible && Time.unscaledTime >= _notificationUntil)
             {
                 _notification.SetActive(false);
-                _recent.Clear();
-                _recentUpdates.Clear();
+                _notifications?.Expire();
             }
 
             // A conversation opened or closed, or its question menu came up or went: the Present buttons follow.
             if (CurrentPresentState() != _presentState) RefreshPresent();
+        }
+
+        /// <summary>
+        /// Everything recorded this frame is one event (an inspection, a reaction's commands): one notification (#29).
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (_notifications != null && _notifications.Flush()) ShowNotification();
         }
 
         /// <summary>Who is being talked to (null: nobody), and whether an entry can be presented to them right now.</summary>
@@ -164,20 +177,23 @@ namespace RpgGame.Investigation
         private void ApplyPresent(JournalEntryView e)
         {
             (string person, bool enabled) = _presentState;
-            bool presented = person != null && _dialogueUi.Log != null && _dialogueUi.Log.IsPresented(person, e.ClueId);
+            bool presented = person != null && _dialogueUi.Log != null && _dialogueUi.Log.IsPresented(person, e.TopicId);
             e.SetPresent(person != null, enabled, presented, id => Present(id));
         }
 
-        /// <summary>Presents an entry to the person being talked to (#24). False if that isn't possible right now.</summary>
-        public bool Present(string clueId)
+        /// <summary>Presents a topic to the person being talked to (#24, #29). False if that isn't possible right now.</summary>
+        public bool Present(string topicId)
         {
-            bool done = _dialogueUi != null && _dialogueUi.Present(clueId);
+            bool done = _dialogueUi != null && _dialogueUi.Present(topicId);
             if (done) RefreshPresent();
             return done;
         }
 
-        /// <summary>The journal entry view for a clue, or null if it isn't listed.</summary>
-        public JournalEntryView Entry(string clueId) => _entries.Find(e => e.ClueId == clueId);
+        /// <summary>The journal entry view for a topic, or null if it isn't listed.</summary>
+        public JournalEntryView Entry(string topicId) => _entries.Find(e => e.TopicId == topicId);
+
+        /// <summary>The entry view of the topic a clue is a line of, or null if that line isn't listed.</summary>
+        public JournalEntryView EntryForLine(string clueId) => _entries.Find(e => e.LineText(clueId) != null);
 
         public void Toggle()
         {
@@ -217,34 +233,49 @@ namespace RpgGame.Investigation
             ShowTab(Tab.Conversations);
         }
 
-        /// <summary>A conversation's "noted" marker: open the journal at that clue and mark it.</summary>
-        public void ShowClue(string clueId)
+        /// <summary>A conversation's "noted" marker: open the journal at its topic with the lines it noted highlighted.</summary>
+        public void ShowNote(RpgGame.Dialogue.JournalNote note)
+        {
+            if (note != null) ShowTopic(note.TopicId, note.LineIds);
+        }
+
+        /// <summary>Opens the journal at the topic <paramref name="clueId"/> is a line of, with that line highlighted.</summary>
+        public void ShowLine(string clueId)
+        {
+            JournalTopic topic = _case != null && _case.Definition != null ? _case.Definition.TopicOf(clueId) : null;
+            if (topic != null) ShowTopic(topic.Id, new[] { clueId });
+        }
+
+        /// <summary>Opens the journal at a topic and highlights the lines of <paramref name="clueIds"/> there.</summary>
+        public void ShowTopic(string topicId, IEnumerable<string> clueIds)
         {
             RememberConversationScroll(); // a link followed from the Conversations tab: coming back finds the same place
-            HighlightedClueId = clueId;
-            ActiveTab = Tab.Clues;
+            HighlightedTopicId = topicId;
+            _highlightedLines.Clear();
+            if (clueIds != null) _highlightedLines.AddRange(clueIds);
+            ActiveTab = Tab.Notes;
             Open(); // rebuilds the entries, applies the highlight and the tab
-            JournalEntryView entry = _entries.Find(e => e.ClueId == clueId);
-            if (entry == null || _cluesScroll == null) return;
+            JournalEntryView entry = _entries.Find(e => e.TopicId == topicId);
+            if (entry == null || _notesScroll == null) return;
 
             // Scroll so the entry's top is in view.
             Canvas.ForceUpdateCanvases();
-            RectTransform content = _cluesScroll.content, viewport = _cluesScroll.viewport;
+            RectTransform content = _notesScroll.content, viewport = _notesScroll.viewport;
             float hidden = content.rect.height - viewport.rect.height;
             if (hidden <= 0f) return;
             float top = -((RectTransform)entry.transform).anchoredPosition.y - ((RectTransform)entry.transform).rect.height * (1f - ((RectTransform)entry.transform).pivot.y);
-            _cluesScroll.verticalNormalizedPosition = Mathf.Clamp01(1f - top / hidden);
+            _notesScroll.verticalNormalizedPosition = Mathf.Clamp01(1f - top / hidden);
         }
 
         private void ApplyTab()
         {
-            bool clues = ActiveTab == Tab.Clues;
-            if (_cluesView != null) _cluesView.SetActive(clues);
-            if (_conversationsView != null) _conversationsView.SetActive(!clues);
-            if (clues) _shownPerson = null;
-            Tint(_cluesTab, clues);
-            Tint(_conversationsTab, !clues);
-            if (!clues) RefreshConversations();
+            bool notes = ActiveTab == Tab.Notes;
+            if (_notesView != null) _notesView.SetActive(notes);
+            if (_conversationsView != null) _conversationsView.SetActive(!notes);
+            if (notes) _shownPerson = null;
+            Tint(_notesTab, notes);
+            Tint(_conversationsTab, !notes);
+            if (!notes) RefreshConversations();
         }
 
         private static void Tint(Button tab, bool active)
@@ -306,7 +337,7 @@ namespace RpgGame.Investigation
             if (_history != null && _dialogue != null)
             {
                 bool inPlace = _shownPerson != null && _shownPerson == SelectedPerson;
-                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowClue, false,
+                _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowNote, false,
                     _presentState.Person != null ? (System.Action<string>)(id => Present(id)) : null, _presentState.Enabled);
                 if (!inPlace && SelectedPerson != null)
                 {
@@ -317,49 +348,39 @@ namespace RpgGame.Investigation
             }
         }
 
-        /// <summary>The journal text shown for a clue, or null if it isn't listed.</summary>
-        public string EntryText(string clueId)
+        /// <summary>
+        /// The plain journal text of a clue's line (its text, then its skill finding on the next line), as listed under
+        /// its topic; null if it isn't listed.
+        /// </summary>
+        public string LineText(string clueId)
         {
             foreach (JournalEntryView e in _entries)
-                if (e.ClueId == clueId) return e.Body;
+                if (e.LineText(clueId) is { } text) return text;
             return null;
         }
 
+        /// <summary>A line was added to a topic. Shown with whatever else this frame records (<see cref="LateUpdate"/>).</summary>
         private void HandleClueFound(ClueDefinition clue)
         {
             Rebuild();
-            _recent.Add(ClueText.Title(clue, _case.Definition));
-            ShowNotification();
+            _notifications?.Changed(clue);
         }
 
-        /// <summary>
-        /// The journal changed for something already known (a skill finding, or herbs seen earlier now recorded):
-        /// "Journal updated", not counted as a new clue.
-        /// </summary>
+        /// <summary>A known line gained its skill finding, or herbs seen earlier are now recorded: the same, one notification per event.</summary>
         private void HandleClueUpdated(ClueDefinition clue)
         {
             Rebuild();
-            _recentUpdates.Add(ClueText.Title(clue, _case.Definition));
-            ShowNotification();
+            _notifications?.Changed(clue);
         }
 
-        /// <summary>
-        /// One line for whatever happened while it shows: the latest of each kind by name, the rest counted, e.g.
-        /// "New clue: Withered herbs (desk window) · Journal updated: Healthy herbs (far window)".
-        /// </summary>
+        /// <summary>"Journal updated: &lt;topic&gt;", naming each topic the event changed once, e.g. "Journal updated: The dust on Hollen's boots".</summary>
         private void ShowNotification()
         {
-            if (_notification == null) return;
-            var parts = new List<string>();
-            if (_recent.Count > 0) parts.Add("New clue: " + Latest(_recent));
-            if (_recentUpdates.Count > 0) parts.Add("Journal updated: " + Latest(_recentUpdates));
-            _notificationText.text = string.Join(" · ", parts);
+            if (_notification == null || _notifications == null) return;
+            _notificationText.text = _notifications.Text;
             _notification.SetActive(true);
             _notificationUntil = Time.unscaledTime + _notificationSeconds;
         }
-
-        private static string Latest(List<string> titles) =>
-            titles[titles.Count - 1] + (titles.Count > 1 ? $" (+{titles.Count - 1} more)" : "");
 
         private void Rebuild()
         {
@@ -368,12 +389,12 @@ namespace RpgGame.Investigation
                 if (e != null) Destroy(e.gameObject);
             _entries.Clear();
 
-            foreach (ClueDefinition clue in _case.State.FoundClues)
+            foreach (JournalTopic topic in _case.State.FoundTopics())
             {
                 JournalEntryView view = Instantiate(_entryTemplate, _entryParent);
-                view.name = "Entry_" + clue.Id;
-                view.Show(clue.Id, ClueText.Title(clue, _case.Definition), ClueText.Journal(clue, _case.State));
-                if (clue.Id == HighlightedClueId) view.SetHighlighted(true);
+                view.name = "Entry_" + topic.Id;
+                view.Show(topic.Id, ClueText.Title(topic, _case.Definition), ClueText.Lines(topic, _case.State));
+                if (topic.Id == HighlightedTopicId) view.SetHighlighted(_highlightedLines);
                 view.gameObject.SetActive(true);
                 ApplyPresent(view);
                 _entries.Add(view);

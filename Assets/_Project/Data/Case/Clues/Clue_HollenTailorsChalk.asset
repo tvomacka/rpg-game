@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Clue_HollenTailorsChalk
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: hollen_tailors_chalk
-  Title: "Hollen: the dust on his boots"
+  Speaker: Hollen
   Text: "Hollen says the dust is tailor's chalk, which his cutters mark the cloth with before every cut: {tailors_chalk}."
   Facts:
   - Key: tailors_chalk

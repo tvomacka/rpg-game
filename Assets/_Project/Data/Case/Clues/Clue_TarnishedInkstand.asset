@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clue_TarnishedInkstand
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: tarnished_inkstand
-  Title: "Tarnished inkstand"
   Text: "The brass inkstand on the desk has tarnished dark."
   Facts: []
   RecordedOnlyAfterAnyOf: []

@@ -4,21 +4,21 @@ using UnityEngine;
 namespace RpgGame.Investigation
 {
     /// <summary>
-    /// One thing the player can find. Inspecting an object grants its clues (see <c>InteractableDefinition.Clues</c>);
-    /// the journal lists the found ones. A skill check can add text only a skilled investigator notices, or gate the
-    /// whole clue (DESIGN.md §6: skills decide what you notice, never what you conclude). Titles are neutral: what and
-    /// where, never what it means.
+    /// One thing the player can find. Inspecting an object grants its clues (see <c>InteractableDefinition.Clues</c>).
+    /// In the journal a clue is a line of one topic (<see cref="JournalTopic"/>, #29), which carries the neutral title.
+    /// A skill check can add text only a skilled investigator notices, or gate the whole clue (DESIGN.md §6: skills
+    /// decide what you notice, never what you conclude).
     /// </summary>
     [CreateAssetMenu(menuName = "RpgGame/Clue", fileName = "Clue")]
     public sealed class ClueDefinition : ScriptableObject
     {
-        [Tooltip("Stable id, unique within the case. Dialogue (M4) refers to clues by it.")]
+        [Tooltip("Stable id, unique within the case: the journal line's id. Dialogue (M4) refers to clues by it.")]
         public string Id;
 
-        [Tooltip("Neutral: what and where (\"Healthy herbs (far window)\"), never an interpretation.")]
-        public string Title;
+        [Tooltip("Who said it, for a statement (\"Mira\"); its text names them too. Empty: an observation.")]
+        public string Speaker;
 
-        [Tooltip("What the journal says once it's found.")]
+        [Tooltip("What the journal line says once it's found. A side-by-side entry: its two statements, one per line.")]
         [TextArea(2, 6)] public string Text;
 
         [Tooltip("Values its texts (and its objects' inspect texts) insert as {key}, so each is written once.")]
@@ -52,5 +52,12 @@ namespace RpgGame.Investigation
 
         /// <summary>This entry puts two others side by side: a contradiction the player exposed, as an observation.</summary>
         public bool IsContradiction => SideBySide != null && SideBySide.Count > 0;
+
+        /// <summary>The kind of journal line its text makes (#29). Its skill finding, if any, is a line of its own.</summary>
+        public JournalLineKind Kind =>
+            IsContradiction ? JournalLineKind.Contradiction
+            : FoundOnlyIfCheckPasses ? JournalLineKind.SkillFinding
+            : !string.IsNullOrWhiteSpace(Speaker) ? JournalLineKind.Statement
+            : JournalLineKind.Observation;
     }
 }

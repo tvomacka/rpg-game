@@ -82,7 +82,7 @@ Each milestone is one PR, playable in the editor when merged.
 - Scene props the reworked case needs in `FirstCase` (placeholder art is fine): a second study windowsill with healthy
   plants (the comparison), a brass inkstand and a bottle of heart drops on the desk, a side table with Aldric's hairbrush,
   a kitchen shelf with bread and herbs (the second trace), and a wall clock close to the desk with a readable stopped time.
-- Journal UI (J key + button): list of found clues with text; "new clue" notification.
+- Journal UI (J key + button): list of found clues with text; "new clue" notification. *(Since #29: topics, see M4c.)*
 - Tests: EditMode — clue granted once, skill gate pass/fail, event fires.
 
 **M4 — Dialogue**
@@ -119,6 +119,25 @@ Each milestone is one PR, playable in the editor when merged.
   button and a drop both start a reaction, a pair records its contradiction once, fallbacks and patience, the removed
   questions are gone, the reaction line is visible on screen with the journal open.
 
+**M4c — Topic-based journal ([#29](https://github.com/tvomacka/rpg-game/issues/29))**
+- The journal lists **topics**, one per subject, each gaining **lines** as the investigation goes on. Every clue above is
+  a line of exactly one topic (`CaseDefinition.Topics`); clues keep their facts, skill checks and trace data, so the
+  later trace simulation still produces clues.
+- Topics (neutral titles: a person, place or object): The herbs by the desk window (withered herbs) · The herbs by the
+  far window (healthy herbs) · The inkstand on the desk · The wall clock (+ Arcane Sense) · The rug (chalk circle, optional
+  two-layer reading) · Aldric's heart (heart tonic, Mira's word, Hollen's word, side by side) · Aldric's hairbrush · The
+  kitchen shelf · Mira: the night before last (+ Medicine) · Hollen's evening (alibi) · The dust on Hollen's boots (the dust
+  + Arcane Sense, his "tailor's chalk", side by side) · The papers in the brazier.
+- Line kinds: observation; statement (names who said it); skill finding ("[Skill] …", its own line, kept once recorded);
+  contradiction ("Side by side:" and the two statements, one per line, no verdict).
+- **One "Journal updated: <topic>" notification per event**, however many lines it adds; a topic that gains another line
+  while its notification shows keeps it up; a new event replaces the notification instead of piling onto it. It names at most two topics, then "and N more" (owner, PR #32), so it never overflows. The journal's tabs are **Notes** and **Conversations**. Gradual build-up still applies (the far-window herbs join with the first
+  abnormal trace: two topics, one notification).
+- Presenting presents a topic; a reaction may depend on which lines it has ("Aldric's heart" with Mira's word in it gets
+  Hollen's answer to her; with only the drops, his answer to the drops). The Conversations tab's "noted" markers open
+  the topic and highlight the lines they noted. F3 shows topic ids and line ids (a finding line is `<clue>.finding`).
+- Tests: EditMode `TopicJournalTests` (grouping, neutral titles, no retyped facts, one topic and one notification per
+  action, the boot-dust presentation); PlayMode the boot-dust presentation, line-dependent reactions, markers.
 **M5 — Conclusion and endings**
 - "Close the case" panel in the journal: pick culprit + method, confirm. Confirming asks once more ("Are you sure? The case will be closed.").
 - **The panel must not give the answer away** (owner, #7). No list of whole methods: the method is built from four

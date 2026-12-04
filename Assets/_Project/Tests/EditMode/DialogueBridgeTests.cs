@@ -50,10 +50,10 @@ namespace RpgGame.Tests.EditMode
         {
             var c = ScriptableObject.CreateInstance<ClueDefinition>();
             c.Id = id;
-            c.Title = title;
             c.Text = text;
             _created.Add(c);
             _case.Clues.Add(c);
+            _case.Topics.Add(new JournalTopic { Id = id, Title = title, Lines = { c } }); // #29: the title is the topic's
             return c;
         }
 

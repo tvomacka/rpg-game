@@ -93,7 +93,7 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>
         /// M3: a few clues found, the rug folded back over the revealed chalk circle, the clock just inspected
-        /// (popup with its Arcane Sense reading, "new clue" notification) and the journal open.
+        /// (popup with its Arcane Sense reading, "Journal updated" notification) and the journal open, one entry per topic.
         /// </summary>
         [UnityTest, Timeout(90000)]
         public IEnumerator CaptureJournalInPlayMode()
@@ -268,7 +268,7 @@ namespace RpgGame.Tests.PlayMode
             yield return UntilOptions();
             journal.Open();
             yield return null;
-            Assert.That(journal.Present("mira_heart_drops"), Is.True);
+            Assert.That(journal.Present("aldric_heart"), Is.True);
             while (dialogue.IsWaitingOnOptions) yield return null;
             yield return UntilOptions();
             yield return null;
@@ -283,6 +283,65 @@ namespace RpgGame.Tests.PlayMode
             dialogue.GetComponent<Canvas>().planeDistance = 1f;
             journal.GetComponent<Canvas>().planeDistance = 0.8f;
             yield return Capture(cam, "024-Present.png", width: 1920, height: 1080);
+        }
+
+        /// <summary>
+        /// #29: topics. Hollen is shown the dust on his boots: his "tailor's chalk" and the side-by-side line join that one
+        /// topic, under one "Journal updated" notification. The journal is open at it, the new side-by-side line
+        /// highlighted as a "noted" marker leaves it, with "Aldric's heart" and the wall clock listed too. Writes
+        /// 029-Topics.png (1920×1080).
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureTopicsInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var runner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
+            var dialogue = Object.FindAnyObjectByType<RpgGame.Dialogue.DialogueUi>();
+            var journal = Object.FindAnyObjectByType<RpgGame.Investigation.JournalUi>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+            foreach (string id in new[] { "stopped_clock", "heart_tonic", "mira_heart_drops", "chalk_dust_boots" })
+                runner.Notice(runner.Definition.FindClue(id));
+
+            Interactable hollen = null;
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                if (it.name == "NPC_Hollen") hollen = it;
+            interactor.Interact(hollen);
+            float deadline = Time.time + 30f;
+            System.Collections.IEnumerator UntilOptions()
+            {
+                while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+                {
+                    if (dialogue.IsWaitingOnLine) dialogue.Advance();
+                    yield return null;
+                }
+
+                Assert.That(dialogue.IsWaitingOnOptions, Is.True, "Hollen's questions never came up");
+            }
+
+            yield return UntilOptions();
+            // The setup above was one event (one notification for its three topics): let it go first.
+            while (journal.IsNotificationVisible && Time.time < deadline + 10f) yield return null;
+            journal.Open();
+            yield return null;
+            Assert.That(journal.Present("dust_boots"), Is.True);
+            while (dialogue.IsWaitingOnOptions) yield return null;
+            yield return UntilOptions();
+            yield return null; // the notification shows at the end of the frame
+            journal.ShowLine("contradiction_chalk");
+            yield return new WaitForSeconds(1f); // camera settles, Hollen turns
+            Assert.That(journal.NotificationText, Is.EqualTo("Journal updated: The dust on Hollen's boots"));
+
+            Camera cam = Camera.main;
+            foreach (Canvas c in new[] { dialogue.GetComponent<Canvas>(), journal.GetComponent<Canvas>() })
+            {
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+            }
+            dialogue.GetComponent<Canvas>().planeDistance = 1f;
+            journal.GetComponent<Canvas>().planeDistance = 0.8f;
+            yield return Capture(cam, "029-Topics.png", width: 1920, height: 1080);
         }
 
         /// <summary>The Debug panel open, with ids shown in the journal and the dialogue history; writes 024-Debug.png.</summary>
@@ -310,7 +369,7 @@ namespace RpgGame.Tests.PlayMode
 
             journal.Open();
             yield return null;
-            journal.Present("mira_heart_drops");
+            journal.Present("aldric_heart");
             while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
             {
                 if (dialogue.IsWaitingOnLine) dialogue.Advance();

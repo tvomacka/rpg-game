@@ -81,6 +81,9 @@ namespace RpgGame.Investigation
         public string Title;
         public List<ClueDefinition> Clues = new();
 
+        [Tooltip("The journal's topics (#29). Every clue is a line of exactly one topic.")]
+        public List<JournalTopic> Topics = new();
+
         [Header("Close the case (M5)")]
         [Tooltip("Who the player can name. Fixed: the list never grows or shrinks as the case goes on.")]
         public string CulpritPrompt = "Who is responsible?";
@@ -97,6 +100,13 @@ namespace RpgGame.Investigation
                 if (c != null && c.Id == id) return c;
             return null;
         }
+
+        public JournalTopic FindTopic(string id) => id == null ? null : Topics.Find(t => t != null && t.Id == id);
+
+        /// <summary>The topic <paramref name="clue"/> is a line of; null if none.</summary>
+        public JournalTopic TopicOf(ClueDefinition clue) => clue == null ? null : Topics.Find(t => t != null && t.Contains(clue));
+
+        public JournalTopic TopicOf(string clueId) => TopicOf(FindClue(clueId));
 
         public EndingEntry FindEnding(string id) => Endings.Find(e => e != null && e.Id == id);
         public SuspectEntry FindSuspect(string id) => Suspects.Find(s => s != null && s.Id == id);

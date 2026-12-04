@@ -21,7 +21,6 @@ namespace RpgGame.Tests.EditMode
         {
             var c = ScriptableObject.CreateInstance<ClueDefinition>();
             c.Id = id;
-            c.Title = id + " title";
             c.Text = id + " text";
             c.Check = check;
             c.CheckText = checkText;
@@ -310,6 +309,9 @@ namespace RpgGame.Tests.EditMode
             var c = ScriptableObject.CreateInstance<CaseDefinition>();
             c.Id = "test";
             c.Clues.AddRange(clues);
+            foreach (ClueDefinition clue in clues) // #29: every clue is a line of one topic; here, one topic each
+                if (clue != null && c.TopicOf(clue) == null)
+                    c.Topics.Add(new JournalTopic { Id = "topic_" + clue.Id + c.Topics.Count, Title = "The " + clue.Id, Lines = { clue } });
             _created.Add(c);
             return c;
         }
@@ -346,6 +348,48 @@ namespace RpgGame.Tests.EditMode
         public void Validation_FlagsOneWorkingDescribedTwoWays() =>
             Assert.That(CaseValidation.Validate(Case(Magical("a", "w", tier: 3), Magical("b", "w", tier: 4))),
                 Has.Some.Contains("describe it differently"));
+
+        /// <summary>#29: every clue is a line of exactly one topic, and a side-by-side line shares its sides' topic.</summary>
+        [Test]
+        public void Validation_FlagsClueTopicMistakes()
+        {
+            CaseDefinition c = Case(Clue("a"), Clue("b"));
+            c.Topics.RemoveAt(1);
+            Assert.That(CaseValidation.Validate(c), Has.Some.Contains("'b' is a line of no topic"));
+
+            c = Case(Clue("a"));
+            c.Topics.Add(new JournalTopic { Id = "again", Title = "Again", Lines = { c.Clues[0] } });
+            Assert.That(CaseValidation.Validate(c), Has.Some.Contains("line of both topic"));
+
+            c = Case(Clue("a"));
+            c.Topics.Add(new JournalTopic { Id = "empty", Title = "Empty" });
+            Assert.That(CaseValidation.Validate(c), Has.Some.Contains("'empty' has no lines"));
+
+            ClueDefinition said = Clue("said"), seen = Clue("seen"), both = Clue("both");
+            said.Speaker = "Hollen";
+            said.Text = "Hollen says it.";
+            both.Text = "Hollen said it.\nIt was seen.";
+            both.SideBySide.Add(said);
+            both.SideBySide.Add(seen);
+            c = Case(said, seen, both);
+            Assert.That(CaseValidation.Validate(c), Has.Some.Contains("which is in another topic"));
+            c.Topics.Clear();
+            c.Topics.Add(new JournalTopic { Id = "one", Title = "One", Lines = { said, seen, both } });
+            Assert.That(CaseValidation.Validate(c), Is.Empty);
+
+            both.Text = "Hollen said it; it was seen.";
+            Assert.That(CaseValidation.Validate(c), Has.Some.Contains("one per line"));
+        }
+
+        [Test]
+        public void Validation_FlagsAStatementThatDoesntNameItsSpeaker()
+        {
+            ClueDefinition said = Clue("said");
+            said.Speaker = "Mira";
+            said.Text = "The master took drops.";
+            Assert.That(said.Kind, Is.EqualTo(JournalLineKind.Statement));
+            Assert.That(CaseValidation.Validate(Case(said)), Has.Some.Contains("doesn't start with who said it"));
+        }
 
         [Test]
         public void Validation_FlagsAGateWithoutACheck() =>

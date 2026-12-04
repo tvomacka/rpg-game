@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clue_CircleTwoLayers
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: circle_two_layers
-  Title: "{Layers:circle_fired} layers in the circle"
   Text: "The circle holds {layers:circle_fired} layers of trace: a strong one, {age:circle_fired} old, and under it a faint one, {age:circle_drawn} old."
   Optional: 1
   Check:

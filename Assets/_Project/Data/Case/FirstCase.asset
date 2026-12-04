@@ -33,6 +33,61 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a1c4e7f02b3d4c5e8f9a0b1c2d3e4f51, type: 2}
   - {fileID: 11400000, guid: b2d5f8013c4e4d6f9a0b1c2d3e4f5a62, type: 2}
   - {fileID: 11400000, guid: c3e6a9124d5f4e7a8b1c2d3e4f5a6b73, type: 2}
+  Topics:
+  - Id: herbs_desk_window
+    Title: "The herbs by the desk window"
+    Lines:
+    - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
+  - Id: herbs_far_window
+    Title: "The herbs by the far window"
+    Lines:
+    - {fileID: 11400000, guid: cdcbb0a289354bf0bb6d949df953c64f, type: 2}
+  - Id: inkstand
+    Title: "The inkstand on the desk"
+    Lines:
+    - {fileID: 11400000, guid: 829ffd7953454c7ebffe437e8c63211a, type: 2}
+  - Id: wall_clock
+    Title: "The wall clock"
+    Lines:
+    - {fileID: 11400000, guid: c7a6ce9af17c49238b375a213158e0d8, type: 2}
+  - Id: rug
+    Title: "The rug"
+    Lines:
+    - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
+    - {fileID: 11400000, guid: 09fde03cf1c8459898db79736dd30964, type: 2}
+  - Id: aldric_heart
+    Title: "Aldric's heart"
+    Lines:
+    - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}
+    - {fileID: 11400000, guid: 2df6b07dd19044d892c49a7f434d542a, type: 2}
+    - {fileID: 11400000, guid: a1c4e7f02b3d4c5e8f9a0b1c2d3e4f51, type: 2}
+    - {fileID: 11400000, guid: b2d5f8013c4e4d6f9a0b1c2d3e4f5a62, type: 2}
+  - Id: hairbrush
+    Title: "Aldric's hairbrush"
+    Lines:
+    - {fileID: 11400000, guid: 8e627c45efbc43ac9814ee7c68dc661d, type: 2}
+  - Id: kitchen_shelf
+    Title: "The kitchen shelf"
+    Lines:
+    - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
+  - Id: mira_night_before_last
+    Title: "Mira: the night before last"
+    Lines:
+    - {fileID: 11400000, guid: 5f75507909b144d49585fb406ec44508, type: 2}
+  - Id: hollen_evening
+    Title: "Hollen's evening"
+    Lines:
+    - {fileID: 11400000, guid: bd3858d273344337b4e31ce205faa8b4, type: 2}
+  - Id: dust_boots
+    Title: "The dust on Hollen's boots"
+    Lines:
+    - {fileID: 11400000, guid: 4ad760a5d58045c594b576d515b3a811, type: 2}
+    - {fileID: 11400000, guid: 97f9d21c2ad54a138da21bd4a95c2429, type: 2}
+    - {fileID: 11400000, guid: c3e6a9124d5f4e7a8b1c2d3e4f5a6b73, type: 2}
+  - Id: brazier_papers
+    Title: "The papers in the brazier"
+    Lines:
+    - {fileID: 11400000, guid: 08e03f40943c43dbad7ad1d1f883e246, type: 2}
   CulpritPrompt: "Who is responsible?"
   Suspects:
   - Id: hollen

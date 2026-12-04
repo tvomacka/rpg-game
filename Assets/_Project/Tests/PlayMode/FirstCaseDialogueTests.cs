@@ -86,7 +86,7 @@ namespace RpgGame.Tests.PlayMode
             yield return UntilOptions();
             Assert.That(_ui.Transcript, Has.None.Contains("chalk"), "Looking him over named chalk");
             Assert.That(_case.State.HasClue("chalk_dust_boots"), Is.True);
-            Assert.That(ClueText.Title(_case.Definition.FindClue("chalk_dust_boots"), _case.Definition), Is.EqualTo("Pale dust on Hollen's boots"));
+            Assert.That(_case.Definition.TopicOf("chalk_dust_boots").Title, Is.EqualTo("The dust on Hollen's boots"));
             Assert.That(_ui.OptionTexts, Has.Some.Contains("Where were you"));
             yield return Choose("That's all for now");
             yield return UntilEnded();
@@ -96,7 +96,7 @@ namespace RpgGame.Tests.PlayMode
             yield return UntilOptions();
             Assert.That(_ui.OptionTexts, Has.None.Contains("chalk").And.None.Contains("boots"), "The circle unlocked a question again");
 
-            yield return PresentEntry("chalk_circle");
+            yield return PresentEntry("rug");
             yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("Tailor's chalk"));
         }
 
@@ -112,7 +112,7 @@ namespace RpgGame.Tests.PlayMode
             _case.Notice(_case.Definition.FindClue("chalk_circle"));
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            yield return PresentEntry("chalk_circle");
+            yield return PresentEntry("rug");
             yield return UntilLine(() => _ui.LineText.Contains("Tailor's chalk"));
             Assert.That(_case.State.HasClue("chalk_dust_boots"), Is.True, "Seeing the dust should note it");
             Assert.That(_ui.Transcript, Has.Some.Contains(powder), "The powder was described before the excuse");
@@ -120,12 +120,12 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.LineText, Does.Contain(ClueFacts.Resolve("{tailors_chalk}", _case.Definition)));
             yield return UntilOptions();
 
-            Assert.That(_journal.EntryText("chalk_dust_boots"), Does.Contain(powder));
-            Assert.That(_journal.EntryText("chalk_circle"), Does.Contain(powder));
-            Assert.That(_journal.EntryText("hollen_tailors_chalk"), Does.Contain("waxy").And.Contain("blue and yellow"));
+            Assert.That(_journal.LineText("chalk_dust_boots"), Does.Contain(powder));
+            Assert.That(_journal.LineText("chalk_circle"), Does.Contain(powder));
+            Assert.That(_journal.LineText("hollen_tailors_chalk"), Does.Contain("waxy").And.Contain("blue and yellow"));
             foreach (string line in _ui.Transcript)
                 Assert.That(line, Does.Not.Match(@"\b(lie|lied|lying)\b"), "The game called it a lie");
-            Assert.That(_journal.EntryText("contradiction_chalk"), Does.Contain(powder).And.Contain("blue and yellow"),
+            Assert.That(_journal.LineText("contradiction_chalk"), Does.Contain(powder).And.Contain("blue and yellow"),
                 "His words and the dust, side by side");
         }
 
@@ -150,7 +150,7 @@ namespace RpgGame.Tests.PlayMode
             yield return Choose("Look him over");
             yield return UntilOptions();
             Assert.That(_ui.Transcript, Has.None.Contains("[Arcane Sense]"));
-            Assert.That(_journal.EntryText("chalk_dust_boots"), Is.EqualTo(ClueText.BaseText(boots, _case.Definition)));
+            Assert.That(_journal.LineText("chalk_dust_boots"), Is.EqualTo(ClueText.BaseText(boots, _case.Definition)));
             Assert.That(_ui.OptionTexts, Has.None.Contains("[Arcane Sense]"));
 
             _debugSkills.Toggle(Skill.ArcaneSense); // trained: the option to look closer appears
@@ -161,13 +161,13 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.OptionTexts, Has.None.Contains("chalk"), "Chalk named before the circle was found");
             yield return Choose("[Arcane Sense]");
             yield return UntilLine(() => _ui.LineText == finding);
-            string journal = _journal.EntryText("chalk_dust_boots");
+            string journal = _journal.LineText("chalk_dust_boots");
             Assert.That(journal, Is.EqualTo(ClueText.BaseText(boots, _case.Definition) + "\n" + finding));
             yield return UntilOptions();
             AssertAsked("[Arcane Sense]"); // used: it stays where it was, dimmed
 
             _debugSkills.Toggle(Skill.ArcaneSense);
-            Assert.That(_journal.EntryText("chalk_dust_boots"), Is.EqualTo(journal), "Lost when the skill was toggled off");
+            Assert.That(_journal.LineText("chalk_dust_boots"), Is.EqualTo(journal), "Lost when the skill was toggled off");
             Assert.That((found, updated), Is.EqualTo((1, 1)), "Found once, then the finding added once");
         }
 
@@ -205,18 +205,18 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.LineText, Is.EqualTo(finding), "The finding line must be exactly the journal's");
             Assert.That(_ui.Speaker, Is.Empty, "The finding is the investigator's, not Mira's");
             Assert.That(_case.State.HasFinding(clue), Is.True);
-            Assert.That(_journal.EntryText("mira_lost_time"), Is.EqualTo(ClueText.BaseText(clue, _case.Definition) + "\n" + finding));
+            Assert.That(_journal.LineText("mira_lost_time"), Is.EqualTo(ClueText.BaseText(clue, _case.Definition) + "\n" + finding));
             Assert.That((found, updated), Is.EqualTo((1, 0)), "One new clue with its finding, not 'new' then 'updated'");
 
             _debugSkills.Toggle(Skill.Medicine); // untrained again
-            string journal = _journal.EntryText("mira_lost_time");
+            string journal = _journal.LineText("mira_lost_time");
             yield return UntilOptions();
             yield return Choose("That's all for now");
             yield return UntilEnded();
 
             yield return TellLostTime(expectFinding: true); // what was learned is still shown
             Assert.That(_ui.LineText, Is.EqualTo(finding));
-            Assert.That(_journal.EntryText("mira_lost_time"), Is.EqualTo(journal), "The journal changed");
+            Assert.That(_journal.LineText("mira_lost_time"), Is.EqualTo(journal), "The journal changed");
             Assert.That(_case.State.FoundClues.Count(c => c == clue), Is.EqualTo(1));
             Assert.That((found, updated), Is.EqualTo((1, 0)), "Recorded again");
         }
@@ -230,7 +230,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_case.State.HasClue(clue), Is.True, "What she said is noted");
             Assert.That(_case.State.HasFinding(clue), Is.False);
             Assert.That(_ui.Transcript, Has.None.Contains("[Medicine]"));
-            Assert.That(_journal.EntryText("mira_lost_time"), Is.EqualTo(ClueText.BaseText(clue, _case.Definition)));
+            Assert.That(_journal.LineText("mira_lost_time"), Is.EqualTo(ClueText.BaseText(clue, _case.Definition)));
             Assert.That(_ui.OptionTexts, Has.None.Contains("[Medicine]"), "Medicine offered while untrained");
 
             _debugSkills.Toggle(Skill.Medicine);
@@ -242,8 +242,8 @@ namespace RpgGame.Tests.PlayMode
             yield return Choose("[Medicine]");
             string finding = ClueText.Finding(clue, _case.Definition);
             yield return UntilLine(() => _ui.LineText == finding);
-            Assert.That(_journal.EntryText("mira_lost_time"), Is.EqualTo(ClueText.BaseText(clue, _case.Definition) + "\n" + finding));
-            Assert.That(_journal.NotificationText, Does.Contain("Journal updated: " + ClueText.Title(clue, _case.Definition)));
+            Assert.That(_journal.LineText("mira_lost_time"), Is.EqualTo(ClueText.BaseText(clue, _case.Definition) + "\n" + finding));
+            Assert.That(_journal.NotificationText, Does.Contain("Journal updated: " + ClueText.Title(_case.Definition.TopicOf(clue), _case.Definition)));
             yield return UntilOptions();
             AssertAsked("[Medicine]"); // used: it stays where it was, dimmed
         }
@@ -367,11 +367,15 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(tab.Lines, Does.Contain(clueLine));
             AssertMarkers(tab, clueLine, "mira_lost_time");
 
-            ConversationEntryView marked = tab.Entries.First(e => e.MarkerClueIds.Count > 0);
-            Assert.That(marked.ClickMarker("mira_lost_time"), Is.True);
-            Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Clues), "The marker should open the clue");
-            Assert.That(_journal.HighlightedClueId, Is.EqualTo("mira_lost_time"));
-            Assert.That(_journal.Entries.First(e => e.ClueId == "mira_lost_time").IsHighlighted, Is.True);
+            ConversationEntryView marked = tab.Entries.First(e => e.MarkerTopicIds.Count > 0);
+            Assert.That(marked.ClickMarker("mira_night_before_last"), Is.True);
+            Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Notes), "The marker should open the topic");
+            Assert.That(_journal.HighlightedTopicId, Is.EqualTo("mira_night_before_last"));
+            Assert.That(_journal.HighlightedLineIds, Is.EqualTo(new[] { "mira_lost_time" }), "...with the line highlighted");
+            JournalEntryView topic = _journal.Entry("mira_night_before_last");
+            Assert.That(topic.IsHighlighted, Is.True);
+            Assert.That(topic.HighlightedLineIds, Does.Contain("mira_lost_time"));
+            Assert.That(topic.Body, Does.Contain(JournalEntryView.HighlightColour), "The highlighted line isn't marked on screen");
         }
 
         /// <summary>
@@ -704,13 +708,14 @@ namespace RpgGame.Tests.PlayMode
             if (fresh != null) Assert.That(label.color.grayscale, Is.LessThan(fresh.color.grayscale), "Asked isn't dimmer than new");
         }
 
-        /// <summary>Exactly one entry has a marker: the line that recorded <paramref name="clueId"/>.</summary>
-        private static void AssertMarkers(ConversationHistoryView view, string line, string clueId)
+        /// <summary>Exactly one entry has a marker: the line that recorded <paramref name="clueId"/>, linking to its topic and that line (#29).</summary>
+        private void AssertMarkers(ConversationHistoryView view, string line, string clueId)
         {
-            var marked = view.Entries.Select((e, i) => (e, i)).Where(x => x.e.MarkerClueIds.Count > 0).ToList();
+            var marked = view.Entries.Select((e, i) => (e, i)).Where(x => x.e.MarkerTopicIds.Count > 0).ToList();
             Assert.That(marked.Count, Is.EqualTo(1), "Markers on lines that recorded nothing: " + string.Join(" | ", marked.Select(x => view.Lines[x.i])));
             Assert.That(view.Lines[marked[0].i], Is.EqualTo(line));
-            Assert.That(marked[0].e.MarkerClueIds, Is.EqualTo(new[] { clueId }));
+            Assert.That(marked[0].e.MarkerTopicIds, Is.EqualTo(new[] { _case.Definition.TopicOf(clueId).Id }));
+            Assert.That(marked[0].e.Notes[0].LineIds, Is.EqualTo(new[] { clueId }));
         }
 
         /// <summary>Asks Mira how she is and why, up to the line after her account (the finding, if there is one).</summary>

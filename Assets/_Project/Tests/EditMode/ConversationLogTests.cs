@@ -82,6 +82,26 @@ namespace RpgGame.Tests.EditMode
             Assert.That(h[1].ClueIds, Is.EqualTo(new[] { "mira_lost_time" }));
         }
 
+        /// <summary>
+        /// #29: markers link to a topic and the lines to highlight there. Two lines of one topic recorded after the same
+        /// line (Hollen's statement and the side-by-side line) are one marker; lines of another topic get their own.
+        /// </summary>
+        [Test]
+        public void Markers_AreGroupedByTopic_AndNameTheirLines()
+        {
+            var log = new ConversationLog();
+            log.AddLine("Hollen", "Hollen", "Tailor's chalk.");
+            log.MarkClue("Hollen", "hollen_tailors_chalk", "dust_boots");
+            log.MarkClue("Hollen", "contradiction_chalk", "dust_boots");
+            log.MarkClue("Hollen", "brazier_papers", "brazier_papers");
+
+            ConversationEntry line = log.History("Hollen")[0];
+            Assert.That(line.ClueIds, Is.EqualTo(new[] { "hollen_tailors_chalk", "contradiction_chalk", "brazier_papers" }));
+            Assert.That(line.Notes.Select(n => n.TopicId), Is.EqualTo(new[] { "dust_boots", "brazier_papers" }));
+            Assert.That(line.Notes[0].LineIds, Is.EqualTo(new[] { "hollen_tailors_chalk", "contradiction_chalk" }));
+            Assert.That(line.Notes[0].DebugTarget, Is.EqualTo("dust_boots/hollen_tailors_chalk+contradiction_chalk"));
+        }
+
         [Test]
         public void AClue_RightAfterABreak_MarksNothingFromTheLastConversation()
         {

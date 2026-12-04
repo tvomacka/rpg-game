@@ -90,8 +90,8 @@ namespace RpgGame.Tests.EditMode
         public void HollensBoots_AreDescribed_NotIdentified()
         {
             ClueDefinition boots = _case.FindClue("chalk_dust_boots");
-            Assert.That(boots.Title, Is.EqualTo("Pale dust on Hollen's boots"));
-            string seen = ClueText.Title(boots, _case) + " " + ClueText.BaseText(boots, _case) + " " + ClueText.FindingText(boots, _case);
+            Assert.That(_case.TopicOf(boots).Title, Is.EqualTo("The dust on Hollen's boots"));
+            string seen = ClueText.Title(_case.TopicOf(boots), _case) + " " + ClueText.BaseText(boots, _case) + " " + ClueText.FindingText(boots, _case);
             Assert.That(seen, Does.Not.Contain("chalk").IgnoreCase);
         }
 
@@ -130,7 +130,7 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
-        /// Mira's lost minutes are the night the kitchen scroll was used (its trace age), and Hollen's true alibi covers
+        /// Mira: the night before last are the night the kitchen scroll was used (its trace age), and Hollen's true alibi covers
         /// the time the clock stopped. Hours count from the midnight that starts the day Aldric died.
         /// </summary>
         [Test]
@@ -144,7 +144,7 @@ namespace RpgGame.Tests.EditMode
             float wipe = arrival - _case.FindClue("mouldy_shelf").Trace.AgeHours + 24f;         // as a time of day, the night before
             ClueDefinition mira = _case.FindClue("mira_lost_time");
             Assert.That(wipe, Is.InRange(Hours(FactOf(mira, "last_bell")), Hours(FactOf(mira, "next_bell"))),
-                "The kitchen scroll fired outside Mira's lost minutes");
+                "The kitchen scroll fired outside Mira: the night before last");
             Assert.That(_case.FindClue("circle_two_layers").Trace.AgeHours, Is.EqualTo(_case.FindClue("mouldy_shelf").Trace.AgeHours).Within(1f),
                 "The circle was drawn while Mira's minutes were lost");
 
@@ -218,14 +218,15 @@ namespace RpgGame.Tests.EditMode
         public void TheTracesNearTheDesk_AreSeparateNeutralClues()
         {
             Assert.That(_case.FindClue("desk_trace"), Is.Null, "The merged clue is gone");
-            Assert.That(_case.FindClue("withered_herbs").Title, Is.EqualTo("Withered herbs (desk window)"));
-            Assert.That(_case.FindClue("tarnished_inkstand").Title, Is.EqualTo("Tarnished inkstand"));
-            Assert.That(_case.FindClue("healthy_herbs").Title, Is.EqualTo("Healthy herbs (far window)"));
+            // #29: each is its own topic, titled by the place or object
+            Assert.That(_case.TopicOf(_case.FindClue("withered_herbs")).Title, Is.EqualTo("The herbs by the desk window"));
+            Assert.That(_case.TopicOf(_case.FindClue("tarnished_inkstand")).Title, Is.EqualTo("The inkstand on the desk"));
+            Assert.That(_case.TopicOf(_case.FindClue("healthy_herbs")).Title, Is.EqualTo("The herbs by the far window"));
+            Assert.That(new[] { "withered_herbs", "tarnished_inkstand", "healthy_herbs" }.Select(id => _case.TopicOf(id)), Is.Unique);
+            foreach (JournalTopic t in _case.Topics)
+                Assert.That(t.Title, Does.Not.Contain("around").And.Not.Contain("trace"), $"'{t.Id}' title interprets");
             foreach (ClueDefinition c in _case.Clues)
-            {
-                Assert.That(c.Title, Does.Not.Contain("around").And.Not.Contain("trace"), $"'{c.Id}' title interprets");
                 Assert.That(c.Text, Does.Not.Contain("strongest").And.Not.Contain("fades"), $"'{c.Id}' draws the gradient");
-            }
 
             ClueDefinition healthy = _case.FindClue("healthy_herbs");
             Assert.That(healthy.IsMagical, Is.False, "Untouched herbs are not a trace");

@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clue_HeartTonic
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: heart_tonic
-  Title: "Heart tonic"
   Text: "A bottle of heart drops stands on Aldric's desk, {amount} used. The label is in the town healer's hand: \"{label}\""
   Facts:
   - Key: label

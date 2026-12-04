@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Clue_HollenHeart
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: hollen_heart
-  Title: "Hollen: Aldric's heart"
+  Speaker: Hollen
   Text: "Hollen says Aldric was {hollen_on_heart} and never said a word to him about his heart."
   Facts:
   - Key: hollen_on_heart

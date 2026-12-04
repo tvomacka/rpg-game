@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clue_ChalkDustBoots
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: chalk_dust_boots
-  Title: "Pale dust on Hollen's boots"
   Text: "The welts and toes of Hollen's boots are dusted with {powder}."
   Facts: []
   RecordedOnlyAfterAnyOf: []

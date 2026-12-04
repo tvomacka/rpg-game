@@ -14,8 +14,50 @@ namespace RpgGame.Investigation
         /// <summary>"[Arcane Sense] …": marks text the player only gets from a skill.</summary>
         public static string SkillLine(Skill skill, string text) => $"[{SkillNames.Of(skill)}] {text}";
 
-        public static string Title(ClueDefinition clue, CaseDefinition caseDef) =>
-            clue == null ? string.Empty : ClueFacts.Resolve(clue.Title, caseDef, new[] { clue });
+        /// <summary>A finding line's id for a clue whose own text is an observation or statement: "&lt;clue&gt;.finding".</summary>
+        public const string FindingLineSuffix = ".finding";
+
+        /// <summary>"Side by side:": how a contradiction line starts. Its two statements follow, one per line.</summary>
+        public const string SideBySideLabel = "Side by side:";
+
+        /// <summary>A topic's title as the journal shows it (facts filled in, though titles should need none).</summary>
+        public static string Title(JournalTopic topic, CaseDefinition caseDef) =>
+            topic == null ? string.Empty : ClueFacts.Resolve(topic.Title, caseDef) ?? string.Empty;
+
+        /// <summary>
+        /// A topic's lines as the journal shows them (#29): for each found clue in the order found, its text (an
+        /// observation, a statement or a contradiction), then its skill finding as a line of its own if one was recorded.
+        /// Built only from what the case has recorded.
+        /// </summary>
+        public static List<JournalLine> Lines(JournalTopic topic, CaseState state)
+        {
+            var lines = new List<JournalLine>();
+            if (topic == null || state == null) return lines;
+            CaseDefinition caseDef = state.Definition;
+            foreach (ClueDefinition clue in state.FoundLines(topic))
+            {
+                string baseText = BaseText(clue, caseDef);
+                if (!string.IsNullOrEmpty(baseText)) lines.Add(new JournalLine(clue.Id, clue.Id, clue.Kind, baseText));
+                if (!state.HasFinding(clue) || Finding(clue, caseDef) is not { } finding) continue;
+                string id = clue.FoundOnlyIfCheckPasses ? clue.Id : clue.Id + FindingLineSuffix;
+                lines.Add(new JournalLine(id, clue.Id, JournalLineKind.SkillFinding, finding));
+            }
+
+            return lines;
+        }
+
+        /// <summary>
+        /// A line as it reads in the journal: a contradiction is labelled "Side by side:" with its two statements under
+        /// it, one per line; every other kind reads as its text (statements name who said it, findings carry "[Skill]").
+        /// </summary>
+        public static string Display(JournalLine line)
+        {
+            if (line.Kind != JournalLineKind.Contradiction) return line.Text;
+            var sb = new StringBuilder(SideBySideLabel);
+            foreach (string side in line.Text.Split('\n'))
+                if (!string.IsNullOrWhiteSpace(side)) sb.Append("\n   – ").Append(side.Trim());
+            return sb.ToString();
+        }
 
         /// <summary>What anyone sees: the clue's text with its facts filled in (empty for a clue only a skill finds).</summary>
         public static string BaseText(ClueDefinition clue, CaseDefinition caseDef) =>
