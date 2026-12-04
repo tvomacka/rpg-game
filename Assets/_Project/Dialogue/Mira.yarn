@@ -9,6 +9,8 @@ title: Mira
 ---
 // she was looked over with Medicine: that option stays (asked)
 <<declare $examined_mira = false>>
+// her aftertrace was read with Arcane Sense (#30): that option stays (asked)
+<<declare $sensed_mira = false>>
 // irrelevant entries shown in a row, this conversation (see Mira_Present_Other)
 <<declare $mira_patience = 0>>
 <<set $mira_patience to 0>>
@@ -35,6 +37,8 @@ title: Mira_Ask
     <<jump Mira_Unwell>>
 -> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and (not has_finding("mira_lost_time") or $examined_mira)>>
     <<jump Mira_Examine>>
+-> \[Arcane Sense\] (Let your senses settle on her.) <<if skill("Arcane Sense") and (not has_clue("mira_aftertrace") or $sensed_mira)>>
+    <<jump Mira_Sense>>
 // never shown: the way in when the player presents a journal entry (#24)
 -> (Present an entry from the journal.) #present
     <<jump Mira_Present>>
@@ -108,6 +112,18 @@ title: Mira_Examine
 <<jump Mira_Ask>>
 ===
 
+title: Mira_Sense
+---
+// Arcane Sense (#30): the aftertrace about her, its age from the kitchen trace's data. An observation only.
+<<set $sensed_mira to true>>
+(While she talks, you let your senses settle on her.)
+<<add_clue "mira_aftertrace">>
+<<if has_finding("mira_aftertrace")>>
+    {finding("mira_aftertrace")}
+<<endif>>
+<<jump Mira_Ask>>
+===
+
 // ---------- Presenting (#24) ----------
 
 title: Mira_Present
@@ -122,7 +138,7 @@ title: Mira_Present
     <<jump Mira_Present_Hairbrush>>
 <<elseif presented() == "rug">>
     <<set $mira_patience to 0>>
-    <<jump Mira_Present_Circle>>
+    <<jump Mira_Present_Rug>>
 <<elseif presented() == "kitchen_shelf">>
     <<set $mira_patience to 0>>
     <<jump Mira_Present_Shelf>>
@@ -167,9 +183,28 @@ Mira: I dust the study every morning, but it's only ever him in there. Him and M
 <<jump Mira_Ask>>
 ===
 
+title: Mira_Present_Rug
+---
+// "The rug" (#30): with the circle in it, she answers the circle; otherwise she speaks of the rug itself.
+<<if has_clue("chalk_circle")>>
+    <<jump Mira_Present_Circle>>
+<<else>>
+    <<jump Mira_Present_RugItself>>
+<<endif>>
+===
+
+title: Mira_Present_RugItself
+---
+Mira: The rug? I beat it out in the yard {fact("rug_beaten")} and laid it straight again, square to the desk.
+<<add_clue "mira_rug_beaten">>
+Mira: The master liked things straight. Why?
+<<jump Mira_Ask>>
+===
+
 title: Mira_Present_Circle
 ---
-Mira: Under the rug? I beat that rug out in the yard last week. There was nothing on the boards then.
+Mira: Under the rug? I beat that rug out in the yard {fact("rug_beaten")}. There was nothing on the boards then.
+<<add_clue "mira_rug_beaten">>
 Mira: Magic, is it? Then whoever did it had to be standing right there in the middle. Everyone knows the mark forms around the one who casts.
 Mira: But the master was alone in there all evening. I'd swear to it.
 <<jump Mira_Ask>>

@@ -122,7 +122,7 @@ namespace RpgGame.Tests.PlayMode
         }
 
         [UnityTest, Timeout(30000)]
-        public IEnumerator ClickingTheClock_WalksThere_AndOpensItsInspectText()
+        public IEnumerator ClickingTheClock_WalksThere_AndLooksStraightAway()
         {
             Interactable clock = Find("Study_Clock");
             Vector3 screen = ScreenPointOf(clock);
@@ -135,8 +135,12 @@ namespace RpgGame.Tests.PlayMode
 
             yield return WaitForPopup();
 
-            Assert.That(_ui.IsPopupOpen, Is.True, "Inspect popup never opened");
+            Assert.That(_ui.IsPopupOpen, Is.True, "The popup never opened");
             Assert.That(_ui.PopupTitle, Is.EqualTo(clock.DisplayName));
+            // Owner (PR #33): Look is all the clock offers, so one click looks at it; no menu.
+            Assert.That(_ui.ActionLabels, Is.Empty, "A menu with nothing but Look");
+            var caseRunner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
+            Assert.That(caseRunner.State.HasClue("stopped_clock"), Is.True, "One click didn't look at the clock");
             // M3 appends what the player's skills notice (the clock's Arcane Sense reading) after the object's own text.
             // Facts like the stop time are filled in from the clue data.
             Assert.That(_ui.PopupBody, Does.StartWith(RpgGame.Investigation.ClueFacts.Resolve(

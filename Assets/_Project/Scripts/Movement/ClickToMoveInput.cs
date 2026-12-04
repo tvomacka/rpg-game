@@ -10,11 +10,14 @@ namespace RpgGame.Movement
     /// <see cref="PlayerInteractor"/> (and never also becomes a ground move); anything else cancels a pending
     /// interaction and goes <see cref="GroundClickResolver"/> → walk there.
     /// Polls in Update (not in an input callback) so the UI check sees the current frame's pointer state.
+    /// Right click (<see cref="ActionMenuActionPath"/>) on an interactable opens its full action menu (#30); elsewhere it
+    /// does nothing.
     /// </summary>
     public sealed class ClickToMoveInput : MonoBehaviour
     {
         public const string ClickActionPath = "Gameplay/Click";
         public const string PointActionPath = "Gameplay/Point";
+        public const string ActionMenuActionPath = "Gameplay/ActionMenu";
 
         [SerializeField] private InputActionAsset _actions;
         [SerializeField] private Camera _camera;
@@ -28,6 +31,7 @@ namespace RpgGame.Movement
 
         private InputAction _click;
         private InputAction _point;
+        private InputAction _menuClick;
         private GroundClickResolver _resolver;
 
         private void Awake()
@@ -49,17 +53,41 @@ namespace RpgGame.Movement
             _point = _actions.FindAction(PointActionPath, throwIfNotFound: true);
             _click.Enable();
             _point.Enable();
+            _menuClick = _actions.FindAction(ActionMenuActionPath, throwIfNotFound: false);
+            _menuClick?.Enable();
         }
 
         private void OnDisable()
         {
             _click?.Disable();
             _point?.Disable();
+            _menuClick?.Disable();
         }
 
         private void Update()
         {
             if (_click.WasPressedThisFrame()) HandleClick(_point.ReadValue<Vector2>(), IsPointerOverUi());
+            if (_menuClick != null && _menuClick.WasPressedThisFrame()) HandleMenuClick(_point.ReadValue<Vector2>(), IsPointerOverUi());
+        }
+
+        /// <summary>
+        /// Right click (#30): an interactable under the pointer is walked to and shows its full action menu. Anything else
+        /// is ignored (no walk, nothing cancelled). Public so PlayMode tests can right-click without faking devices.
+        /// </summary>
+        public ClickResolution HandleMenuClick(Vector2 screenPosition, bool pointerOverUi = false)
+        {
+            if (_interactor != null && _interactor.IsTalking) return ClickResolution.Reject(ClickRejection.InConversation);
+            if (pointerOverUi) return ClickResolution.Reject(ClickRejection.PointerOverUi);
+            if (_camera == null || _interactor == null) return ClickResolution.Reject(ClickRejection.NoGroundHit);
+            Ray ray = _camera.ScreenPointToRay(screenPosition);
+            if (Physics.Raycast(ray, out RaycastHit info, _maxRayDistance, _groundMask, QueryTriggerInteraction.Ignore))
+            {
+                var target = info.collider.GetComponentInParent<Interactable>();
+                if (target != null && target.isActiveAndEnabled && _interactor.Interact(target, openMenu: true))
+                    return ClickResolution.Reject(ClickRejection.HandledByInteractable);
+            }
+
+            return ClickResolution.Reject(ClickRejection.NoGroundHit);
         }
 
         /// <summary>Public so PlayMode tests can click a screen position without faking devices.</summary>

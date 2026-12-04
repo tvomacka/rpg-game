@@ -533,7 +533,9 @@ namespace RpgGame.Tests.PlayMode
             ScrollRect scroll = history.Scroll;
             Assert.That(history.IsShowingNewest && history.IsFollowingNewest, Is.True, "Should start at the newest line");
 
-            Wheel(scroll, +3f); // up
+            // Up, well clear of the bottom: the history grows taller while a line shows (the options give way), and
+            // Mira's menu is longer since #30 ([Arcane Sense]), so a small scroll could end up showing the newest line.
+            Wheel(scroll, +8f);
             yield return Settle();
             Assert.That(history.IsFollowingNewest, Is.False, "Scrolling up should stop following");
             float y = scroll.content.anchoredPosition.y;

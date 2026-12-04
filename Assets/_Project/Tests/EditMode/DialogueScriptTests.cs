@@ -88,6 +88,7 @@ namespace RpgGame.Tests.EditMode
             {
                 "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots", "hollen_tailors_chalk",
                 "hollen_heart", "contradiction_heart", "contradiction_chalk", // #24: presenting
+                "mira_rug_beaten", "hollen_flush", "mira_aftertrace", // #30: Mira on the rug, the new [Skill] options
             }));
         }
 

@@ -24,7 +24,7 @@ namespace RpgGame.Dialogue
     /// </list>
     /// Public <see cref="Advance"/> / <see cref="Choose(int)"/> / <see cref="Present"/> let PlayMode tests drive it without faking input.
     /// </summary>
-    public sealed class DialogueUi : DialoguePresenterBase
+    public sealed class DialogueUi : DialoguePresenterBase, Investigation.IPresentTarget
     {
         /// <summary>The line tag that keeps an option at the end of its menu ("That's all for now").</summary>
         public const string LastOptionTag = "last";
@@ -83,6 +83,12 @@ namespace RpgGame.Dialogue
         /// </summary>
         public bool CanPresent => IsWaitingOnOptions && _chosen == null && _presentOption != null && _person != null &&
                                   _dialogue != null && _dialogue.Bridge != null;
+
+        /// <summary>Who is being talked to while the window is open (their node); null otherwise.</summary>
+        public string? PresentTo => IsOpen ? _person : null;
+
+        /// <summary>The topic was already presented to the person being talked to.</summary>
+        public bool IsPresented(string topicId) => _person != null && Log != null && Log.IsPresented(_person, topicId);
 
         /// <summary>The conversation's log (history, asked questions, presented entries); null without a CaseDialogue.</summary>
         public ConversationLog? Log => _dialogue != null ? _dialogue.Log : null;

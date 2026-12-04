@@ -12,8 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6bb1b81b3506a9c4995ee6bcd0a11d55, type: 3}
   m_Name: Study_FarSill
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
-  DisplayName: Far windowsill plants
+  DisplayName: Far windowsill
   Action: 0
-  InspectText: "Potted herbs on the windowsill. They are green and healthy."
-  Clues:
-  - {fileID: 11400000, guid: cdcbb0a289354bf0bb6d949df953c64f, type: 2}
+  InspectText: The windowsill across the study from the desk. On it stand a row of
+    potted herbs and a small carved wooden bird.
+  Clues: []
+  Actions:
+  - Id: herbs
+    Label: Look at the herbs
+    Text: The potted herbs are green and healthy.
+    Clues:
+    - {fileID: 11400000, guid: cdcbb0a289354bf0bb6d949df953c64f, type: 2}
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: bird
+    Label: Look at the wooden bird
+    Text: A small bird carved from pale wood, worn smooth by handling.
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  DialogueNode: 

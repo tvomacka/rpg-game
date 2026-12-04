@@ -23,6 +23,15 @@ namespace RpgGame.Interaction
         [Tooltip("Talk line until dialogue exists (M4). {0} is the person's display name.")]
         public string TalkPlaceholderFormat;
 
+        [Header("Action menu (#30)")]
+        [Tooltip("What presenting a topic to an object that doesn't react to it shows. No cost.")]
+        public string NothingComesOfIt = "Nothing comes of it.";
+
+        [Tooltip("Shown once per case, the first time an object's menu opens with something in the journal: teaches " +
+                 "presenting to objects, in the investigator's own voice, without naming any object.")]
+        [TextArea(2, 4)] public string PresentHint =
+            "(A thing can look different in the light of what you've already noted. You can present an entry from your journal here, as you would to a person.)";
+
         [Header("Talking")]
         [Tooltip("How fast a person turns to face the player, and back afterwards, in degrees per second.")]
         [Min(1f)] public float NpcTurnSpeed = 240f;
