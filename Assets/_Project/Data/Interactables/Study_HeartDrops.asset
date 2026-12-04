@@ -32,4 +32,5 @@ MonoBehaviour:
       Skill: 1
       MinRank: 1
     Once: 0
+    LookTextAfter: 
   DialogueNode: 

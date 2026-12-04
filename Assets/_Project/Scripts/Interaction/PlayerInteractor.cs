@@ -266,7 +266,7 @@ namespace RpgGame.Interaction
         private void Look(Interactable target)
         {
             InteractableDefinition def = target.Definition;
-            string text = def != null ? def.InspectText : string.Empty;
+            string text = Objects.LookText(def); // follows the object's state (#30: the rug, once lifted)
             string body = _case != null && def != null ? _case.Inspect(text, def.Clues) : text;
             if (_ui != null) _ui.SetBody(body);
             Notify(target, ObjectActions.LookId);

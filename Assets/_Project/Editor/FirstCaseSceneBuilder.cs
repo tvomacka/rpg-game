@@ -424,6 +424,8 @@ namespace RpgGame.Editor
                         UnlockedBy = new List<string> { "rug", "dust_boots" },
                         UnlockText = "You crouch at the rug's edge and look again. One corner lifts easily from the boards.",
                         Text = "You fold back the rug. There is chalk on the floorboards underneath.",
+                        LookTextAfter = "The rug lies folded back from the desk. On the floorboards where it lay is a faint " +
+                                        "chalk circle in {powder}.",
                         Clues = new[] { Clue("chalk_circle") },
                     }),
                 interactionPoint: new Vector3(-2.7f, 0f, -1f));

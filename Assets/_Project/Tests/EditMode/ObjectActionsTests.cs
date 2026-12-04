@@ -94,6 +94,22 @@ namespace RpgGame.Tests.EditMode
         }
 
         [Test]
+        public void Look_FollowsTheObjectsState_OnceAnActionThatChangesItIsDone()
+        {
+            var objects = new ObjectActions();
+            ObjectAction lift = Hidden("lift", "rug");
+            lift.LookTextAfter = "Rolled back.";
+            InteractableDefinition d = Def(lift, new ObjectAction { Id = "other", Label = "Other", Text = "x" });
+            d.InspectText = "Lying flat.";
+            Assert.That(objects.LookText(d), Is.EqualTo("Lying flat."));
+            objects.MarkDone(d, "other");
+            Assert.That(objects.LookText(d), Is.EqualTo("Lying flat."), "An action without its own Look text changed Look");
+            objects.MarkDone(d, "lift");
+            Assert.That(objects.LookText(d), Is.EqualTo("Rolled back."));
+            Assert.That(new ObjectActions().LookText(d), Is.EqualTo("Lying flat."), "Per case: a new case starts unlifted");
+        }
+
+        [Test]
         public void PresentingToObjects_IsTaughtOnce_OnlyOncePossible()
         {
             var objects = new ObjectActions();
@@ -158,6 +174,13 @@ namespace RpgGame.Tests.EditMode
             Assert.That(lift.UnlockedBy, Is.EquivalentTo(new[] { "rug", "dust_boots" }));
             Assert.That(lift.Clues.Select(x => x.Id), Is.EqualTo(new[] { "chalk_circle" }));
             Assert.That(lift.Skill.HasCheck, Is.False);
+
+            // Once lifted, Look describes the rug as it is now: folded back, the circle beneath. Observation only, the
+            // powder from the shared fact.
+            Assert.That(lift.LookTextAfter, Does.Contain("{powder}").And.Contain("folded back").And.Not.Contain("askew"));
+            Assert.That(CaseValidation.Unresolved(ClueFacts.Resolve(lift.LookTextAfter, c, rug.Clues)), Is.Null);
+            Assert.That(lift.LookTextAfter, Does.Not.Match(@"(?i)\b(trigger\w*|ritual|working|spell|magic\w*|someone|hidden|hid|must|because)\b"),
+                "The lifted rug's Look text concludes something");
 
             foreach (InteractableDefinition d in Definitions())
             {

@@ -49,6 +49,10 @@ namespace RpgGame.Interaction
         [Tooltip("Gone from the menu once done (the rug can only be lifted once).")]
         public bool Once;
 
+        [Tooltip("Once done, \"Look\" shows this instead of the object's inspect text (the rug, rolled back). Facts as {key}. " +
+                 "Empty: Look is unchanged.")]
+        [TextArea(2, 6)] public string LookTextAfter;
+
         public bool IsHidden => UnlockedBy != null && UnlockedBy.Count > 0;
     }
 

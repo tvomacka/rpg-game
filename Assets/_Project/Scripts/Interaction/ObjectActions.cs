@@ -60,6 +60,21 @@ namespace RpgGame.Interaction
         public bool IsDone(InteractableDefinition def, string actionId) => _done.Contains((def, actionId));
         public bool IsPresented(InteractableDefinition def, string topicId) => _presented.Contains((def, topicId));
 
+        /// <summary>
+        /// What "Look" shows now: the object's inspect text, or once an action that changes it is done (the rug lifted),
+        /// that action's <see cref="ObjectAction.LookTextAfter"/>. The last such action in authored order wins.
+        /// </summary>
+        public string LookText(InteractableDefinition def)
+        {
+            if (def == null) return string.Empty;
+            string text = def.InspectText;
+            if (def.Actions != null)
+                foreach (ObjectAction a in def.Actions)
+                    if (a != null && !string.IsNullOrEmpty(a.LookTextAfter) && IsDone(def, a.Id))
+                        text = a.LookTextAfter;
+            return text ?? string.Empty;
+        }
+
         public void MarkDone(InteractableDefinition def, string actionId)
         {
             if (def != null && !string.IsNullOrEmpty(actionId)) _done.Add((def, actionId));

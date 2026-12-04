@@ -222,6 +222,11 @@ namespace RpgGame.Tests.PlayMode
 
             Assert.That(circle.gameObject.activeInHierarchy, Is.True, "Lifting the rug didn't reveal the circle");
             Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "The rug can be lifted only once");
+
+            // Look follows the rug's state: folded back now, not askew (PR #33).
+            Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True);
+            Assert.That(_ui.PopupBody, Does.Contain("folded back").And.Not.Contain("askew"));
+            Assert.That(_ui.PopupBody, Does.Contain(ClueFacts.Resolve("{powder}", _case.Definition)));
             Assert.That(_journal.Entry("rug").Lines.Select(l => l.Id), Is.EqualTo(new[] { "rug_askew", "chalk_circle" }),
                 "The circle's lines join \"The rug\"");
             Assert.That(_case.State.HasClue("chalk_circle"), Is.True);

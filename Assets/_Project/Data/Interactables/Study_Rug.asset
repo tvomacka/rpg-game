@@ -34,4 +34,5 @@ MonoBehaviour:
       Skill: 0
       MinRank: 0
     Once: 1
+    LookTextAfter: "The rug lies folded back from the desk. On the floorboards where it lay is a faint chalk circle in {powder}."
   DialogueNode: 
