@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace RpgGame.Tests.PlayMode
 {
     /// <summary>
-    /// Presenting journal entries to Mira and Hollen (#24), in the real FirstCase scene: the Present button and
+    /// Presenting journal topics (#24, #29) to Mira and Hollen, in the real FirstCase scene: the Present button and
     /// dragging onto the dialogue window both start the person's reaction; contradictions are recorded once, as
     /// observations; irrelevant entries get fallbacks and, several in a row, end the talk (you can come back).
     /// </summary>
@@ -39,7 +39,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(entry.ClickPresent(), Is.True);
             yield return UntilReactionStarts();
             yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("going through the ashes"));
-            Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "Half-burnt papers"), "Presenting isn't in the history");
+            Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "The papers in the brazier"), "Presenting isn't in the history");
             yield return null;
             Assert.That(_journal.Entry("brazier_papers").CanPresent, Is.False, "Presentable while he is still talking");
 
@@ -72,7 +72,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             yield return null;
 
-            PresentDragSource source = _journal.Entry("picked_hairbrush").DragSource;
+            PresentDragSource source = _journal.Entry("hairbrush").DragSource;
             Assert.That(source, Is.Not.Null, "Journal entries can't be dragged");
             var panel = (RectTransform)_ui.GetComponentInChildren<PresentDropTarget>(true).transform;
             Vector3[] corners = new Vector3[4];
@@ -112,7 +112,7 @@ namespace RpgGame.Tests.PlayMode
             yield return UntilReactionStarts();
 
             yield return UntilLine(() => _ui.Speaker == "Mira" && _ui.LineText.StartsWith("His brush?"));
-            Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "Picked-clean hairbrush"));
+            Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "Aldric's hairbrush"));
         }
 
         /// <summary>
@@ -131,21 +131,23 @@ namespace RpgGame.Tests.PlayMode
 
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            yield return PresentEntry("mira_heart_drops");
+            yield return PresentEntry("aldric_heart");
             yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains(ox));
             string denial = "Hollen: " + _ui.LineText;
             yield return UntilOptions();
 
             Assert.That(_case.State.HasClue("hollen_heart") && _case.State.HasClue(contradiction), Is.True);
             Assert.That(found, Is.EqualTo(1));
-            string text = _journal.EntryText("contradiction_heart");
+            string text = _journal.LineText("contradiction_heart");
             Assert.That(text, Does.Contain("Hollen said").And.Contain(ox).And.Contain("Mira said").And.Contain(asked));
             Assert.That(text, Does.Not.Match(@"(?i)\b(lie|lied|lying|liar|false|untrue|guilty)\b"), "The journal gave a verdict");
-            ConversationEntryView marked = _ui.History.Entries.Last(e => e.MarkerClueIds.Count > 0);
+            ConversationEntryView marked = _ui.History.Entries.Last(e => e.MarkerTopicIds.Count > 0);
             Assert.That(_ui.History.Lines[_ui.History.Entries.ToList().IndexOf(marked)], Is.EqualTo(denial));
-            Assert.That(marked.MarkerClueIds, Is.EqualTo(new[] { "hollen_heart", "contradiction_heart" }), "The markers go on his denial");
+            Assert.That(marked.MarkerTopicIds, Is.EqualTo(new[] { "aldric_heart" }), "One marker on his denial, for the one topic (#29)");
+            Assert.That(marked.Notes[0].LineIds, Is.EqualTo(new[] { "hollen_heart", "contradiction_heart" }), "...highlighting both lines");
+            Assert.That(_journal.Entries.Count(e => e.TopicId == "aldric_heart"), Is.EqualTo(1), "One entry per subject");
 
-            yield return PresentEntry("mira_heart_drops");
+            yield return PresentEntry("aldric_heart");
             yield return UntilOptions();
             Assert.That(found, Is.EqualTo(1), "The contradiction was recorded twice");
             Assert.That(_case.State.FoundClues.Count(c => c == contradiction), Is.EqualTo(1));
@@ -160,17 +162,17 @@ namespace RpgGame.Tests.PlayMode
             yield return UntilOptions();
             int clues = _case.State.FoundClues.Count;
 
-            yield return PresentEntry("stopped_clock");
+            yield return PresentEntry("wall_clock");
             yield return UntilLine(() => _ui.Speaker == "Hollen");
             Assert.That(_ui.LineText, Is.EqualTo(HollenFallback1));
             yield return UntilOptions();
-            yield return PresentEntry("stopped_clock");
+            yield return PresentEntry("wall_clock");
             yield return UntilLine(() => _ui.Speaker == "Hollen");
             Assert.That(_ui.LineText, Is.EqualTo(HollenFallback2));
             yield return UntilOptions();
             Assert.That(_dialogue.IsRunning, Is.True, "Two irrelevant entries ended the talk");
 
-            yield return PresentEntry("stopped_clock");
+            yield return PresentEntry("wall_clock");
             yield return UntilLine(() => _ui.Speaker == "Hollen");
             Assert.That(_ui.LineText, Does.StartWith(ToldYouWhatIKnow));
             yield return UntilEnded();
@@ -180,7 +182,7 @@ namespace RpgGame.Tests.PlayMode
             // Come back: he talks again, with his patience back.
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            yield return PresentEntry("stopped_clock");
+            yield return PresentEntry("wall_clock");
             yield return UntilLine(() => _ui.Speaker == "Hollen");
             Assert.That(_ui.LineText, Is.EqualTo(HollenFallback1), "Patience wasn't restored for the new conversation");
             yield return UntilOptions();
@@ -188,7 +190,7 @@ namespace RpgGame.Tests.PlayMode
             // Something that concerns him resets it too.
             yield return PresentEntry("brazier_papers");
             yield return UntilOptions();
-            yield return PresentEntry("stopped_clock");
+            yield return PresentEntry("wall_clock");
             yield return UntilLine(() => _ui.Speaker == "Hollen");
             Assert.That(_ui.LineText, Is.EqualTo(HollenFallback1), "A relevant entry should reset his patience");
         }
@@ -229,10 +231,10 @@ namespace RpgGame.Tests.PlayMode
             yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains(ox));
             yield return UntilOptions();
             Assert.That(_case.State.HasClue("hollen_heart"), Is.False, "His answer to an ordinary question was journaled");
-            Assert.That(_ui.History.Entries.All(e => e.MarkerClueIds.Count == 0), Is.True);
+            Assert.That(_ui.History.Entries.All(e => e.MarkerTopicIds.Count == 0), Is.True);
 
             _case.Notice(_case.Definition.FindClue("mira_heart_drops"));
-            yield return PresentEntry("mira_heart_drops");
+            yield return PresentEntry("aldric_heart");
             yield return UntilOptions();
             Assert.That(_case.State.HasClue("hollen_heart") && _case.State.HasClue("contradiction_heart"), Is.True);
         }
@@ -271,16 +273,73 @@ namespace RpgGame.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// The owner's bug (#29): presenting the boot dust used to add Hollen's tailor's-chalk statement and the
+        /// side-by-side entry as two entries at once. Now they are lines of "The dust on Hollen's boots": one entry,
+        /// one "Journal updated" notification.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator PresentingTheBootDust_AddsLinesToOneTopic_WithOneNotification()
+        {
+            _case.Notice(_case.Definition.FindClue("chalk_dust_boots"));
+            yield return Talk("NPC_Hollen");
+            yield return UntilOptions();
+            yield return Until(() => !_journal.IsNotificationVisible, 8f, "The notification for the dust never went away");
+            int notifications = _journal.NotificationCount;
+            int entries = _case.State.FoundTopics().Count;
+
+            yield return PresentEntry("dust_boots");
+            yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("waxy"));
+            yield return UntilOptions();
+            yield return null; // the notification is shown at the end of the frame
+
+            Assert.That(_case.State.HasClue("hollen_tailors_chalk") && _case.State.HasClue("contradiction_chalk"), Is.True);
+            Assert.That(_journal.NotificationCount - notifications, Is.EqualTo(1), "Presenting the dust showed more than one notification");
+            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: The dust on Hollen's boots"));
+            Assert.That(_case.State.FoundTopics().Count, Is.EqualTo(entries), "Presenting the dust opened another entry");
+            _journal.Open();
+            JournalEntryView dust = _journal.Entry("dust_boots");
+            Assert.That(dust.Lines.Select(l => l.Kind), Is.EqualTo(new[]
+                { JournalLineKind.Observation, JournalLineKind.SkillFinding, JournalLineKind.Statement, JournalLineKind.Contradiction }),
+                "The dust (with its Arcane Sense reading), his statement, then both side by side");
+            Assert.That(dust.Body, Does.Contain(ClueText.SideBySideLabel));
+        }
+
+        /// <summary>
+        /// #29: a reaction may depend on which lines the presented topic has. "Aldric's heart" with only the drops in it
+        /// gets Mira talking about the drops; once Hollen's word is a line of it, she answers him.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator PresentingATopic_TheReactionDependsOnItsLines()
+        {
+            _case.Notice(_case.Definition.FindClue("heart_tonic"));
+            yield return Talk("NPC_Mira");
+            yield return UntilOptions();
+            yield return PresentEntry("aldric_heart");
+            yield return UntilLine(() => _ui.Speaker == "Mira");
+            Assert.That(_ui.LineText, Does.StartWith("His drops, yes."), "Only the drops: she should talk about the drops");
+            yield return UntilOptions();
+            yield return Choose("Who else knew about his heart?"); // her follow-up menu; this one has an answer
+            yield return UntilOptions();
+
+            _case.Notice(_case.Definition.FindClue("hollen_heart"));
+            yield return PresentEntry("aldric_heart");
+            yield return UntilLine(() => _ui.Speaker == "Mira");
+            Assert.That(_ui.LineText, Does.StartWith("Master Hollen said that?"), "With Hollen's word in the topic, she should answer him");
+            yield return UntilOptions();
+            Assert.That(_case.State.HasClue("contradiction_heart"), Is.True);
+        }
+
         // ---------- helpers ----------
 
         private RectTransform JournalPanel() =>
             (RectTransform)_journal.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "JournalPanel");
 
         /// <summary>Presents an entry the way both the button and a drop do, and waits for the reaction to start.</summary>
-        private IEnumerator PresentEntry(string clueId)
+        private IEnumerator PresentEntry(string topicId)
         {
             Assert.That(_ui.CanPresent, Is.True, "Can't present now; options: " + string.Join(" | ", _ui.OptionTexts));
-            Assert.That(_ui.Present(clueId), Is.True, $"Presenting '{clueId}' was refused");
+            Assert.That(_ui.Present(topicId), Is.True, $"Presenting '{topicId}' was refused");
             yield return UntilReactionStarts();
         }
 

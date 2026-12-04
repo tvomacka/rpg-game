@@ -14,7 +14,7 @@ namespace RpgGame.Dialogue
         public void OnDrop(PointerEventData eventData)
         {
             var source = eventData.pointerDrag != null ? eventData.pointerDrag.GetComponent<PresentDragSource>() : null;
-            LastDropPresented = source != null && source.IsPresenting && _ui != null && _ui.Present(source.ClueId);
+            LastDropPresented = source != null && source.IsPresenting && _ui != null && _ui.Present(source.TopicId);
         }
     }
 }

@@ -16,8 +16,8 @@ namespace RpgGame.Dialogue
         private ScrollRect _scroll;
         private RectTransform _ghost;
 
-        /// <summary>The entry (clue id) this drags.</summary>
-        public string ClueId { get; private set; }
+        /// <summary>The journal topic (its id) this drags (#29).</summary>
+        public string TopicId { get; private set; }
         public string Title { get; private set; }
 
         /// <summary>A drag to present this entry is under way (from begin drag until it ends).</summary>
@@ -25,9 +25,9 @@ namespace RpgGame.Dialogue
 
         private Func<bool> _canPresent;
 
-        public void Set(string clueId, string title, Func<bool> canPresent)
+        public void Set(string topicId, string title, Func<bool> canPresent)
         {
-            ClueId = clueId;
+            TopicId = topicId;
             Title = title;
             _canPresent = canPresent;
         }
@@ -38,7 +38,7 @@ namespace RpgGame.Dialogue
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            IsPresenting = _canPresent != null && _canPresent() && !string.IsNullOrEmpty(ClueId);
+            IsPresenting = _canPresent != null && _canPresent() && !string.IsNullOrEmpty(TopicId);
             if (!IsPresenting)
             {
                 Scroll?.OnBeginDrag(eventData);

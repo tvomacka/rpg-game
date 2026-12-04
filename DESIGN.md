@@ -177,7 +177,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
 | Interaction | Hover highlights interactables; click to walk there and use/inspect/talk | MVP |
 | Clue inspection | Examine objects/people; skill checks reveal traces | MVP |
 | Dialogue | Branching; gated by clues, reputation, skills, perks; changes game state | MVP |
-| Case journal | Records clues and conclusions | MVP (minimal) |
+| Case journal | One topic per subject (a person, place or object), gaining lines as the investigation goes on | MVP (minimal) |
 | Combat | Real-time | After MVP |
 | Stealth | Avoid detection as an alternative route | After MVP |
 | Magic (player) | Spells, including investigative ones | After MVP |
@@ -251,6 +251,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-01 | The traces near the desk are separate clues with neutral titles (about 10 inspectable clues). The player works out where the draw was centred; no clue says it. |
 | 2026-12-03 | Confronting is presenting a journal entry in conversation (#24); it replaces clue-gated confrontation options. Contradictions are recorded side by side as observations, never as conclusions. |
 | 2026-12-03 | Closing a case (#7): the player names a culprit and builds the method from independent parts (how it fired, school, target, what killed him). Every option is there from the start and none is unlocked by clues, so the panel never gives the answer away. Only the ending states what happened. |
+| 2026-12-03 | The journal is topic-based (#29): one entry per subject with a neutral title (a person, place or object), gaining lines as the investigation goes on: observations, statements (who said it), skill findings and contradictions (two statements side by side, no verdict). One notification per event. Presenting presents a topic, and a reaction may depend on which lines it has. |
 
 ## 14. Influences
 

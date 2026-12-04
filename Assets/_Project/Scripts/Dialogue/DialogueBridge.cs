@@ -35,8 +35,9 @@ namespace RpgGame.Dialogue
             { HasClueFunction, HasFindingFunction, SkillFunction, FindingFunction, FactFunction, FactTimeFunction, PresentedFunction };
 
         /// <summary>
-        /// The journal entry (clue id) the player presented last (#24); <c>presented()</c> in Yarn. Set just before the
-        /// person's <c>*_Present</c> node runs, which picks their reaction from it. Empty before anything was presented.
+        /// The journal topic (its id) the player presented last (#24, #29); <c>presented()</c> in Yarn. Set just before
+        /// the person's <c>*_Present</c> node runs, which picks their reaction from it, and from which lines the topic
+        /// has (<c>has_clue</c>: every clue is a line of exactly one topic). Empty before anything was presented.
         /// </summary>
         public string Presented { get; set; } = string.Empty;
 
@@ -70,11 +71,11 @@ namespace RpgGame.Dialogue
             runner.AddFunction(PresentedFunction, (Func<string>)(() => Presented ?? string.Empty));
         }
 
-        /// <summary>The journal holds this entry (an unknown id is simply not held: presenting must never throw).</summary>
-        public bool IsInJournal(string id) => !string.IsNullOrEmpty(id) && _state.HasClue(Case.FindClue(id));
+        /// <summary>The journal holds this topic (an unknown id is simply not held: presenting must never throw).</summary>
+        public bool IsInJournal(string topicId) => !string.IsNullOrEmpty(topicId) && _state.HasTopic(Case.FindTopic(topicId));
 
-        /// <summary>A journal entry's title as the journal shows it.</summary>
-        public string Title(string id) => ClueText.Title(Case.FindClue(id), Case);
+        /// <summary>A journal topic's title as the journal shows it.</summary>
+        public string Title(string topicId) => ClueText.Title(Case.FindTopic(topicId), Case);
 
         /// <summary>Removes what <see cref="Register"/> added to Yarn's shared registry. Call once per Register.</summary>
         public static void Unregister()

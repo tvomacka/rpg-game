@@ -2,7 +2,7 @@
 // House rules (owner, M3/M4): he says what he saw, did or believes; never a conclusion. He tells the truth about his
 // alibi. Facts come from the case data through fact()/fact_time(), never typed here. Only new, relevant information
 // adds a clue (<<add_clue>>); ordinary answers don't.
-// Presenting (#24): the player shows him a journal entry; Hollen_Present picks his reaction. Clues no longer unlock
+// Presenting (#24): the player shows him a journal topic (#29); Hollen_Present picks his reaction. Clues no longer unlock
 // confronting questions here: the player decides what to show him.
 
 title: Hollen
@@ -95,17 +95,15 @@ title: Hollen_SenseDust
 
 title: Hollen_Present
 ---
-// The entry shown is presented(). Only entries that matter to Hollen have a reaction; anything else gets a fallback.
-<<if presented() == "mira_heart_drops" or presented() == "contradiction_heart">>
+// The topic shown is presented() (#29). Only topics that matter to Hollen have a reaction; anything else gets a
+// fallback. A reaction may depend on which lines the topic has (has_clue: every clue is a line of one topic).
+<<if presented() == "aldric_heart">>
     <<set $hollen_patience to 0>>
-    <<jump Hollen_Present_MirasWord>>
-<<elseif presented() == "heart_tonic">>
-    <<set $hollen_patience to 0>>
-    <<jump Hollen_Present_Drops>>
-<<elseif presented() == "chalk_dust_boots" or presented() == "contradiction_chalk">>
+    <<jump Hollen_Present_Heart>>
+<<elseif presented() == "dust_boots">>
     <<set $hollen_patience to 0>>
     <<jump Hollen_Present_Dust>>
-<<elseif presented() == "chalk_circle">>
+<<elseif presented() == "rug">>
     <<set $hollen_patience to 0>>
     <<jump Hollen_Present_Circle>>
 <<elseif presented() == "brazier_papers">>
@@ -113,6 +111,16 @@ title: Hollen_Present
     <<jump Hollen_Present_Loan>>
 <<else>>
     <<jump Hollen_Present_Other>>
+<<endif>>
+===
+
+title: Hollen_Present_Heart
+---
+// "Aldric's heart": with Mira's word in it, he answers her; with only the drops, he answers the drops.
+<<if has_clue("mira_heart_drops")>>
+    <<jump Hollen_Present_MirasWord>>
+<<else>>
+    <<jump Hollen_Present_Drops>>
 <<endif>>
 ===
 

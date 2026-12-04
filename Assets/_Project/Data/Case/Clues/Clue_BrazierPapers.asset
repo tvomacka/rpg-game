@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clue_BrazierPapers
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: brazier_papers
-  Title: "Half-burnt papers"
   Text: "In the brazier's ash: a torn ledger page listing a large sum Hollen owes Aldric, and a loan note from a moneylender, made out to Hollen."
   Optional: 0
   Check:

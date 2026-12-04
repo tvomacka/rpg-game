@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Clue_HollenAlibi
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: hollen_alibi
-  Title: "Hollen: the evening Aldric died"
+  Speaker: Hollen
   Text: "Hollen says he was at the guild hall for the quarterly reckoning that evening, from {time:hall_from} until {time:hall_until}, with the whole guild around him."
   Facts:
   - Key: hall_from

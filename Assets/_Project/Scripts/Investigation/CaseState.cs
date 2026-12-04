@@ -28,6 +28,38 @@ namespace RpgGame.Investigation
         /// <summary>The journal changed for a clue the player already knew of: a skill finding was added, or an ordinary sight seen earlier is now recorded.</summary>
         public event Action<ClueDefinition> OnClueUpdated;
 
+        /// <summary>
+        /// The journal's topics (#29) that have at least one found line, in the order their first line was found.
+        /// A found clue that is in no topic isn't listed (validation forbids that).
+        /// </summary>
+        public List<JournalTopic> FoundTopics()
+        {
+            var topics = new List<JournalTopic>();
+            if (Definition == null) return topics;
+            foreach (ClueDefinition clue in _found)
+                if (Definition.TopicOf(clue) is { } t && !topics.Contains(t)) topics.Add(t);
+            return topics;
+        }
+
+        /// <summary>A topic's found lines (clues), in the order they were found.</summary>
+        public List<ClueDefinition> FoundLines(JournalTopic topic)
+        {
+            var lines = new List<ClueDefinition>();
+            if (topic == null) return lines;
+            foreach (ClueDefinition clue in _found)
+                if (topic.Contains(clue)) lines.Add(clue);
+            return lines;
+        }
+
+        /// <summary>The topic is in the journal: at least one of its lines is found.</summary>
+        public bool HasTopic(JournalTopic topic)
+        {
+            if (topic?.Lines == null) return false;
+            foreach (ClueDefinition clue in topic.Lines)
+                if (HasClue(clue)) return true;
+            return false;
+        }
+
         public bool HasClue(string id) => id != null && _foundIds.Contains(id);
         public bool HasClue(ClueDefinition clue) => clue != null && HasClue(clue.Id);
 

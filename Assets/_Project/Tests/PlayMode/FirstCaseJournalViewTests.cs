@@ -30,7 +30,7 @@ namespace RpgGame.Tests.PlayMode
             yield return Settle();
             ConversationHistoryView tab = _journal.ConversationHistory;
             AssertOneMarkerPerClue(tab, "the Conversations tab");
-            ConversationEntryView marked = tab.Entries.Single(e => e.MarkerClueIds.Count > 0);
+            ConversationEntryView marked = tab.Entries.Single(e => e.MarkerTopicIds.Count > 0);
             Assert.That(marked.PresentButtons.Count, Is.EqualTo(1));
             Assert.That(marked.LinkLabels(), Is.EqualTo(new[] { ConversationHistoryView.MarkerLabel, ConversationEntryView.PresentLabel }),
                 "The marker and the Present button must read differently");
@@ -60,7 +60,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(middle, Is.GreaterThan(50f), "Not scrolled away from the top");
             Assert.That(tab.IsShowingNewest, Is.False);
 
-            Assert.That(tab.Entries.First(e => e.MarkerClueIds.Count > 0).ClickMarker("mira_lost_time"), Is.True);
+            Assert.That(tab.Entries.First(e => e.MarkerTopicIds.Count > 0).ClickMarker("mira_lost_minutes"), Is.True);
             yield return Settle();
             Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Clues), "The link should show the clue");
             _journal.ShowTab(JournalUi.Tab.Conversations);
@@ -122,7 +122,13 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(papers.PresentLabelText.Contains("→ brazier_papers"), Is.EqualTo(shown), $"Present target {state}");
             // Owner (PR #25): ids at the size of the text around them, never shrunk.
             Assert.That(papers.Title, Does.Not.Contain("<size"), "The entry's id is drawn at another size than its title");
-            if (shown) Assert.That(papers.Title, Does.Match(@"^<color=[^>]+>\[brazier_papers\]</color> Half-burnt papers$"), "The id is a bracketed prefix");
+            if (shown) Assert.That(papers.Title, Does.Match(@"^<color=[^>]+>\[brazier_papers\]</color> The papers in the brazier$"), "The id is a bracketed prefix");
+            // #29: each line shows its id too, the same way
+            Assert.That(papers.Body.Contains("[brazier_papers]</color> "), Is.EqualTo(shown), $"Line id {state}: \"{papers.Body}\"");
+            JournalEntryView lostMinutes = _journal.Entry("mira_lost_minutes");
+            Assert.That(lostMinutes.Title.Contains("[mira_lost_minutes]") && lostMinutes.Body.Contains("[mira_lost_time]"), Is.EqualTo(shown),
+                $"Topic and line ids {state}: \"{lostMinutes.Title}\" / \"{lostMinutes.Body}\"");
+            Assert.That(papers.Body, Does.Not.Contain("<size"), "A line's id is drawn at another size than the line");
 
             _journal.ShowPerson("Mira");
             foreach ((ConversationHistoryView view, string where) in new[] { (_ui.History, "dialogue window"), (_journal.ConversationHistory, "Conversations tab") })
@@ -131,9 +137,9 @@ namespace RpgGame.Tests.PlayMode
                 Assert.That(texts.Any(t => t.Contains("[line:")), Is.EqualTo(shown), $"Line ids in the {where} {state}");
                 Assert.That(texts.Any(t => t.Contains("You:") && t.Contains("[line:")), Is.EqualTo(shown), $"Choice ids in the {where} {state}");
                 Assert.That(texts.Any(t => t.Contains("<size")), Is.False, $"A line's id is drawn at another size than the line in the {where}");
-                ConversationEntryView marked = view.Entries.Single(e => e.MarkerClueIds.Count > 0);
+                ConversationEntryView marked = view.Entries.Single(e => e.MarkerTopicIds.Count > 0);
                 string label = marked.LinkLabels().First();
-                Assert.That(label, shown ? Is.EqualTo(ConversationHistoryView.MarkerLabel + " → mira_lost_time") : Is.EqualTo(ConversationHistoryView.MarkerLabel),
+                Assert.That(label, shown ? Is.EqualTo(ConversationHistoryView.MarkerLabel + " → mira_lost_minutes/mira_lost_time") : Is.EqualTo(ConversationHistoryView.MarkerLabel),
                     $"The link's target in the {where} {state}");
                 Assert.That(view.Lines.Any(l => l.Contains("[")), Is.False, "Plain lines must never carry ids");
             }
@@ -145,8 +151,8 @@ namespace RpgGame.Tests.PlayMode
             foreach (ConversationEntryView e in view.Entries)
             {
                 int noted = e.LinkLabels().Count(l => l.StartsWith(ConversationHistoryView.MarkerLabel));
-                Assert.That(noted, Is.EqualTo(e.MarkerClueIds.Count), $"{where}: {noted} \"noted\" markers for {e.MarkerClueIds.Count} clue(s) on \"{e.Text}\"");
-                Assert.That(e.MarkerClueIds, Is.Unique, $"{where}: one clue marked twice on \"{e.Text}\"");
+                Assert.That(noted, Is.EqualTo(e.MarkerTopicIds.Count), $"{where}: {noted} \"noted\" markers for {e.MarkerTopicIds.Count} topic(s) on \"{e.Text}\"");
+                Assert.That(e.MarkerTopicIds, Is.Unique, $"{where}: one topic marked twice on \"{e.Text}\"");
                 markers += noted;
             }
 

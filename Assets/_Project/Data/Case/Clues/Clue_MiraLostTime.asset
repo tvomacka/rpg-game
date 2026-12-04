@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Clue_MiraLostTime
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: mira_lost_time
-  Title: "Mira: the night before last"
+  Speaker: Mira
   Text: "Mira has felt sick since yesterday morning. The night before last she was banking the kitchen fire when the bell rang {time:last_bell}. The next thing she knew, it was ringing {time:next_bell} and she was standing in the kitchen with her shawl on, cold, as if she had just come in from outside."
   Facts:
   - Key: last_bell

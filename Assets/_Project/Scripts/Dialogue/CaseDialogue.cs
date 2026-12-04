@@ -56,10 +56,11 @@ namespace RpgGame.Dialogue
             _case.State.OnClueUpdated -= MarkClue;
         }
 
-        /// <summary>A clue recorded while talking (by <c>add_clue</c>) is marked on the line just said.</summary>
+        /// <summary>A clue recorded while talking (by <c>add_clue</c>) is marked on the line just said, under its journal topic.</summary>
         private void MarkClue(ClueDefinition clue)
         {
-            if (_running && CurrentNode != null && clue != null) Log.MarkClue(CurrentNode, clue.Id);
+            if (_running && CurrentNode != null && clue != null)
+                Log.MarkClue(CurrentNode, clue.Id, _case.Definition != null ? _case.Definition.TopicOf(clue)?.Id : null);
         }
 
         public bool HasNode(string node) =>

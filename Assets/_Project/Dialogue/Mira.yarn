@@ -2,7 +2,7 @@
 // House rules (owner, M3/M4): she says what she saw, did or believes; never a conclusion. Facts (times, amounts,
 // labels) come from the case data through fact()/fact_time(), never typed here. Only new, relevant information
 // adds a clue (<<add_clue>>); ordinary answers don't.
-// Presenting (#24): the player shows her a journal entry; Mira_Present picks her reaction. Clues no longer unlock
+// Presenting (#24): the player shows her a journal topic (#29); Mira_Present picks her reaction. Clues no longer unlock
 // questions about them here: the player decides what to show her.
 
 title: Mira
@@ -112,24 +112,32 @@ title: Mira_Examine
 
 title: Mira_Present
 ---
-// The entry shown is presented(). Only entries that matter to Mira have a reaction; anything else gets a fallback.
-<<if presented() == "heart_tonic">>
+// The topic shown is presented() (#29). Only topics that matter to Mira have a reaction; anything else gets a
+// fallback. A reaction may depend on which lines the topic has (has_clue: every clue is a line of one topic).
+<<if presented() == "aldric_heart">>
     <<set $mira_patience to 0>>
-    <<jump Mira_Present_Drops>>
-<<elseif presented() == "hollen_heart" or presented() == "contradiction_heart">>
-    <<set $mira_patience to 0>>
-    <<jump Mira_Present_HollensWord>>
-<<elseif presented() == "picked_hairbrush">>
+    <<jump Mira_Present_Heart>>
+<<elseif presented() == "hairbrush">>
     <<set $mira_patience to 0>>
     <<jump Mira_Present_Hairbrush>>
-<<elseif presented() == "chalk_circle">>
+<<elseif presented() == "rug">>
     <<set $mira_patience to 0>>
     <<jump Mira_Present_Circle>>
-<<elseif presented() == "mouldy_shelf">>
+<<elseif presented() == "kitchen_shelf">>
     <<set $mira_patience to 0>>
     <<jump Mira_Present_Shelf>>
 <<else>>
     <<jump Mira_Present_Other>>
+<<endif>>
+===
+
+title: Mira_Present_Heart
+---
+// "Aldric's heart": with Hollen's word in it, she answers him; otherwise she speaks of the drops.
+<<if has_clue("hollen_heart")>>
+    <<jump Mira_Present_HollensWord>>
+<<else>>
+    <<jump Mira_Present_Drops>>
 <<endif>>
 ===
 

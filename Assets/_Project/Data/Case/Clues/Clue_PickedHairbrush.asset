@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clue_PickedHairbrush
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: picked_hairbrush
-  Title: "Picked-clean hairbrush"
   Text: "Aldric's hairbrush lies on the study side table. Its bristles are completely clean: not a single hair in them."
   Optional: 0
   Check:

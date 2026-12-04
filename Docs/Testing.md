@@ -63,10 +63,11 @@ the Journal button and J do. It starts collapsed. It has one labelled section pe
 
 - **Skills**: Arcane Sense and Medicine, trained or untrained. Shortcuts **F1** and **F2**.
 - **Ids**: the debug view of ids, **off by default**. Shortcut **F3**. When on, ids appear as a bracketed prefix at the
-  same size as the text, in a dimmer green. The journal shows each entry's id before its title, and its Present
-  button shows its target ("Present → brazier_papers"). The Conversations tab and the dialogue history show each
-  line's Yarn line id; choices have one too, and presenting shows `present:<entry>`. Each "noted" link shows the entry
-  it opens ("(noted in journal) → mira_lost_time"). To start a scene with it on, tick **Show Ids** on
+  same size as the text, in a dimmer green. The journal shows each topic's id before its title and each line's id
+  before the line (a skill finding on an observation or statement is `<clue>.finding`), and its Present button shows
+  its target ("Present → brazier_papers"). The Conversations tab and the dialogue history show each line's Yarn line
+  id; choices have one too, and presenting shows `present:<topic>`. Each "noted" link shows the topic and lines it
+  opens ("(noted in journal) → mira_lost_minutes/mira_lost_time"). To start a scene with it on, tick **Show Ids** on
   `DebugSkillToggle` (JournalUI › Debug).
 
 - **Case** (M5): collapsed by default; **Show case state** expands it. It shows what is picked on the Close the case
@@ -92,9 +93,10 @@ walks the player into the study, clicks the kitchen, and writes `TestResults/Scr
 `CaptureInteractInPlayMode` inspects the wall clock and hovers the desk, writing `M2-Interact.png` (the UI canvas
 is switched to Screen Space – Camera for the shot, because overlay UI doesn't render into a RenderTexture);
 `CaptureArtInPlayMode` zooms out with the player in the study so all three characters are in frame, writing `011-FirstCase-art.png`.
-`CaptureJournalInPlayMode` finds a few clues, reveals the chalk circle, inspects the clock and opens the journal, writing `M3-Journal.png`.
+`CaptureJournalInPlayMode` finds a few clues, reveals the chalk circle, inspects the clock and opens the journal (one entry per topic), writing `M3-Journal.png`.
 `CaptureDialogueInPlayMode` finds the chalk circle and the heart drops, then talks to Hollen and asks two questions (history above, asked questions dimmed, the chalk-dust one new), writing `M4-Dialogue.png`, then opens the journal's Conversations tab on Hollen, writing `M4-Conversations.png`.
-`CapturePresentInPlayMode` talks to Hollen with the journal open beside the dialogue and presents Mira's word on his heart (his denial, the side-by-side entry noted, the entry marked "shown"), writing `024-Present.png` (1920×1080).
+`CapturePresentInPlayMode` talks to Hollen with the journal open beside the dialogue and presents "Aldric's heart" with Mira's word in it (his denial, the side-by-side line noted, the topic marked "shown"), writing `024-Present.png` (1920×1080).
+`CaptureTopicsInPlayMode` (#29) presents "The dust on Hollen's boots" to Hollen: his statement and the side-by-side line join that topic under one "Journal updated" notification, and the journal is open at it with the side-by-side line highlighted, writing `029-Topics.png` (1920×1080).
 `CaptureCloseCaseInPlayMode` opens the Close the case panel with the right answer picked, writing `M5-CloseCase.png`, then confirms it, writing `M5-Ending.png` (both 1920×1080).
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
@@ -139,6 +141,7 @@ Yarn learns their types from `Assets/_Project/Dialogue/CaseBridge.ysls.json`, so
 (otherwise inline ones like `{fact_time("...")}` fail with "Can't determine the type of the expression").
 `DialogueScriptTests` (EditMode) checks the scripts against the case: every clue and fact they name exists, only bridge functions
 are called, and no line types a fact (time, amount, label) or any digit by hand.
-`PresentingTests` (EditMode) checks presenting (#24): every `presented() == "…"` pair in a `<Person>_Present` node names an entry
+`PresentingTests` (EditMode) checks presenting (#24): every `presented() == "…"` pair in a `<Person>_Present` node names a topic (#29)
 of the case and leads to that person's node, each person has fallbacks that end the talk, side-by-side entries quote only data
 facts and conclude nothing, and no question is unlocked by a clue alone. `FirstCasePresentTests.cs` (PlayMode) drives it in the scene.
+`TopicJournalTests` (EditMode) checks the topic-based journal (#29): every clue is a line of exactly one topic, titles are neutral, lines retype no facts, and no single action adds lines to two topics (bar the far-window herbs joining with the first abnormal trace) or shows two notifications.

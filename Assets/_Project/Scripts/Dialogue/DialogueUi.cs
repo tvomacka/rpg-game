@@ -88,16 +88,16 @@ namespace RpgGame.Dialogue
         public ConversationLog? Log => _dialogue != null ? _dialogue.Log : null;
 
         /// <summary>
-        /// Presents the journal entry <paramref name="clueId"/> to the person: it goes in the history, is marked as
-        /// presented to them, and their reaction starts. False (and nothing happens) if presenting isn't possible now or
-        /// the entry isn't in the journal.
+        /// Presents the journal topic <paramref name="topicId"/> to the person (#24, #29): it goes in the history, is
+        /// marked as presented to them, and their reaction starts. False (and nothing happens) if presenting isn't
+        /// possible now or the topic isn't in the journal.
         /// </summary>
-        public bool Present(string clueId)
+        public bool Present(string topicId)
         {
-            if (!CanPresent || !_dialogue!.Bridge.IsInJournal(clueId)) return false;
-            _dialogue.Bridge.Presented = clueId;
-            Log!.MarkPresented(_person!, clueId);
-            Log.AddChoice(_person!, PresentedPrefix + _dialogue.Bridge.Title(clueId), "present:" + clueId);
+            if (!CanPresent || !_dialogue!.Bridge.IsInJournal(topicId)) return false;
+            _dialogue.Bridge.Presented = topicId;
+            Log!.MarkPresented(_person!, topicId);
+            Log.AddChoice(_person!, PresentedPrefix + _dialogue.Bridge.Title(topicId), "present:" + topicId);
             _chosen = _presentOption;
             return true;
         }
@@ -279,10 +279,10 @@ namespace RpgGame.Dialogue
             _history.Show(_person != null && Log != null ? Log.History(_person) : null, OpenJournalAt, jumpToNewest);
         }
 
-        private void OpenJournalAt(string clueId)
+        private void OpenJournalAt(JournalNote note)
         {
             var journal = FindAnyObjectByType<Investigation.JournalUi>(FindObjectsInactive.Include);
-            if (journal != null) journal.ShowClue(clueId);
+            if (journal != null) journal.ShowNote(note);
         }
 
         private void ClearOptions()

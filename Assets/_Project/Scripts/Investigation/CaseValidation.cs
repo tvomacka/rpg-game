@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace RpgGame.Investigation
@@ -31,8 +32,11 @@ namespace RpgGame.Investigation
                 string who = $"Clue '{clue.Id}' ({clue.name})";
                 if (string.IsNullOrWhiteSpace(clue.Id)) errors.Add($"{clue.name} has no id.");
                 else if (!ids.Add(clue.Id)) errors.Add($"Duplicate clue id '{clue.Id}'.");
-                if (string.IsNullOrWhiteSpace(clue.Title)) errors.Add($"{who} has no title.");
                 if (string.IsNullOrWhiteSpace(clue.Text)) errors.Add($"{who} has no text.");
+                if (clue.Kind == JournalLineKind.Statement && !clue.Text.TrimStart().StartsWith(clue.Speaker.Trim(), StringComparison.Ordinal))
+                    errors.Add($"{who} is a statement by {clue.Speaker}, but its text doesn't start with who said it.");
+                if (!string.IsNullOrWhiteSpace(clue.Speaker) && (clue.IsContradiction || clue.FoundOnlyIfCheckPasses))
+                    errors.Add($"{who}: only a statement has a speaker.");
                 if (clue.RecordedOnlyAfterAnyOf != null)
                     foreach (ClueDefinition other in clue.RecordedOnlyAfterAnyOf)
                         if (other == null || other == clue || !c.Clues.Contains(other))
@@ -52,7 +56,7 @@ namespace RpgGame.Investigation
             {
                 if (clue == null) continue;
                 string who = $"Clue '{clue.Id}'";
-                var texts = new List<string> { clue.Title, clue.Text, clue.CheckText };
+                var texts = new List<string> { clue.Text, clue.CheckText };
                 foreach (string t in texts)
                     if (Unresolved(ClueFacts.Resolve(t, c, new[] { clue })) is { } p) errors.Add($"{who}: unknown placeholder {p}.");
 
@@ -60,6 +64,7 @@ namespace RpgGame.Investigation
                     errors.Add($"{who}: its skill finding repeats {r} from its base text.");
             }
 
+            ValidateTopics(c, errors);
             ValidateIds(c.Suspects, s => s.Id, "suspect", errors);
             ValidateIds(c.MethodQuestions, q => q.Id, "method question", errors);
             ValidateIds(c.Endings, e => e.Id, "ending", errors);
@@ -169,6 +174,8 @@ namespace RpgGame.Investigation
                     errors.Add($"{who}: side-by-side entries must be other, ordinary clues of this case.");
             if (clue.Check.HasCheck || clue.IsMagical) errors.Add($"{who}: a contradiction is an observation, not a skill finding or a trace.");
             if (clue.Facts != null && clue.Facts.Count > 0) errors.Add($"{who}: a contradiction quotes its two entries' facts and has none of its own.");
+            if ((clue.Text ?? string.Empty).Split('\n').Count(s => !string.IsNullOrWhiteSpace(s)) != 2)
+                errors.Add($"{who}: its text must be its two statements, one per line, side by side.");
 
             foreach (string key in PlaceholderKeys(clue.Text))
             {
@@ -176,6 +183,50 @@ namespace RpgGame.Investigation
                 foreach (ClueDefinition side in clue.SideBySide)
                     if (side != null && ShowsFact(side, key)) theirs = true;
                 if (!theirs) errors.Add($"{who}: {{{key}}} isn't a fact either entry it puts side by side shows.");
+            }
+        }
+
+        /// <summary>
+        /// The journal's topics (#29): each has an id, a title and at least one line; every clue of the case is a line of
+        /// exactly one topic; a side-by-side line sits in the same topic as the two lines it puts side by side.
+        /// </summary>
+        private static void ValidateTopics(CaseDefinition c, List<string> errors)
+        {
+            ValidateIds(c.Topics, t => t.Id, "topic", errors);
+            var seen = new Dictionary<ClueDefinition, JournalTopic>();
+            foreach (JournalTopic t in c.Topics)
+            {
+                if (t == null) continue;
+                if (string.IsNullOrWhiteSpace(t.Title)) errors.Add($"Topic '{t.Id}' has no title.");
+                else if (Unresolved(ClueFacts.Resolve(t.Title, c)) is { } p) errors.Add($"Topic '{t.Id}': unknown placeholder {p}.");
+                if (t.Lines == null || t.Lines.Count == 0)
+                {
+                    errors.Add($"Topic '{t.Id}' has no lines.");
+                    continue;
+                }
+
+                foreach (ClueDefinition line in t.Lines)
+                {
+                    if (line == null || !c.Clues.Contains(line)) errors.Add($"Topic '{t.Id}': every line must be a clue of this case.");
+                    else if (seen.TryGetValue(line, out JournalTopic other))
+                        errors.Add($"Clue '{line.Id}' is a line of both topic '{other.Id}' and topic '{t.Id}'.");
+                    else seen[line] = t;
+                }
+            }
+
+            foreach (ClueDefinition clue in c.Clues)
+            {
+                if (clue == null) continue;
+                if (!seen.TryGetValue(clue, out JournalTopic topic))
+                {
+                    errors.Add($"Clue '{clue.Id}' is a line of no topic.");
+                    continue;
+                }
+
+                if (clue.IsContradiction)
+                    foreach (ClueDefinition side in clue.SideBySide)
+                        if (side != null && !topic.Contains(side))
+                            errors.Add($"Clue '{clue.Id}' puts '{side.Id}' side by side, which is in another topic.");
             }
         }
 

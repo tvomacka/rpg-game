@@ -20,10 +20,25 @@ namespace RpgGame.Dialogue
         /// <summary>Who said it; empty for narration and the player's choices.</summary>
         public string Speaker = string.Empty;
         public string Text = string.Empty;
-        /// <summary>The Yarn line or option id it came from ("present:<clue>" for presenting); shown by the debug view.</summary>
+        /// <summary>The Yarn line or option id it came from ("present:<topic>" for presenting); shown by the debug view.</summary>
         public string Id = string.Empty;
-        /// <summary>Clues recorded right after this line (a new clue, or a skill finding added). Usually empty.</summary>
+        /// <summary>Clues (journal lines) recorded right after this line (a new line, or a skill finding added). Usually empty.</summary>
         public readonly List<string> ClueIds = new();
+        /// <summary>
+        /// The same, grouped by journal topic (#29): one "noted" marker per topic, which opens the topic and highlights
+        /// these lines. Usually empty.
+        /// </summary>
+        public readonly List<JournalNote> Notes = new();
+    }
+
+    /// <summary>A "noted in journal" marker (#29): the topic it opens and the lines it highlights there.</summary>
+    public sealed class JournalNote
+    {
+        public string TopicId = string.Empty;
+        public readonly List<string> LineIds = new();
+
+        /// <summary>"topic/line": what the debug view shows the marker leads to.</summary>
+        public string DebugTarget => LineIds.Count > 0 ? TopicId + "/" + string.Join("+", LineIds) : TopicId;
     }
 
     /// <summary>
@@ -70,21 +85,30 @@ namespace RpgGame.Dialogue
         public ConversationEntry AddChoice(string person, string text, string id = null) =>
             Add(person, new ConversationEntry { Kind = ConversationEntryKind.Choice, Text = text ?? string.Empty, Id = id ?? string.Empty });
 
-        /// <summary>A clue was recorded during this conversation: its marker goes on the line just before.</summary>
-        public void MarkClue(string person, string clueId)
+        /// <summary>
+        /// A clue was recorded during this conversation: its marker goes on the line just before, under its journal
+        /// topic (<paramref name="topicId"/>; the clue's own id without one). Two lines of one topic recorded after the
+        /// same line share one marker.
+        /// </summary>
+        public void MarkClue(string person, string clueId, string topicId = null)
         {
+            if (clueId == null) return;
+            topicId ??= clueId;
             List<ConversationEntry> h = Entries(person);
             for (int i = h.Count - 1; i >= 0; i--)
             {
                 if (h[i].Kind == ConversationEntryKind.Break) break;
                 if (h[i].ClueIds.Contains(clueId)) return;
                 h[i].ClueIds.Add(clueId);
+                JournalNote note = h[i].Notes.Find(n => n.TopicId == topicId);
+                if (note == null) h[i].Notes.Add(note = new JournalNote { TopicId = topicId });
+                note.LineIds.Add(clueId);
                 Changed?.Invoke(person);
                 return;
             }
         }
 
-        /// <summary>Journal entries already presented to <paramref name="person"/> (#24): marked in the Present list, still presentable.</summary>
+        /// <summary>Journal topics already presented to <paramref name="person"/> (#24, #29): marked in the Present list, still presentable.</summary>
         public bool IsPresented(string person, string clueId) =>
             person != null && clueId != null && _presented.TryGetValue(person, out HashSet<string> p) && p.Contains(clueId);
 

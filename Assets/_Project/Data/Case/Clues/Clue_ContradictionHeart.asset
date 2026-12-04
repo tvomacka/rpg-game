@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: Clue_ContradictionHeart
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: contradiction_heart
-  Title: "Side by side: Aldric's heart"
-  Text: "Hollen said Aldric was {hollen_on_heart} and never said a word to him about his heart. Mira said Master Hollen {asked_after}."
+  Text: "Hollen said Aldric was {hollen_on_heart} and never said a word to him about his heart.\nMira said Master Hollen {asked_after}."
   Facts: []
   RecordedOnlyAfterAnyOf: []
   Optional: 0

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
@@ -39,14 +40,16 @@ namespace RpgGame.Tests.PlayMode
             yield return Inspect("Study_Clock");
 
             Assert.That(_case.State.HasClue("stopped_clock"), Is.True, "Inspecting the clock didn't grant its clue");
-            Assert.That(_journal.IsNotificationVisible, Is.True, "No 'new clue' notification");
-            Assert.That(_journal.NotificationText, Is.EqualTo("New clue: Stopped clock"));
+            Assert.That(_journal.IsNotificationVisible, Is.True, "No 'Journal updated' notification");
+            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: The wall clock"));
+            Assert.That(_journal.NotificationCount, Is.EqualTo(1));
 
             _journal.Toggle(); // what the J key and the button do
             Assert.That(_journal.IsOpen, Is.True);
             Assert.That(_journal.Entries.Count, Is.EqualTo(1));
-            Assert.That(_journal.Entries[0].Title, Is.EqualTo("Stopped clock"));
-            Assert.That(_journal.EntryText("stopped_clock"), Does.StartWith(ClueText.BaseText(_case.Definition.FindClue("stopped_clock"), _case.Definition)));
+            Assert.That(_journal.Entries[0].Title, Is.EqualTo("The wall clock"));
+            Assert.That(_journal.Entries[0].TopicId, Is.EqualTo("wall_clock"));
+            Assert.That(_journal.LineText("stopped_clock"), Does.StartWith(ClueText.BaseText(_case.Definition.FindClue("stopped_clock"), _case.Definition)));
 
             _journal.Toggle();
             Assert.That(_journal.IsOpen, Is.False);
@@ -67,13 +70,13 @@ namespace RpgGame.Tests.PlayMode
                 "The finding adds only what the skill reveals; the stop time is in the base text");
 
             Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding), "The popup must show the finding");
-            string journal = _journal.EntryText("stopped_clock");
+            string journal = _journal.LineText("stopped_clock");
             Assert.That(journal, Is.EqualTo(ClueText.BaseText(clock, _case.Definition) + "\n" + finding), "The journal must hold exactly what the popup showed");
 
             _debugSkills.Toggle(Skill.ArcaneSense);
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(journal), "Toggling the skill off took the finding back");
+            Assert.That(_journal.LineText("stopped_clock"), Is.EqualTo(journal), "Toggling the skill off took the finding back");
             yield return Inspect("Study_Clock");
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(journal), "Re-inspecting without the skill changed the journal");
+            Assert.That(_journal.LineText("stopped_clock"), Is.EqualTo(journal), "Re-inspecting without the skill changed the journal");
             Assert.That(_ui.PopupBody, Does.EndWith(finding), "What was learned is still shown");
         }
 
@@ -85,16 +88,18 @@ namespace RpgGame.Tests.PlayMode
             _debugSkills.Toggle(Skill.ArcaneSense); // untrained
             yield return Inspect("Study_Clock");
             Assert.That(_ui.PopupBody, Is.EqualTo(ClueFacts.Resolve(Find("Study_Clock").Definition.InspectText, _case.Definition, new[] { clock })), "Something extra was shown");
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition)), "Something extra was recorded");
+            Assert.That(_journal.LineText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition)), "Something extra was recorded");
 
             _debugSkills.Toggle(Skill.ArcaneSense); // trained: nothing changes until the player looks again
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition)));
+            Assert.That(_journal.LineText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition)));
 
             yield return Inspect("Study_Clock");
             string finding = ClueText.Finding(clock, _case.Definition);
             Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding));
-            Assert.That(_journal.EntryText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition) + "\n" + finding));
-            Assert.That(_journal.NotificationText, Does.Contain("Journal updated: Stopped clock"));
+            Assert.That(_journal.LineText("stopped_clock"), Is.EqualTo(ClueText.BaseText(clock, _case.Definition) + "\n" + finding));
+            Assert.That(_journal.NotificationText, Does.Contain("Journal updated: The wall clock"));
+            Assert.That(_journal.Entries.Count, Is.EqualTo(1), "The finding is a line of the same topic, not a second entry");
+            Assert.That(_journal.Entry("wall_clock").Lines.Select(l => l.Kind), Is.EqualTo(new[] { JournalLineKind.Observation, JournalLineKind.SkillFinding }));
         }
 
         [UnityTest, Timeout(30000)]
@@ -135,10 +140,10 @@ namespace RpgGame.Tests.PlayMode
             string finding = ClueText.Finding(layers, _case.Definition);
             Assert.That(finding, Does.StartWith("[Arcane Sense] ").And.Contain("two layers").And.Not.Contain("{"));
             Assert.That(_ui.PopupBody, Does.EndWith("\n\n" + finding));
-            Assert.That(_journal.EntryText("circle_two_layers"), Is.EqualTo(finding), "Journal differs from the popup");
+            Assert.That(_journal.LineText("circle_two_layers"), Is.EqualTo(finding), "Journal differs from the popup");
 
             _debugSkills.Toggle(Skill.ArcaneSense);
-            Assert.That(_journal.EntryText("circle_two_layers"), Is.EqualTo(finding), "Lost when the skill was toggled off");
+            Assert.That(_journal.LineText("circle_two_layers"), Is.EqualTo(finding), "Lost when the skill was toggled off");
         }
 
         /// <summary>
@@ -261,21 +266,23 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_case.State.HasClue("withered_herbs"), Is.True);
             Assert.That(_case.State.HasClue(healthy), Is.True, "Not added when the first abnormal trace was found");
             Assert.That(_journal.NotificationText,
-                Is.EqualTo("New clue: Withered herbs (desk window) · Journal updated: Healthy herbs (far window)"));
-            Assert.That(_journal.EntryText("healthy_herbs"), Is.EqualTo(healthy.Text));
+                Is.EqualTo("Journal updated: The herbs by the desk window · The herbs by the far window"));
+            Assert.That(_journal.LineText("healthy_herbs"), Is.EqualTo(healthy.Text));
+            Assert.That(_journal.NotificationCount, Is.EqualTo(1), "Two windows, one inspection: one notification");
+            Assert.That(_journal.Entries.Select(e => e.TopicId), Is.EqualTo(new[] { "herbs_desk_window", "herbs_far_window" }));
             foreach (JournalEntryView e in _journal.Entries)
                 Assert.That(e.Body, Does.Not.Contain("strongest").And.Not.Contain("fades"), "A clue states the gradient");
         }
 
-        /// <summary>Abnormal trace first: looking at the far window afterwards records the herbs as a new clue.</summary>
+        /// <summary>Abnormal trace first: looking at the far window afterwards records the herbs as their own topic, in a notification of its own.</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator FarWindowHerbsSeenAfterAnAbnormalTrace_AreANewClue()
         {
             yield return Inspect("Study_Plants");
             yield return Inspect("Study_FarSill");
             Assert.That(_case.State.HasClue("healthy_herbs"), Is.True);
-            Assert.That(_journal.NotificationText, Does.StartWith("New clue: Healthy herbs (far window)"));
-            Assert.That(_journal.NotificationText, Does.Not.Contain("Journal updated"));
+            Assert.That(_journal.NotificationText, Does.Contain("The herbs by the far window"));
+            Assert.That(_journal.NotificationCount, Is.EqualTo(2), "Two inspections, two notifications");
         }
 
         [Test]
@@ -363,6 +370,7 @@ namespace RpgGame.Tests.PlayMode
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
             Assert.That(_ui.IsPopupOpen, Is.True, $"Inspecting {name} never opened its popup");
             Assert.That(_ui.PopupTitle, Is.EqualTo(target.DisplayName));
+            yield return null; // the journal's notification is shown at the end of the frame (#29: one per event)
         }
 
         private static Interactable Find(string name, bool includeInactive = false)

@@ -21,7 +21,6 @@ namespace RpgGame.Tests.EditMode
         {
             var c = ScriptableObject.CreateInstance<ClueDefinition>();
             c.Id = id;
-            c.Title = id;
             c.Text = text;
             foreach ((string k, string v) in facts) c.Facts.Add(new ClueFact { Key = k, Value = v });
             _created.Add(c);

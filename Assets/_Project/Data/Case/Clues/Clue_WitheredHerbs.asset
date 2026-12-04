@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clue_WitheredHerbs
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: withered_herbs
-  Title: "Withered herbs (desk window)"
   Text: "On the windowsill by the desk, the potted herbs are withered and brown."
   Facts: []
   RecordedOnlyAfterAnyOf: []

@@ -37,7 +37,8 @@ namespace RpgGame.Dialogue
 
         // What was shown last, to redraw it when the debug view is switched.
         private IReadOnlyList<ConversationEntry> _lastHistory;
-        private Action<string> _lastOnMarker, _lastOnPresent;
+        private Action<JournalNote> _lastOnMarker;
+        private Action<string> _lastOnPresent;
         private bool _lastPresentEnabled;
 
         /// <summary>The lines shown, as plain text ("Mira: …", "You: …", "· · ·"), top to bottom.</summary>
@@ -97,14 +98,14 @@ namespace RpgGame.Dialogue
         }
 
         /// <summary>
-        /// Shows <paramref name="history"/>; <paramref name="onMarker"/> gets the clue id when a marker is clicked.
+        /// Shows <paramref name="history"/>; <paramref name="onMarker"/> gets the marker's note (topic and lines, #29) when it is clicked.
         /// <paramref name="jumpToNewest"/>: start at the newest line and follow it (a conversation or tab just opened).
         /// Otherwise the view follows new lines only if the player hasn't scrolled up.
         /// </summary>
         /// <remarks><paramref name="onPresent"/> (the journal, during a conversation, #24): lines that recorded something also
         /// get a Present button per entry, pressable when <paramref name="presentEnabled"/>, and can be dragged onto the
         /// dialogue window.</remarks>
-        public void Show(IReadOnlyList<ConversationEntry> history, Action<string> onMarker, bool jumpToNewest = false,
+        public void Show(IReadOnlyList<ConversationEntry> history, Action<JournalNote> onMarker, bool jumpToNewest = false,
                          Action<string> onPresent = null, bool presentEnabled = false)
         {
             _lastHistory = history;
@@ -128,7 +129,7 @@ namespace RpgGame.Dialogue
             {
                 ConversationEntryView view = Instantiate(_template, _content);
                 view.name = "Entry" + _views.Count;
-                view.Show(Render(e, rich: true), e.ClueIds, onMarker, onPresent, presentEnabled);
+                view.Show(Render(e, rich: true), e.Notes, onMarker, onPresent, presentEnabled);
                 view.gameObject.SetActive(true);
                 _views.Add(view);
                 Lines.Add(Render(e, rich: false));

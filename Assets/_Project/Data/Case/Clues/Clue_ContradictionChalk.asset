@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: Clue_ContradictionChalk
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: contradiction_chalk
-  Title: "Side by side: the dust on Hollen's boots"
-  Text: "Hollen said the dust on his boots is tailor's chalk: {tailors_chalk}. The dust on his boots is {powder}."
+  Text: "Hollen said the dust on his boots is tailor's chalk: {tailors_chalk}.\nThe dust on his boots is {powder}."
   Facts: []
   RecordedOnlyAfterAnyOf: []
   Optional: 0
