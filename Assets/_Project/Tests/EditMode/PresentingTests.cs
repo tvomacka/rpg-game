@@ -40,6 +40,9 @@ namespace RpgGame.Tests.EditMode
         {
             ("Hollen_Present_Heart", "mira_heart_drops", "Hollen_Present_MirasWord", "Hollen_Present_Drops"),
             ("Mira_Present_Heart", "hollen_heart", "Mira_Present_HollensWord", "Mira_Present_Drops"),
+            // #30: "The rug" only looked at, or with the circle found under it
+            ("Mira_Present_Rug", "chalk_circle", "Mira_Present_Circle", "Mira_Present_RugItself"),
+            ("Hollen_Present_Rug", "chalk_circle", "Hollen_Present_Circle", "Hollen_Present_RugItself"),
         };
 
         /// <summary>Words that would turn an observation into a verdict. Side-by-side entries must never use them.</summary>
@@ -113,7 +116,7 @@ namespace RpgGame.Tests.EditMode
         /// <summary>
         /// #29: presenting "Aldric's heart" gets a different reaction depending on its lines. Hollen answers Mira's word
         /// once it is in the topic, otherwise the drops; Mira answers Hollen's word once it is there, otherwise the drops.
-        /// The line checked must be a line of the topic presented.
+        /// #30: "The rug" likewise, by whether the circle is in it. The line checked must be a line of the topic presented.
         /// </summary>
         [Test]
         public void ReactionsToATopic_DependOnWhichLinesItHas()
@@ -126,7 +129,8 @@ namespace RpgGame.Tests.EditMode
                 Assert.That(body[1], Is.EqualTo($"<<jump {with}>>"));
                 Assert.That(body[2], Is.EqualTo("<<else>>"));
                 Assert.That(body[3], Is.EqualTo($"<<jump {without}>>"));
-                Assert.That(_case.FindTopic("aldric_heart").Contains(_case.FindClue(line)), Is.True, $"'{line}' isn't a line of the heart topic");
+                string topic = node.EndsWith("_Rug") ? "rug" : "aldric_heart";
+                Assert.That(_case.FindTopic(topic).Contains(_case.FindClue(line)), Is.True, $"'{line}' isn't a line of '{topic}'");
             }
 
             Assert.That(Pairs("Hollen").Single(p => p.Entry == "aldric_heart").Destination, Is.EqualTo("Hollen_Present_Heart"));

@@ -1,0 +1,188 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using RpgGame.Interaction;
+using RpgGame.Investigation;
+using UnityEditor;
+using UnityEngine;
+
+namespace RpgGame.Tests.EditMode
+{
+    /// <summary>
+    /// Object actions and presenting to objects (#30), without a scene: the rules of <see cref="ObjectActions"/>, and the
+    /// first case's objects' data (the rug, the heart drops).
+    /// </summary>
+    public class ObjectActionsTests
+    {
+        private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
+        private const string InteractablesFolder = "Assets/_Project/Data/Interactables";
+
+        private readonly List<Object> _created = new();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (Object o in _created) Object.DestroyImmediate(o);
+            _created.Clear();
+        }
+
+        private InteractableDefinition Def(params ObjectAction[] actions)
+        {
+            var d = ScriptableObject.CreateInstance<InteractableDefinition>();
+            d.DisplayName = "Thing";
+            d.Actions = actions.ToList();
+            _created.Add(d);
+            return d;
+        }
+
+        private static ObjectAction Hidden(string id, params string[] topics) =>
+            new() { Id = id, Label = id, Text = "Done.", UnlockText = "Unlocked.", UnlockedBy = topics.ToList() };
+
+        // ---------- the rules ----------
+
+        [Test]
+        public void AHiddenAction_IsNotOffered_UntilAPresentedTopicUnlocksIt_ThenForGood()
+        {
+            var objects = new ObjectActions();
+            InteractableDefinition d = Def(Hidden("lift", "rug", "dust_boots"));
+            Assert.That(objects.Available(d, new PlayerSkills()), Is.Empty);
+
+            Assert.That(objects.Present(d, "wall_clock", out ObjectAction none), Is.EqualTo(ObjectPresentOutcome.Nothing));
+            Assert.That(none, Is.Null);
+            Assert.That(objects.Available(d, new PlayerSkills()), Is.Empty, "An irrelevant topic unlocked something");
+
+            Assert.That(objects.Present(d, "dust_boots", out ObjectAction lift), Is.EqualTo(ObjectPresentOutcome.Unlocked));
+            Assert.That(lift.Id, Is.EqualTo("lift"));
+            Assert.That(objects.Available(d, new PlayerSkills()).Select(a => a.Id), Is.EqualTo(new[] { "lift" }));
+            Assert.That(objects.Present(d, "rug", out _), Is.EqualTo(ObjectPresentOutcome.AlreadyUnlocked));
+            Assert.That(objects.IsPresented(d, "wall_clock") && objects.IsPresented(d, "dust_boots"), Is.True, "(shown) marks");
+        }
+
+        [Test]
+        public void UnlockingIsPerObject()
+        {
+            var objects = new ObjectActions();
+            InteractableDefinition a = Def(Hidden("lift", "rug")), b = Def(Hidden("lift", "rug"));
+            objects.Present(a, "rug", out _);
+            Assert.That(objects.Available(b, new PlayerSkills()), Is.Empty);
+            Assert.That(objects.IsPresented(b, "rug"), Is.False);
+        }
+
+        [Test]
+        public void ASkillAction_IsOfferedOnlyWhileTheSkillPasses_AndIsMarkedWithIt()
+        {
+            var objects = new ObjectActions();
+            var examine = new ObjectAction { Id = "examine", Label = "Examine the drops", Skill = new SkillCheck(Skill.Medicine) };
+            InteractableDefinition d = Def(examine);
+            var skills = new PlayerSkills(arcaneSense: 1, medicine: 0);
+            Assert.That(objects.Available(d, skills), Is.Empty);
+            skills.Toggle(Skill.Medicine);
+            Assert.That(objects.Available(d, skills), Is.EqualTo(new[] { examine }));
+            Assert.That(ObjectActions.Label(examine), Is.EqualTo("[Medicine] Examine the drops"));
+        }
+
+        [Test]
+        public void AOnceOnlyAction_IsGoneOnceDone()
+        {
+            var objects = new ObjectActions();
+            ObjectAction lift = Hidden("lift", "rug");
+            lift.Once = true;
+            InteractableDefinition d = Def(lift);
+            objects.Present(d, "rug", out _);
+            objects.MarkDone(d, "lift");
+            Assert.That(objects.Available(d, new PlayerSkills()), Is.Empty);
+        }
+
+        [Test]
+        public void PresentingToObjects_IsTaughtOnce_OnlyOncePossible()
+        {
+            var objects = new ObjectActions();
+            Assert.That(objects.TryShowPresentHint(journalHasSomething: false), Is.False, "Nothing to present yet");
+            Assert.That(objects.TryShowPresentHint(journalHasSomething: true), Is.True);
+            Assert.That(objects.TryShowPresentHint(journalHasSomething: true), Is.False, "Taught twice");
+        }
+
+        // ---------- the first case's objects ----------
+
+        private static CaseDefinition Case => AssetDatabase.LoadAssetAtPath<CaseDefinition>(CasePath);
+
+        private static IEnumerable<InteractableDefinition> Definitions() =>
+            AssetDatabase.FindAssets("t:InteractableDefinition", new[] { InteractablesFolder })
+                .Select(g => AssetDatabase.LoadAssetAtPath<InteractableDefinition>(AssetDatabase.GUIDToAssetPath(g)));
+
+        /// <summary>Every action is well formed: unique id and a label, clues of the case, unlocking topics that exist, facts that resolve.</summary>
+        [Test]
+        public void EveryObjectAction_IsValidCaseData()
+        {
+            CaseDefinition c = Case;
+            int actions = 0;
+            foreach (InteractableDefinition d in Definitions())
+            {
+                Assert.That(d.Actions.Select(a => a.Id), Is.Unique, d.name);
+                foreach (ObjectAction a in d.Actions)
+                {
+                    actions++;
+                    string who = $"{d.name}/{a.Id}";
+                    Assert.That(a.Id, Is.Not.Empty.And.Not.EqualTo(ObjectActions.LookId), who);
+                    Assert.That(a.Label, Is.Not.Empty, who);
+                    Assert.That(a.Text, Is.Not.Empty, who);
+                    foreach (ClueDefinition clue in a.Clues) Assert.That(c.Clues, Does.Contain(clue), who);
+                    foreach (string topic in a.UnlockedBy) Assert.That(c.FindTopic(topic), Is.Not.Null, $"{who}: no topic '{topic}'");
+                    if (a.IsHidden) Assert.That(a.UnlockText, Is.Not.Empty, $"{who}: unlocked with no line");
+                    foreach (string t in new[] { a.Text, a.UnlockText })
+                        Assert.That(CaseValidation.Unresolved(ClueFacts.Resolve(t, c, a.Clues)), Is.Null, who);
+                }
+            }
+
+            Assert.That(actions, Is.GreaterThanOrEqualTo(2));
+        }
+
+        /// <summary>
+        /// The rug (owner, #30): looking records "The rug" (askew, the powder from the same fact as the boots and the
+        /// circle); "Lift the rug" is hidden, unlocked only by "The rug" or "The dust on Hollen's boots", and is the only
+        /// thing that grants the chalk circle besides the circle itself (which is hidden under it).
+        /// </summary>
+        [Test]
+        public void TheRug_LookRecordsTheRug_AndOnlyLiftingItFindsTheCircle()
+        {
+            CaseDefinition c = Case;
+            InteractableDefinition rug = Definitions().Single(d => d.name == "Study_Rug");
+            Assert.That(rug.Clues.Select(x => x.Id), Is.EqualTo(new[] { "rug_askew" }), "Look must not find the circle");
+            Assert.That(rug.InspectText, Does.Contain("askew").And.Contain("{powder}"));
+            Assert.That(c.FindClue("rug_askew").Text, Does.Contain("{powder}"));
+            Assert.That(c.TopicOf("rug_askew").Id, Is.EqualTo("rug"));
+
+            ObjectAction lift = rug.FindAction("lift");
+            Assert.That(lift, Is.Not.Null);
+            Assert.That(lift.Label, Is.EqualTo("Lift the rug"));
+            Assert.That(lift.UnlockedBy, Is.EquivalentTo(new[] { "rug", "dust_boots" }));
+            Assert.That(lift.Clues.Select(x => x.Id), Is.EqualTo(new[] { "chalk_circle" }));
+            Assert.That(lift.Skill.HasCheck, Is.False);
+
+            foreach (InteractableDefinition d in Definitions())
+            {
+                if (d.name == "Study_ChalkCircle") continue; // only reachable once the rug is lifted
+                Assert.That(d.Clues.Select(x => x.Id), Has.None.EqualTo("chalk_circle"), $"Looking at {d.name} finds the circle");
+                foreach (ObjectAction a in d.Actions)
+                    if (!(d == rug && a == lift))
+                        Assert.That(a.Clues.Select(x => x.Id), Has.None.EqualTo("chalk_circle"), $"{d.name}/{a.Id} finds the circle");
+            }
+        }
+
+        /// <summary>[Medicine] on the heart drops: a skill action whose finding is a line of "Aldric's heart".</summary>
+        [Test]
+        public void MedicineOnTheHeartDrops_IsASkillAction_InAldricsHeart()
+        {
+            CaseDefinition c = Case;
+            InteractableDefinition drops = Definitions().Single(d => d.name == "Study_HeartDrops");
+            ObjectAction examine = drops.Actions.Single();
+            Assert.That(examine.Skill.HasCheck && examine.Skill.Skill == Skill.Medicine, Is.True);
+            Assert.That(examine.IsHidden, Is.False);
+            ClueDefinition strength = examine.Clues.Single();
+            Assert.That(strength.Id, Is.EqualTo("drops_strength"));
+            Assert.That(strength.FoundOnlyIfCheckPasses && strength.Check.Skill == Skill.Medicine, Is.True);
+            Assert.That(c.TopicOf(strength).Id, Is.EqualTo("aldric_heart"));
+            Assert.That(ClueText.Finding(strength, c), Does.StartWith("[Medicine] ").And.Contain("nightly dose"));
+        }
+    }
+}

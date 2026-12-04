@@ -8,13 +8,15 @@ using UnityEngine.InputSystem;
 namespace RpgGame.Interaction
 {
     /// <summary>
-    /// Click an interactable → walk to its interaction point → run its action (Inspect or Talk).
-    /// A click elsewhere cancels the walk and closes the popup; the popup also closes on Esc or when
-    /// the player walks away. The rules live in <see cref="PendingInteraction{T}"/>,
-    /// <see cref="InteractionPointResolver"/> and <see cref="InteractionMath"/>.
+    /// Click an interactable → walk to its interaction point → talk to a person, or open an object's action menu (#30):
+    /// "Look" plus whatever else it offers (<see cref="ObjectActions"/>). While the menu is open a journal topic can be
+    /// presented to the object (<see cref="IPresentTarget"/>): an authored pair unlocks a hidden action, anything else
+    /// shows "Nothing comes of it.". A click elsewhere cancels the walk and closes the popup; the popup also closes on
+    /// Esc or when the player walks away. The rules live in <see cref="PendingInteraction{T}"/>,
+    /// <see cref="InteractionPointResolver"/>, <see cref="InteractionMath"/> and <see cref="ObjectActions"/>.
     /// </summary>
     [RequireComponent(typeof(PlayerMover))]
-    public sealed class PlayerInteractor : MonoBehaviour
+    public sealed class PlayerInteractor : MonoBehaviour, IPresentTarget
     {
         public const string CancelActionPath = "Gameplay/Cancel";
 
@@ -35,6 +37,8 @@ namespace RpgGame.Interaction
         private Quaternion? _faceRotation;
         private Vector3 _popupOrigin;
         private NpcFacing _talkPartner; // faces the player while the talk popup is open
+        private Interactable _menuTarget; // whose action menu is open; null when none is
+        private readonly List<ObjectAction> _menuActions = new(); // the menu's actions after "Look", in order
 
         public bool HasPending => _pending != null && _pending.HasPending;
         /// <summary>A conversation is on. World clicks are ignored until it ends (Esc ends it).</summary>
@@ -43,6 +47,25 @@ namespace RpgGame.Interaction
         public Vector3 PendingDestination => _pending?.Destination ?? default;
         public bool IsTurning => _faceRotation.HasValue;
         public bool IsPopupOpen => _ui != null && _ui.IsPopupOpen;
+
+        /// <summary>The objects' action menus for this case: unlocked and done actions, what was presented (#30).</summary>
+        public ObjectActions Objects { get; } = new();
+
+        /// <summary>The object whose action menu is open; null when none is.</summary>
+        public Interactable MenuTarget => IsPopupOpen ? _menuTarget : null;
+
+        /// <summary>The open menu's actions as labelled, "Look" first; empty when no menu is open.</summary>
+        public List<string> MenuLabels
+        {
+            get
+            {
+                var labels = new List<string>();
+                if (_menuTarget == null) return labels;
+                labels.Add(ObjectActions.LookLabel);
+                foreach (ObjectAction a in _menuActions) labels.Add(ObjectActions.Label(a));
+                return labels;
+            }
+        }
 
         private void Awake()
         {
@@ -133,6 +156,8 @@ namespace RpgGame.Interaction
         /// <summary>The only way the popup closes, so a talk partner always turns back.</summary>
         private void ClosePopup()
         {
+            _menuTarget = null;
+            _menuActions.Clear();
             if (_ui != null) _ui.HidePopup();
             if (_talkPartner != null) _talkPartner.ReturnToRest();
             _talkPartner = null;
@@ -166,6 +191,7 @@ namespace RpgGame.Interaction
         {
             if (target == null) return; // destroyed while we walked
             _mover.Stop();
+            ClosePopup();
 
             string body;
             if (target.Action == InteractionKind.Talk)
@@ -185,16 +211,106 @@ namespace RpgGame.Interaction
             }
             else
             {
-                InteractableDefinition def = target.Definition;
-                string text = def != null ? def.InspectText : string.Empty;
-                body = _case != null && def != null ? _case.Inspect(text, def.Clues) : text;
+                OpenMenu(target);
+                return;
             }
 
             _popupOrigin = transform.position;
             if (_ui != null) _ui.ShowPopup(target.DisplayName, body);
-            if (target.Action == InteractionKind.Inspect)
-                foreach (IInspectHandler handler in target.GetComponents<IInspectHandler>())
-                    handler.OnInspected();
+        }
+
+        // ---------- The action menu (#30) ----------
+
+        private void OpenMenu(Interactable target)
+        {
+            _menuTarget = target;
+            _popupOrigin = transform.position;
+            bool journalHasSomething = _case != null && _case.State != null && _case.State.FoundTopics().Count > 0;
+            string hint = Objects.TryShowPresentHint(journalHasSomething) ? _settings.PresentHint : null;
+            RefreshMenuActions();
+            if (_ui != null) _ui.ShowMenu(target.DisplayName, MenuLabels, i => ChooseAction(i), hint);
+        }
+
+        private void RefreshMenuActions()
+        {
+            _menuActions.Clear();
+            if (_menuTarget == null) return;
+            _menuActions.AddRange(Objects.Available(_menuTarget.Definition, _case != null ? _case.Skills : null));
+        }
+
+        /// <summary>The buttons follow what's available now (an action unlocked or done, a skill toggled).</summary>
+        private void RefreshMenuButtons()
+        {
+            RefreshMenuActions();
+            if (_ui != null) _ui.SetActions(MenuLabels, i => ChooseAction(i));
+        }
+
+        /// <summary>Does the menu's action at <paramref name="index"/> ("Look" is 0). False if there's no such action.</summary>
+        public bool ChooseAction(int index)
+        {
+            if (MenuTarget == null || index < 0 || index > _menuActions.Count) return false;
+            if (index == 0) Look(_menuTarget);
+            else Do(_menuTarget, _menuActions[index - 1]);
+            return true;
+        }
+
+        /// <summary>Does the first menu action whose label contains <paramref name="label"/> ("Look", "Lift the rug").</summary>
+        public bool ChooseAction(string label)
+        {
+            List<string> labels = MenuLabels;
+            for (int i = 0; i < labels.Count; i++)
+                if (labels[i].Contains(label)) return ChooseAction(i);
+            return false;
+        }
+
+        private void Look(Interactable target)
+        {
+            InteractableDefinition def = target.Definition;
+            string text = def != null ? def.InspectText : string.Empty;
+            string body = _case != null && def != null ? _case.Inspect(text, def.Clues) : text;
+            if (_ui != null) _ui.SetBody(body);
+            Notify(target, ObjectActions.LookId);
+        }
+
+        private void Do(Interactable target, ObjectAction action)
+        {
+            string body = _case != null ? _case.Inspect(action.Text, action.Clues) : action.Text;
+            Objects.MarkDone(target.Definition, action.Id);
+            if (_ui != null) _ui.SetBody(body);
+            Notify(target, action.Id);
+            RefreshMenuButtons();
+        }
+
+        private static void Notify(Interactable target, string actionId)
+        {
+            foreach (IObjectActionHandler handler in target.GetComponents<IObjectActionHandler>())
+                handler.OnAction(actionId);
+        }
+
+        // ---------- Presenting to objects (#30) ----------
+
+        public string PresentTo => MenuTarget != null ? MenuTarget.DisplayName : null;
+
+        /// <summary>The menu is open and the case is there to say what the journal holds.</summary>
+        public bool CanPresent => MenuTarget != null && _case != null && _case.State != null && _case.Definition != null;
+
+        public bool IsPresented(string topicId) => MenuTarget != null && Objects.IsPresented(MenuTarget.Definition, topicId);
+
+        /// <summary>
+        /// Presents a journal topic to the open object: an authored pair unlocks its hidden action (its line shows and a
+        /// new button appears), anything else shows "Nothing comes of it.", at no cost. False (and nothing happens) if
+        /// no menu is open or the topic isn't in the journal.
+        /// </summary>
+        public bool Present(string topicId)
+        {
+            if (!CanPresent || !_case.State.HasTopic(_case.Definition.FindTopic(topicId))) return false;
+            ObjectPresentOutcome outcome = Objects.Present(MenuTarget.Definition, topicId, out ObjectAction action);
+            string body = outcome == ObjectPresentOutcome.Nothing || action == null
+                ? _settings.NothingComesOfIt
+                : ClueFacts.Resolve(action.UnlockText, _case.Definition, action.Clues);
+            if (_ui != null) _ui.SetBody(body);
+            RefreshMenuButtons();
+            return true;
         }
 
         /// <summary>The conversation ended (last line, Esc, or a new interaction): the person turns back.</summary>

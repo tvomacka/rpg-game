@@ -102,18 +102,128 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_journal.Entry("wall_clock").Lines.Select(l => l.Kind), Is.EqualTo(new[] { JournalLineKind.Observation, JournalLineKind.SkillFinding }));
         }
 
+        /// <summary>
+        /// #30: looking at the rug records "The rug" (askew, powder at its edge, the same powder wording as the circle)
+        /// and reveals nothing. The circle stays hidden until "Lift the rug", which only presenting unlocks.
+        /// </summary>
         [UnityTest, Timeout(30000)]
-        public IEnumerator InspectingTheRug_RevealsTheChalkCircle()
+        public IEnumerator LookingAtTheRug_RecordsTheRug_ButRevealsNothing()
+        {
+            Interactable circle = Find("Study_ChalkCircle", includeInactive: true);
+            yield return Inspect("Study_Rug");
+
+            Assert.That(circle.gameObject.activeInHierarchy, Is.False, "Looking at the rug revealed the circle");
+            Assert.That(_case.State.HasClue("chalk_circle"), Is.False);
+            Assert.That(_case.State.HasClue("rug_askew"), Is.True);
+            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: The rug"));
+            string powder = ClueFacts.Resolve("{powder}", _case.Definition);
+            Assert.That(_ui.PopupBody, Does.Contain("askew").And.Contain(powder));
+            Assert.That(_journal.LineText("rug_askew"), Does.Contain(powder), "The rug's line uses the same powder fact");
+            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "Lift the rug is there before anything was presented");
+        }
+
+        /// <summary>Presenting something irrelevant to the rug: the neutral line, nothing unlocked, no cost.</summary>
+        [UnityTest, Timeout(40000)]
+        public IEnumerator PresentingSomethingIrrelevantToTheRug_GivesTheNeutralLine_AndUnlocksNothing()
+        {
+            yield return Inspect("Study_Clock");
+            yield return Inspect("Study_Rug");
+            int notifications = _journal.NotificationCount;
+
+            Assert.That(_interactor.CanPresent, Is.True, "Nothing can be presented to an open object");
+            Assert.That(_journal.Present("wall_clock"), Is.True);
+            Assert.That(_ui.PopupBody, Is.EqualTo("Nothing comes of it."));
+            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "An irrelevant topic unlocked something");
+            Assert.That(_interactor.ChooseAction("Lift"), Is.False);
+            Assert.That(Find("Study_ChalkCircle", includeInactive: true).gameObject.activeInHierarchy, Is.False);
+            yield return null;
+            Assert.That(_journal.NotificationCount, Is.EqualTo(notifications), "Presenting to an object recorded something");
+            Assert.That(_journal.Present("aldric_heart"), Is.False, "A topic not in the journal was presented");
+        }
+
+        /// <summary>Presenting "The dust on Hollen's boots" to the rug unlocks "Lift the rug" too (#30).</summary>
+        [UnityTest, Timeout(40000)]
+        public IEnumerator PresentingTheDustOnHollensBootsToTheRug_UnlocksLiftTheRug()
+        {
+            _case.Notice(_case.Definition.FindClue("chalk_dust_boots")); // as if Hollen had been looked over
+            yield return OpenMenu("Study_Rug");
+            Assert.That(_journal.Present("dust_boots"), Is.True);
+            Assert.That(_ui.PopupBody, Is.Not.EqualTo("Nothing comes of it.").And.Not.Empty);
+            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look", "Lift the rug" }));
+            Assert.That(_journal.Entry("dust_boots").IsMarkedPresented, Is.True, "Not marked (shown) for the rug");
+            Assert.That(_interactor.ChooseAction("Lift the rug"), Is.True);
+            Assert.That(Find("Study_ChalkCircle", includeInactive: true).gameObject.activeInHierarchy, Is.True);
+            Assert.That(_case.State.HasClue("chalk_circle"), Is.True);
+        }
+
+        /// <summary>
+        /// Presenting to objects is taught once (#30), the first time it's possible (an object's menu opens with something
+        /// in the journal), in the investigator's own words, never naming the rug.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator PresentingToObjects_IsTaughtOnce_TheFirstTimeItIsPossible()
+        {
+            yield return OpenMenu("Study_Clock");
+            Assert.That(_ui.PopupHint, Is.Empty, "Taught while the journal was empty");
+            _interactor.ChooseAction(ObjectActions.LookLabel);
+            yield return OpenMenu("Study_Desk");
+            Assert.That(_ui.PopupHint, Is.Not.Empty, "Not taught the first time it was possible");
+            Assert.That(_ui.PopupHint, Does.Not.Contain("rug").IgnoreCase);
+            yield return OpenMenu("Study_Clock");
+            Assert.That(_ui.PopupHint, Is.Empty, "Taught twice");
+        }
+
+        /// <summary>
+        /// [Medicine] on the heart drops (#30): an action only while Medicine is trained; its finding is a line of
+        /// "Aldric's heart", recorded once, kept when the skill is toggled off.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator MedicineOnTheHeartDrops_IsAnActionOnlyWhenTrained_AndItsFindingIsKept()
+        {
+            const string action = "[Medicine] Examine the drops";
+            yield return OpenMenu("Study_HeartDrops"); // Medicine is untrained by default
+            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "A [Medicine] action without the skill");
+
+            _debugSkills.Toggle(Skill.Medicine);
+            yield return OpenMenu("Study_HeartDrops");
+            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look", action }));
+            Assert.That(_interactor.ChooseAction(action), Is.True);
+            yield return null;
+            ClueDefinition strength = _case.Definition.FindClue("drops_strength");
+            string finding = ClueText.Finding(strength, _case.Definition);
+            Assert.That(finding, Does.StartWith("[Medicine] "));
+            Assert.That(_ui.PopupBody, Does.EndWith(finding));
+            Assert.That(_case.Definition.TopicOf(strength).Id, Is.EqualTo("aldric_heart"));
+            Assert.That(_journal.LineText("drops_strength"), Is.EqualTo(finding));
+            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: Aldric's heart"));
+            int notes = _journal.NotificationCount;
+
+            Assert.That(_interactor.ChooseAction(action), Is.True, "Doing it again");
+            yield return null;
+            Assert.That(_journal.NotificationCount, Is.EqualTo(notes), "Recorded twice");
+
+            _debugSkills.Toggle(Skill.Medicine);
+            Assert.That(_journal.LineText("drops_strength"), Is.EqualTo(finding), "Lost when the skill was toggled off");
+            yield return OpenMenu("Study_HeartDrops");
+            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }));
+        }
+
+        /// <summary>Presenting "The rug" to the rug unlocks "Lift the rug", which folds it back and reveals the circle.</summary>
+        [UnityTest, Timeout(40000)]
+        public IEnumerator PresentingTheRugToTheRug_UnlocksLiftTheRug_WhichRevealsTheChalkCircle()
         {
             Interactable circle = Find("Study_ChalkCircle", includeInactive: true);
             Assert.That(circle.gameObject.activeInHierarchy, Is.False, "The circle should be hidden under the rug");
-            var reveal = Find("Study_Rug").GetComponent<RevealOnInspect>();
-            Assert.That(reveal, Is.Not.Null, "The rug has no RevealOnInspect");
+            var reveal = Find("Study_Rug").GetComponent<RevealOnAction>();
+            Assert.That(reveal, Is.Not.Null, "The rug has no RevealOnAction");
             Bounds rugBefore = RendererBounds(Find("Study_Rug"));
 
-            yield return Inspect("Study_Rug");
+            yield return RevealCircle();
 
-            Assert.That(circle.gameObject.activeInHierarchy, Is.True, "Inspecting the rug didn't reveal the circle");
+            Assert.That(circle.gameObject.activeInHierarchy, Is.True, "Lifting the rug didn't reveal the circle");
+            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "The rug can be lifted only once");
+            Assert.That(_journal.Entry("rug").Lines.Select(l => l.Id), Is.EqualTo(new[] { "rug_askew", "chalk_circle" }),
+                "The circle's lines join \"The rug\"");
             Assert.That(_case.State.HasClue("chalk_circle"), Is.True);
             Bounds rugAfter = RendererBounds(Find("Study_Rug"));
             Bounds circleBounds = RendererBounds(circle);
@@ -129,7 +239,7 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator ArcaneSenseOnTheCircle_TheOlderLayer_FailsQuietly_ThenIsRevealedAndKept()
         {
             ClueDefinition layers = _case.Definition.FindClue("circle_two_layers");
-            yield return Inspect("Study_Rug");
+            yield return RevealCircle();
             _debugSkills.Toggle(Skill.ArcaneSense); // untrained
             yield return Inspect("Study_ChalkCircle");
             Assert.That(_case.State.HasClue(layers), Is.False, "Found the older layer without Arcane Sense");
@@ -177,6 +287,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.IsPopupOpen, Is.True, "The far sill was never inspected");
             Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard));
             Assert.That(FirstCaseMovementTests.FlatDistance(mover.transform.position, outside.position), Is.LessThan(0.6f));
+            Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True, "#30: Look, from the action menu");
             Assert.That(_ui.PopupBody, Is.EqualTo(sill.Definition.InspectText));
             Assert.That(_case.State.HasClue(healthy), Is.False, "Healthy plants alone shouldn't make a journal entry");
             _journal.Open();
@@ -295,6 +406,10 @@ namespace RpgGame.Tests.PlayMode
                 if (it.Definition.Clues != null)
                     foreach (ClueDefinition c in it.Definition.Clues)
                         if (c != null) granted.Add(c.Id);
+                foreach (ObjectAction a in it.Definition.Actions) // #30: Lift the rug, [Medicine] on the drops
+                    if (a?.Clues != null)
+                        foreach (ClueDefinition c in a.Clues)
+                            if (c != null) granted.Add(c.Id);
             }
 
             // What people say and show is granted by their dialogue (M4).
@@ -361,16 +476,35 @@ namespace RpgGame.Tests.PlayMode
             : interactable.StartsWith("Kitchen_") || interactable == "NPC_Mira" ? Room.Kitchen
             : Room.Yard;
 
+        /// <summary>Walks to the object, opens its action menu (#30) and does "Look".</summary>
         private IEnumerator Inspect(string name)
+        {
+            yield return OpenMenu(name);
+            Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True, $"{name} has no Look");
+            yield return null; // the journal's notification is shown at the end of the frame (#29: one per event)
+        }
+
+        private IEnumerator OpenMenu(string name)
         {
             Interactable target = Find(name);
             _interactor.CancelAndDismiss();
             Assert.That(_interactor.Interact(target), Is.True, $"Couldn't start walking to {name}");
             float deadline = Time.time + 15f;
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
-            Assert.That(_ui.IsPopupOpen, Is.True, $"Inspecting {name} never opened its popup");
+            Assert.That(_ui.IsPopupOpen, Is.True, $"Clicking {name} never opened its action menu");
             Assert.That(_ui.PopupTitle, Is.EqualTo(target.DisplayName));
-            yield return null; // the journal's notification is shown at the end of the frame (#29: one per event)
+            Assert.That(_interactor.MenuTarget, Is.SameAs(target));
+            Assert.That(_ui.ActionLabels[0], Is.EqualTo(ObjectActions.LookLabel), "Look comes first");
+        }
+
+        /// <summary>Look at the rug, present "The rug" to it, lift it.</summary>
+        private IEnumerator RevealCircle()
+        {
+            yield return Inspect("Study_Rug");
+            Assert.That(_journal.Present("rug"), Is.True, "Couldn't present the rug to itself");
+            Assert.That(_interactor.MenuLabels, Does.Contain("Lift the rug"));
+            Assert.That(_interactor.ChooseAction("Lift the rug"), Is.True);
+            yield return null;
         }
 
         private static Interactable Find(string name, bool includeInactive = false)

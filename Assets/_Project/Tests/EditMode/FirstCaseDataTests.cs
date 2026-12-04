@@ -20,6 +20,8 @@ namespace RpgGame.Tests.EditMode
             "heart_tonic", "picked_hairbrush", "mouldy_shelf", "brazier_papers",
             "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots", "hollen_tailors_chalk",
             "hollen_heart", "contradiction_heart", "contradiction_chalk",
+            // #30: the rug looked at and Mira on it; the new skill findings
+            "rug_askew", "mira_rug_beaten", "drops_strength", "hollen_flush", "mira_aftertrace",
         };
 
         private CaseDefinition _case;
@@ -47,8 +49,9 @@ namespace RpgGame.Tests.EditMode
             Assert.That(_case.Clues.Select(c => c.Id), Is.Unique);
 
         [Test]
-        public void OnlyTheTwoLayerReading_IsOptional() =>
-            Assert.That(_case.Clues.Where(c => c.Optional).Select(c => c.Id), Is.EqualTo(new[] { "circle_two_layers" }));
+        public void OnlyTheExtraSkillReadings_AreOptional() =>
+            Assert.That(_case.Clues.Where(c => c.Optional).Select(c => c.Id),
+                Is.EquivalentTo(new[] { "circle_two_layers", "drops_strength", "hollen_flush", "mira_aftertrace" }));
 
         [Test]
         public void TheArcaneSenseChecks_AreOnTheClockAndTheCircle()
@@ -278,7 +281,8 @@ namespace RpgGame.Tests.EditMode
                     $"'{clue.Id}' finding \"{finding}\" repeats what the player already reads");
             }
 
-            Assert.That(checkedFindings, Is.EqualTo(4), "The clock, the circle's layers, Mira and the dust on Hollen's boots have skill findings");
+            Assert.That(checkedFindings, Is.EqualTo(7), "The clock, the circle's layers, Mira and the dust on Hollen's boots have skill " +
+                "findings; #30 adds Medicine on the drops and on Hollen, and Arcane Sense on Mira");
         }
 
         [Test]

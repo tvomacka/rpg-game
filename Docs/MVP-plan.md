@@ -24,16 +24,21 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 | **Tarnished inkstand:** the brass inkstand on the desk has tarnished | Study (desk) | Inspect | Metal close to the centre of the draw tarnishes |
 | **Healthy herbs (far window):** the herbs on the far windowsill are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found. Seen before that, they are remembered silently and added ("Journal updated") the moment the first abnormal trace is found | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
 | Wall clock beside the desk stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
-| Faint chalk circle under the rug; a few grey hairs in its lines | Study | Inspect the rug (easy to miss) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
+| The rug lies slightly askew, with a trace of fine white powder at its edge (the same powder fact as the boots and the circle) | Study | "Look" at the rug (#30) | Someone has had it up since it was laid straight |
+| Mira: she beat the rug last week and laid it straight | Kitchen, dialogue | Present "The rug" to her (#30) | So it was moved after she laid it straight |
+| Faint chalk circle under the rug; a few grey hairs in its lines | Study | **"Lift the rug"**, the only way: unlocked by presenting "The rug" or "The dust on Hollen's boots" to the rug (#30) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
 | *Optional:* the circle carries two layers, a strong fresh trace and a faint one about a day old | Study (the circle) | **Arcane Sense** on the circle | The circle was drawn on site the night before the death, the same night Mira lost a few minutes. Not needed for the right ending |
 | Aldric's heart tonic (a bottle of drops) on his desk | Study (desk) | Inspect | Aldric had a weak heart; the healer was half right |
+| *Optional:* the drops are the right strength, and what's gone matches the nightly dose | Study (desk) | **[Medicine] Examine the drops**, an action on the bottle (#30) | He wasn't poisoned with his own medicine; the player rules it out |
 | Aldric's hairbrush on the study side table, picked clean of hair | Study (side table) | Inspect | Where the hair came from; who has access? (Mira cleans there) |
 | Mira: nauseous, has a gap of a few minutes the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
+| *Optional:* a faint aftertrace about Mira, its age from the kitchen trace's data | Kitchen, dialogue | **[Arcane Sense]** option with her (#30) | It is as old as the kitchen trace: the same night |
 | Mira: "The master took drops for his heart. Master Hollen always asked after it." | Kitchen, dialogue | Talk (ask about Aldric's health), or present the tonic or Hollen's words to her (M4b) | Hollen knew about the weak heart; whoever commissions a working that exploits a weakness must know it (DESIGN.md rule 3) |
 | Mouldy bread and dried herbs only on one kitchen shelf | Kitchen | Inspect | A second, small working fired here (the memory wipe) |
 | Hollen: "I was at the guild hall all evening" (true) | Yard, dialogue | Talk | A real alibi that only clears him if the death needed someone present |
 | Pale dust on Hollen's boots, and his "tailor's chalk" | Yard, dialogue/inspect | Look him over; present the circle or the dust to him for his explanation (M4b) | He was in the study when the circle was drawn; tailor's chalk is waxy and coloured, the dust is fine white powder |
 | Hollen: Aldric was "as strong as an ox" and never spoke of his heart | Yard, dialogue | Ask him (not journaled), or present the tonic or Mira's word to him, which journals it (M4b) | Set against Mira's account, it shows he hid that he knew |
+| *Optional:* as Hollen speaks of the heart, his pulse jumps at the neck and his face flushes | Yard, dialogue | **[Medicine]** option right after he answers about the heart (#30) | An observation only; the player weighs it |
 | *Side by side* (M4b): Hollen's and Mira's accounts of the heart; Hollen's "tailor's chalk" and the dust on his boots | Journal | Recorded when a presented entry exposes it | Observations only; the player draws the conclusion |
 | Half-burnt papers in the yard brazier: torn ledger page (Hollen's debt) and a loan note from a lender | Yard | Inspect; present them to Hollen (M4b) | Motive, plus the money for an expensive triggered, targeted working |
 
@@ -46,7 +51,7 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 Clue titles are neutral and describe what and where, never what it means (owner decision 2026-12-01).
 
-This stays at **two NPCs** and about ten clues to inspect (nine plus one optional), plus four things the NPCs say and two side-by-side entries (M4b). It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
+This stays at **two NPCs** and about ten clues to inspect (nine plus one optional), plus four things the NPCs say and two side-by-side entries (M4b). #30 adds the rug's own line, Mira's word on the rug and three optional skill readings (Medicine on the drops and on Hollen, Arcane Sense on Mira). It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
 
 ## Decided: how the player concludes (DESIGN.md open question 2)
 
@@ -124,9 +129,10 @@ Each milestone is one PR, playable in the editor when merged.
   a line of exactly one topic (`CaseDefinition.Topics`); clues keep their facts, skill checks and trace data, so the
   later trace simulation still produces clues.
 - Topics (neutral titles: a person, place or object): The herbs by the desk window (withered herbs) · The herbs by the
-  far window (healthy herbs) · The inkstand on the desk · The wall clock (+ Arcane Sense) · The rug (chalk circle, optional
-  two-layer reading) · Aldric's heart (heart tonic, Mira's word, Hollen's word, side by side) · Aldric's hairbrush · The
-  kitchen shelf · Mira: the night before last (+ Medicine) · Hollen's evening (alibi) · The dust on Hollen's boots (the dust
+  far window (healthy herbs) · The inkstand on the desk · The wall clock (+ Arcane Sense) · The rug (askew with powder at
+  its edge, Mira's word on it, chalk circle, optional two-layer reading) · Aldric's heart (heart tonic + [Medicine] on the
+  drops, Mira's word, Hollen's word + [Medicine] on him, side by side) · Aldric's hairbrush · The
+  kitchen shelf · Mira: the night before last (+ Medicine, + [Arcane Sense] aftertrace) · Hollen's evening (alibi) · The dust on Hollen's boots (the dust
   + Arcane Sense, his "tailor's chalk", side by side) · The papers in the brazier.
 - Line kinds: observation; statement (names who said it); skill finding ("[Skill] …", its own line, kept once recorded);
   contradiction ("Side by side:" and the two statements, one per line, no verdict).
@@ -138,6 +144,25 @@ Each milestone is one PR, playable in the editor when merged.
   the topic and highlight the lines they noted. F3 shows topic ids and line ids (a finding line is `<clue>.finding`).
 - Tests: EditMode `TopicJournalTests` (grouping, neutral titles, no retyped facts, one topic and one notification per
   action, the boot-dust presentation); PlayMode the boot-dust presentation, line-dependent reactions, markers.
+**#30 — Object actions, presenting to objects, more skill use ([#30](https://github.com/tvomacka/rpg-game/issues/30))**
+- Clicking an object no longer inspects it: it opens a small **action menu** (the inspect popup): "Look" plus any action
+  the object offers (`InteractableDefinition.Actions`). Talking to people is unchanged.
+- **Presenting to objects:** while an object's menu is open, a journal topic can be presented to it, with the same
+  Present button and drag and drop as with people (`IPresentTarget`). An authored pair unlocks a hidden action for good;
+  anything else shows "Nothing comes of it.", with no cost and nothing recorded. The journal's "(shown)" marks follow the
+  open object.
+- **The rug:** "Look" records "The rug" (askew, powder at its edge). Presenting "The rug" or "The dust on Hollen's boots"
+  unlocks **"Lift the rug"**, the only way to the chalk circle, whose lines join "The rug". Mira answers "The rug" (she
+  beat it and laid it straight); with the circle in it she answers the circle as before.
+- Presenting to objects is taught once, the first time an object's menu opens with something in the journal: one line in
+  the investigator's own voice that names no object (`InteractionSettings.PresentHint`).
+- **More skill use**, each a `[Skill]` option only while trained, recorded through the skill-finding path as a line of
+  its topic: [Medicine] on the heart drops (an object action), [Medicine] with Hollen right after he answers about the
+  heart, [Arcane Sense] with Mira.
+- Tests: EditMode `ObjectActionsTests` (unlocking, skill and once-only actions, the hint, the rug and drops data);
+  PlayMode the menu instead of an automatic inspection, the neutral line, both unlocking topics, lifting, the hint once,
+  each skill option only when trained and its finding kept.
+
 **M5 — Conclusion and endings**
 - "Close the case" panel in the journal: pick culprit + method, confirm. Confirming asks once more ("Are you sure? The case will be closed.").
 - **The panel must not give the answer away** (owner, #7). No list of whole methods: the method is built from four

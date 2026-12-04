@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using RpgGame.CameraControl;
 using RpgGame.Dialogue;
@@ -356,10 +357,17 @@ namespace RpgGame.Editor
             SitOn(inkstand, deskTop, top: false);
 
             // Heart drops: their own interactable on the desk (a sibling, so the desk's highlight doesn't include them).
+            // [Medicine] (#30): only while Medicine is trained, like a [Skill] dialogue option.
             Interactable drops = MakeInteractable("Study_HeartDrops", props, new Vector3(-2.35f, deskTop, 1.75f),
-                Definition("Study_HeartDrops", "Heart drops", InteractionKind.Inspect,
+                WithActions(Definition("Study_HeartDrops", "Heart drops", InteractionKind.Inspect,
                     "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone.",
                     Clue("heart_tonic")),
+                    new ObjectAction
+                    {
+                        Id = "examine", Label = "Examine the drops", Skill = new SkillCheck(RpgGame.Investigation.Skill.Medicine),
+                        Text = "You hold the bottle to the light, smell the drops and touch one to your tongue.",
+                        Clues = new[] { Clue("drops_strength") },
+                    }),
                 interactionPoint: new Vector3(-2.3f, 0f, 0.8f));
             Place("Prop_HeartDrops", drops.transform, Vector3.zero);
 
@@ -402,12 +410,22 @@ namespace RpgGame.Editor
             brush.name = "Hairbrush";
             SitOn(brush, PlaceholderArtBuilder.RendererBounds(table).max.y, top: false);
 
-            // The rug lies over the circle. Inspecting it folds it back (towards the door) and reveals the circle.
+            // The rug lies over the circle (#30). Looking at it shows it askew, with powder at its edge. Presenting "The rug"
+            // or "The dust on Hollen's boots" to it unlocks "Lift the rug", which folds it back (towards the door) and
+            // reveals the circle: the only way to find it.
             var walkableProps = new GameObject("WalkableInteractables").transform; // outside Level: not baked
             Interactable rug = MakeInteractable("Study_Rug", walkableProps, new Vector3(-2.7f, 0f, 0.35f),
-                Definition("Study_Rug", "Rug", InteractionKind.Inspect,
-                    "A thick woven rug in front of the desk. You fold it back: there is chalk on the floorboards underneath.",
-                    Clue("chalk_circle")),
+                WithActions(Definition("Study_Rug", "Rug", InteractionKind.Inspect,
+                    "A thick woven rug in front of the desk. It lies slightly askew, and at its edge there is a trace of {powder}.",
+                    Clue("rug_askew")),
+                    new ObjectAction
+                    {
+                        Id = "lift", Label = "Lift the rug", Once = true,
+                        UnlockedBy = new List<string> { "rug", "dust_boots" },
+                        UnlockText = "You crouch at the rug's edge and look again. One corner lifts easily from the boards.",
+                        Text = "You fold back the rug. There is chalk on the floorboards underneath.",
+                        Clues = new[] { Clue("chalk_circle") },
+                    }),
                 interactionPoint: new Vector3(-2.7f, 0f, -1f));
             GameObject rugModel = Place("Prop_Rug", rug.transform, new Vector3(0f, 0.01f, 0f));
             rugModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
@@ -424,7 +442,7 @@ namespace RpgGame.Editor
             float rugDepth = PlaceholderArtBuilder.RendererBounds(rugModel).size.z;
             const float foldedScale = 0.45f;
             float circleSouth = ChalkCircleCentre.z - ChalkCircleRadius - 0.05f;
-            var reveal = rug.gameObject.AddComponent<RevealOnInspect>();
+            var reveal = rug.gameObject.AddComponent<RevealOnAction>();
             var so = new SerializedObject(reveal);
             SerializedProperty list = so.FindProperty("_reveal");
             list.arraySize = 1;
@@ -730,6 +748,18 @@ namespace RpgGame.Editor
             return definition;
         }
 
+        /// <summary>An object's actions besides "Look" (#30), set only if the definition has none yet (edited values are kept).</summary>
+        private static InteractableDefinition WithActions(InteractableDefinition definition, params ObjectAction[] actions)
+        {
+            if (definition.Actions == null || definition.Actions.Count == 0)
+            {
+                definition.Actions = new List<ObjectAction>(actions);
+                EditorUtility.SetDirty(definition);
+            }
+
+            return definition;
+        }
+
         /// <summary>A person's Yarn node, set only if the definition has none yet (edited values are kept).</summary>
         private static InteractableDefinition WithDialogue(InteractableDefinition definition, string node)
         {
@@ -959,6 +989,8 @@ namespace RpgGame.Editor
             SetRef(interactor, "_case", runner);
             SetRef(interactor, "_dialogue", dialogue);
             SetRef(player.GetComponent<ClickToMoveInput>(), "_interactor", interactor);
+            // Presenting to objects (#30): a journal entry dropped on the action menu goes to the open object.
+            SetRef(ui.GetComponentInChildren<PresentDropTarget>(true), "_ui", interactor);
 
             var hover = player.AddComponent<InteractionHover>();
             SetRef(hover, "_actions", actions);
@@ -1267,6 +1299,7 @@ namespace RpgGame.Editor
             SetRef(journal, "_personTemplate", personTemplate);
             SetRef(journal, "_noConversationsHint", noConversations.gameObject);
             SetRef(journal, "_dialogueUi", Object.FindAnyObjectByType<DialogueUi>(FindObjectsInactive.Include));
+            SetRef(journal, "_objectMenu", Object.FindAnyObjectByType<PlayerInteractor>(FindObjectsInactive.Include));
             personTemplate.gameObject.SetActive(false);
             conversations.SetActive(false);
             panel.gameObject.SetActive(false);
@@ -1697,6 +1730,35 @@ namespace RpgGame.Editor
             FitToContent(popup.gameObject, horizontal: false);
             Text title = UiText("Title", popup, font, 28, FontStyle.Bold, new Color(1f, 0.85f, 0.45f));
             Text body = UiText("Body", popup, font, 24, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
+            // The once-only hint that teaches presenting to objects (#30): the investigator's own thought, dimmer.
+            Text hint = UiText("Hint", popup, font, 21, FontStyle.Italic, new Color(0.78f, 0.74f, 0.64f));
+
+            // The action menu (#30): a row of buttons that wraps, "Look" first.
+            var actionRow = new GameObject("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
+            actionRow.SetParent(popup, false);
+            var rowLayout = actionRow.GetComponent<HorizontalLayoutGroup>();
+            rowLayout.spacing = 10f;
+            rowLayout.childAlignment = TextAnchor.MiddleLeft;
+            rowLayout.childControlWidth = rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = false;
+            RectTransform action = UiPanel("ActionTemplate", actionRow, new Color(0.25f, 0.2f, 0.12f, 0.95f), raycastTarget: true);
+            var actionButton = action.gameObject.AddComponent<Button>();
+            actionButton.targetGraphic = action.GetComponent<Image>();
+            var actionColors = actionButton.colors;
+            actionColors.highlightedColor = new Color(1.4f, 1.3f, 1f);
+            actionButton.colors = actionColors;
+            var actionLayout = action.gameObject.AddComponent<HorizontalLayoutGroup>();
+            actionLayout.padding = new RectOffset(18, 18, 8, 8);
+            actionLayout.childControlWidth = actionLayout.childControlHeight = true;
+            actionLayout.childForceExpandWidth = actionLayout.childForceExpandHeight = false;
+            Text actionLabel = UiText("Label", action, font, 22, FontStyle.Bold, new Color(1f, 0.92f, 0.7f));
+            actionLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            action.gameObject.SetActive(false);
+
+            (Button journalButton, _) = UiButton("PresentFromJournal", popup, "Present something from the journal (J)", font, 20);
+            journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+            journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 0.95f);
+            popup.gameObject.AddComponent<PresentDropTarget>(); // its target (the PlayerInteractor) is set with the player
 
             var ui = canvasGo.AddComponent<InteractionUi>();
             SetRef(ui, "_hoverLabel", label);
@@ -1704,6 +1766,10 @@ namespace RpgGame.Editor
             SetRef(ui, "_popup", popup.gameObject);
             SetRef(ui, "_popupTitle", title);
             SetRef(ui, "_popupBody", body);
+            SetRef(ui, "_popupHint", hint);
+            SetRef(ui, "_actionParent", actionRow);
+            SetRef(ui, "_actionTemplate", actionButton);
+            SetRef(ui, "_journalButton", journalButton);
             label.gameObject.SetActive(false);
             popup.gameObject.SetActive(false);
             return ui;

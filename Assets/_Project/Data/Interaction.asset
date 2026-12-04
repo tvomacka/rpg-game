@@ -17,6 +17,8 @@ MonoBehaviour:
   ArrivalTolerance: 0.5
   PopupWalkAwayDistance: 1.5
   TalkPlaceholderFormat: '{0} has nothing to say yet.'
+  NothingComesOfIt: Nothing comes of it.
+  PresentHint: "(A thing can look different in the light of what you've already noted. You can present an entry from your journal here, as you would to a person.)"
   NpcTurnSpeed: 240
   HighlightColor: {r: 1, g: 0.85, b: 0.35, a: 1}
   HighlightAmount: 0.45

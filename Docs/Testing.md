@@ -93,10 +93,11 @@ walks the player into the study, clicks the kitchen, and writes `TestResults/Scr
 `CaptureInteractInPlayMode` inspects the wall clock and hovers the desk, writing `M2-Interact.png` (the UI canvas
 is switched to Screen Space – Camera for the shot, because overlay UI doesn't render into a RenderTexture);
 `CaptureArtInPlayMode` zooms out with the player in the study so all three characters are in frame, writing `011-FirstCase-art.png`.
-`CaptureJournalInPlayMode` finds a few clues, reveals the chalk circle, inspects the clock and opens the journal (one entry per topic), writing `M3-Journal.png`.
+`CaptureJournalInPlayMode` finds a few clues, lifts the rug to reveal the chalk circle, inspects the clock and opens the journal (one entry per topic), writing `M3-Journal.png`.
 `CaptureDialogueInPlayMode` finds the chalk circle and the heart drops, then talks to Hollen and asks two questions (history above, asked questions dimmed, the chalk-dust one new), writing `M4-Dialogue.png`, then opens the journal's Conversations tab on Hollen, writing `M4-Conversations.png`.
 `CapturePresentInPlayMode` talks to Hollen with the journal open beside the dialogue and presents "Aldric's heart" with Mira's word in it (his denial, the side-by-side line noted, the topic marked "shown"), writing `024-Present.png` (1920×1080).
 `CaptureTopicsInPlayMode` (#29) presents "The dust on Hollen's boots" to Hollen: his statement and the side-by-side line join that topic under one "Journal updated" notification, and the journal is open at it with the side-by-side line highlighted, writing `029-Topics.png` (1920×1080).
+`CaptureRugInPlayMode` (#30) looks at the rug, then presents "The rug" to it with the journal open beside the menu ("Lift the rug" unlocked, the rug marked "shown"), writing `030-Rug.png` (1920×1080).
 `CaptureCloseCaseInPlayMode` opens the Close the case panel with the right answer picked, writing `M5-CloseCase.png`, then confirms it, writing `M5-Ending.png` (both 1920×1080).
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
@@ -144,4 +145,5 @@ are called, and no line types a fact (time, amount, label) or any digit by hand.
 `PresentingTests` (EditMode) checks presenting (#24): every `presented() == "…"` pair in a `<Person>_Present` node names a topic (#29)
 of the case and leads to that person's node, each person has fallbacks that end the talk, side-by-side entries quote only data
 facts and conclude nothing, and no question is unlocked by a clue alone. `FirstCasePresentTests.cs` (PlayMode) drives it in the scene.
+`ObjectActionsTests` (EditMode) checks object actions and presenting to objects (#30): hidden actions unlock only through their topics, skill actions show only while trained, the rug's circle is only reachable by "Lift the rug"; `FirstCaseClueTests` (PlayMode) drives the menu in the scene.
 `TopicJournalTests` (EditMode) checks the topic-based journal (#29): every clue is a line of exactly one topic, titles are neutral, lines retype no facts, and no single action adds lines to two topics (bar the far-window herbs joining with the first abnormal trace) or shows two notifications.

@@ -14,7 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Rug
   Action: 0
-  InspectText: 'A thick woven rug in front of the desk. You fold it back: there is
-    chalk on the floorboards underneath.'
+  InspectText: A thick woven rug in front of the desk. It lies slightly askew, and
+    at its edge there is a trace of {powder}.
   Clues:
-  - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
+  - {fileID: 11400000, guid: d5486b642e9d45cd81227f8d813a3719, type: 2}
+  Actions:
+  - Id: lift
+    Label: Lift the rug
+    Text: You fold back the rug. There is chalk on the floorboards underneath.
+    Clues:
+    - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
+    UnlockedBy:
+    - rug
+    - dust_boots
+    UnlockText: You crouch at the rug's edge and look again. One corner lifts easily
+      from the boards.
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 1
+  DialogueNode: 

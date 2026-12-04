@@ -46,6 +46,8 @@ namespace RpgGame.Investigation
         [Header("Presenting (#24)")]
         [Tooltip("The dialogue window entries are presented to. Optional: without it there are no Present buttons.")]
         [SerializeField] private RpgGame.Dialogue.DialogueUi _dialogueUi;
+        [Tooltip("Objects' action menus (#30): topics can be presented to the open object. Optional.")]
+        [SerializeField] private RpgGame.Interaction.PlayerInteractor _objectMenu;
 
         public enum Tab { Notes, Conversations }
 
@@ -162,9 +164,20 @@ namespace RpgGame.Investigation
             if (_notifications != null && _notifications.Flush()) ShowNotification();
         }
 
-        /// <summary>Who is being talked to (null: nobody), and whether an entry can be presented to them right now.</summary>
+        /// <summary>
+        /// What topics are presented to now: the person being talked to (#24), else the object whose action menu is
+        /// open (#30); null when neither.
+        /// </summary>
+        private IPresentTarget CurrentTarget()
+        {
+            if (_dialogueUi != null && _dialogueUi.IsOpen) return _dialogueUi;
+            if (_objectMenu != null && _objectMenu.PresentTo != null) return _objectMenu;
+            return null;
+        }
+
+        /// <summary>Who or what is presented to (null: nothing), and whether an entry can be presented right now.</summary>
         private (string Person, bool Enabled) CurrentPresentState() =>
-            _dialogueUi != null && _dialogueUi.IsOpen ? (_dialogueUi.Person, _dialogueUi.CanPresent) : (null, false);
+            CurrentTarget() is { } t ? (t.PresentTo, t.CanPresent) : (null, false);
 
         /// <summary>Present buttons on every entry while a conversation is open; "(shown)" on those already presented to that person.</summary>
         private void RefreshPresent()
@@ -177,17 +190,20 @@ namespace RpgGame.Investigation
         private void ApplyPresent(JournalEntryView e)
         {
             (string person, bool enabled) = _presentState;
-            bool presented = person != null && _dialogueUi.Log != null && _dialogueUi.Log.IsPresented(person, e.TopicId);
+            bool presented = person != null && CurrentTarget() is { } t && t.IsPresented(e.TopicId);
             e.SetPresent(person != null, enabled, presented, id => Present(id));
         }
 
-        /// <summary>Presents a topic to the person being talked to (#24, #29). False if that isn't possible right now.</summary>
+        /// <summary>Presents a topic to the person being talked to (#24, #29) or the open object (#30). False if that isn't possible right now.</summary>
         public bool Present(string topicId)
         {
-            bool done = _dialogueUi != null && _dialogueUi.Present(topicId);
+            bool done = CurrentTarget() is { } t && t.Present(topicId);
             if (done) RefreshPresent();
             return done;
         }
+
+        /// <summary>Something was presented some other way (dropped on the target): the "(shown)" marks follow.</summary>
+        public void PresentChanged() => RefreshPresent();
 
         /// <summary>The journal entry view for a topic, or null if it isn't listed.</summary>
         public JournalEntryView Entry(string topicId) => _entries.Find(e => e.TopicId == topicId);

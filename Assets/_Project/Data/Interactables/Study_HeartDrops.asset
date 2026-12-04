@@ -14,6 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Heart drops
   Action: 0
-  InspectText: "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone."
+  InspectText: 'A small brown bottle with a healer''s label: "{label}" {Amount} of
+    it is gone.'
   Clues:
   - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}
+  Actions:
+  - Id: examine
+    Label: Examine the drops
+    Text: You hold the bottle to the light, smell the drops and touch one to your
+      tongue.
+    Clues:
+    - {fileID: 11400000, guid: 16ae026db6864f8cbd23a86895d72873, type: 2}
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 1
+      Skill: 1
+      MinRank: 1
+    Once: 0
+  DialogueNode: 

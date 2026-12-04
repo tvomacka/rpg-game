@@ -27,11 +27,11 @@ namespace RpgGame.Tests.EditMode
             ("herbs_far_window", "The herbs by the far window", new[] { "healthy_herbs" }),
             ("inkstand", "The inkstand on the desk", new[] { "tarnished_inkstand" }),
             ("wall_clock", "The wall clock", new[] { "stopped_clock" }),
-            ("rug", "The rug", new[] { "chalk_circle", "circle_two_layers" }),
-            ("aldric_heart", "Aldric's heart", new[] { "heart_tonic", "mira_heart_drops", "hollen_heart", "contradiction_heart" }),
+            ("rug", "The rug", new[] { "rug_askew", "mira_rug_beaten", "chalk_circle", "circle_two_layers" }),
+            ("aldric_heart", "Aldric's heart", new[] { "heart_tonic", "drops_strength", "mira_heart_drops", "hollen_heart", "hollen_flush", "contradiction_heart" }),
             ("hairbrush", "Aldric's hairbrush", new[] { "picked_hairbrush" }),
             ("kitchen_shelf", "The kitchen shelf", new[] { "mouldy_shelf" }),
-            ("mira_night_before_last", "Mira: the night before last", new[] { "mira_lost_time" }),
+            ("mira_night_before_last", "Mira: the night before last", new[] { "mira_lost_time", "mira_aftertrace" }),
             ("hollen_evening", "Hollen's evening", new[] { "hollen_alibi" }),
             ("dust_boots", "The dust on Hollen's boots", new[] { "chalk_dust_boots", "hollen_tailors_chalk", "contradiction_chalk" }),
             ("brazier_papers", "The papers in the brazier", new[] { "brazier_papers" }),
@@ -68,7 +68,7 @@ namespace RpgGame.Tests.EditMode
         [Test]
         public void EveryFormerClue_IsALineOfExactlyOneTopic()
         {
-            Assert.That(_case.Clues.Count, Is.EqualTo(18), "The former clue list");
+            Assert.That(_case.Clues.Count, Is.EqualTo(23), "The former clue list, and #30's rug and skill lines");
             foreach (ClueDefinition clue in _case.Clues)
                 Assert.That(_case.Topics.Count(t => t.Contains(clue)), Is.EqualTo(1), $"'{clue.Id}' must be in exactly one topic");
             Assert.That(_case.Topics.SelectMany(t => t.Lines), Is.EquivalentTo(_case.Clues), "A topic lists something that isn't a clue of the case");
@@ -119,13 +119,13 @@ namespace RpgGame.Tests.EditMode
         {
             var statements = new Dictionary<string, string>
             {
-                ["mira_lost_time"] = "Mira", ["mira_heart_drops"] = "Mira",
+                ["mira_lost_time"] = "Mira", ["mira_heart_drops"] = "Mira", ["mira_rug_beaten"] = "Mira",
                 ["hollen_alibi"] = "Hollen", ["hollen_heart"] = "Hollen", ["hollen_tailors_chalk"] = "Hollen",
             };
             foreach (ClueDefinition c in _case.Clues)
             {
                 JournalLineKind expected = c.IsContradiction ? JournalLineKind.Contradiction
-                    : c.Id == "circle_two_layers" ? JournalLineKind.SkillFinding
+                    : c.Id is "circle_two_layers" or "drops_strength" or "hollen_flush" or "mira_aftertrace" ? JournalLineKind.SkillFinding
                     : statements.ContainsKey(c.Id) ? JournalLineKind.Statement
                     : JournalLineKind.Observation;
                 Assert.That(c.Kind, Is.EqualTo(expected), c.Id);
@@ -231,8 +231,9 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
-        /// Every inspection grants lines of one topic only (the rug: the circle and its two-layer reading), so an
-        /// inspection never opens two entries. The far-window herbs joining is the one exception, tested above.
+        /// Every inspection grants lines of one topic only (the circle: itself and its two-layer reading), so an
+        /// inspection never opens two entries, and so does every other object action (#30: lifting the rug, [Medicine]
+        /// on the drops). The far-window herbs joining is the one exception, tested above.
         /// </summary>
         [Test]
         public void EveryInspection_AddsLinesToOneTopic()
@@ -241,6 +242,9 @@ namespace RpgGame.Tests.EditMode
             foreach (string guid in AssetDatabase.FindAssets("t:InteractableDefinition", new[] { "Assets/_Project/Data/Interactables" }))
             {
                 var d = AssetDatabase.LoadAssetAtPath<InteractableDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                foreach (ObjectAction a in d.Actions)
+                    if (a?.Clues is { Length: > 0 })
+                        Assert.That(a.Clues.Select(c => _case.TopicOf(c)).Distinct().Count(), Is.EqualTo(1), $"{d.name}'s '{a.Id}' adds to several topics");
                 if (d.Clues == null || d.Clues.Length == 0) continue;
                 checkedObjects++;
                 Assert.That(d.Clues.Select(c => _case.TopicOf(c)).Distinct().Count(), Is.EqualTo(1), $"Inspecting {d.name} adds to several topics");

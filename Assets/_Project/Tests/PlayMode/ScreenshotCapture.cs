@@ -57,6 +57,7 @@ namespace RpgGame.Tests.PlayMode
             interactor.Interact(clock);
             float deadline = Time.time + 15f;
             while (!ui.IsPopupOpen && Time.time < deadline) yield return null;
+            interactor.ChooseAction(ObjectActions.LookLabel); // #30: the action menu, then Look
             yield return new WaitForSeconds(1.5f); // camera settles
 
             Camera cam = Camera.main;
@@ -115,12 +116,17 @@ namespace RpgGame.Tests.PlayMode
             {
                 Interactable it = byName[name];
                 runner.Inspect(it.Definition.InspectText, it.Definition.Clues);
-                foreach (IInspectHandler h in it.GetComponents<IInspectHandler>()) h.OnInspected();
             }
+
+            // The rug lifted (#30: "Lift the rug", unlocked by presenting).
+            ObjectAction lift = byName["Study_Rug"].Definition.FindAction("lift");
+            runner.Inspect(lift.Text, lift.Clues);
+            byName["Study_Rug"].GetComponent<RevealOnAction>().Reveal();
 
             interactor.Interact(byName["Study_Clock"]);
             float deadline = Time.time + 15f;
             while (!ui.IsPopupOpen && Time.time < deadline) yield return null;
+            interactor.ChooseAction(ObjectActions.LookLabel);
             journal.Open();
             yield return new WaitForSeconds(1.5f); // camera settles
 
@@ -342,6 +348,49 @@ namespace RpgGame.Tests.PlayMode
             dialogue.GetComponent<Canvas>().planeDistance = 1f;
             journal.GetComponent<Canvas>().planeDistance = 0.8f;
             yield return Capture(cam, "029-Topics.png", width: 1920, height: 1080);
+        }
+
+        /// <summary>
+        /// #30: the rug's action menu after looking at it and presenting "The rug" from the journal, which is open beside
+        /// it: the investigator's line, "Look" and the newly unlocked "Lift the rug", and the rug marked "(shown)". Writes
+        /// 030-Rug.png (1920×1080).
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureRugInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var ui = Object.FindAnyObjectByType<InteractionUi>();
+            var runner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
+            var journal = Object.FindAnyObjectByType<RpgGame.Investigation.JournalUi>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+            foreach (string id in new[] { "stopped_clock", "chalk_dust_boots" }) runner.Notice(runner.Definition.FindClue(id));
+
+            Interactable rug = null;
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                if (it.name == "Study_Rug") rug = it;
+            interactor.Interact(rug);
+            float deadline = Time.time + 15f;
+            while (!ui.IsPopupOpen && Time.time < deadline) yield return null;
+            Assert.That(interactor.ChooseAction(ObjectActions.LookLabel), Is.True);
+            yield return null;
+            while (journal.IsNotificationVisible && Time.time < deadline + 10f) yield return null;
+            journal.Open();
+            yield return null;
+            Assert.That(journal.Present("rug"), Is.True);
+            Assert.That(interactor.MenuLabels, Does.Contain("Lift the rug"));
+            yield return new WaitForSeconds(1.5f); // camera settles
+
+            Camera cam = Camera.main;
+            foreach (Canvas c in new[] { ui.GetComponent<Canvas>(), journal.GetComponent<Canvas>() })
+            {
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+            }
+            ui.GetComponent<Canvas>().planeDistance = 1f;
+            journal.GetComponent<Canvas>().planeDistance = 0.8f;
+            yield return Capture(cam, "030-Rug.png", width: 1920, height: 1080);
         }
 
         /// <summary>The Debug panel open, with ids shown in the journal and the dialogue history; writes 024-Debug.png.</summary>
