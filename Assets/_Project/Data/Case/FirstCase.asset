@@ -70,8 +70,8 @@ MonoBehaviour:
     Title: "The kitchen shelf"
     Lines:
     - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
-  - Id: mira_lost_minutes
-    Title: "Mira's lost minutes"
+  - Id: mira_night_before_last
+    Title: "Mira: the night before last"
     Lines:
     - {fileID: 11400000, guid: 5f75507909b144d49585fb406ec44508, type: 2}
   - Id: hollen_evening

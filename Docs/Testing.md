@@ -67,7 +67,7 @@ the Journal button and J do. It starts collapsed. It has one labelled section pe
   before the line (a skill finding on an observation or statement is `<clue>.finding`), and its Present button shows
   its target ("Present → brazier_papers"). The Conversations tab and the dialogue history show each line's Yarn line
   id; choices have one too, and presenting shows `present:<topic>`. Each "noted" link shows the topic and lines it
-  opens ("(noted in journal) → mira_lost_minutes/mira_lost_time"). To start a scene with it on, tick **Show Ids** on
+  opens ("(noted in journal) → mira_night_before_last/mira_lost_time"). To start a scene with it on, tick **Show Ids** on
   `DebugSkillToggle` (JournalUI › Debug).
 
 - **Case** (M5): collapsed by default; **Show case state** expands it. It shows what is picked on the Close the case

@@ -126,12 +126,12 @@ Each milestone is one PR, playable in the editor when merged.
 - Topics (neutral titles: a person, place or object): The herbs by the desk window (withered herbs) · The herbs by the
   far window (healthy herbs) · The inkstand on the desk · The wall clock (+ Arcane Sense) · The rug (chalk circle, optional
   two-layer reading) · Aldric's heart (heart tonic, Mira's word, Hollen's word, side by side) · Aldric's hairbrush · The
-  kitchen shelf · Mira's lost minutes (+ Medicine) · Hollen's evening (alibi) · The dust on Hollen's boots (the dust
+  kitchen shelf · Mira: the night before last (+ Medicine) · Hollen's evening (alibi) · The dust on Hollen's boots (the dust
   + Arcane Sense, his "tailor's chalk", side by side) · The papers in the brazier.
 - Line kinds: observation; statement (names who said it); skill finding ("[Skill] …", its own line, kept once recorded);
   contradiction ("Side by side:" and the two statements, one per line, no verdict).
 - **One "Journal updated: <topic>" notification per event**, however many lines it adds; a topic that gains another line
-  while its notification shows keeps it up; a new event replaces the notification instead of piling onto it. Gradual build-up still applies (the far-window herbs join with the first
+  while its notification shows keeps it up; a new event replaces the notification instead of piling onto it. It names at most two topics, then "and N more" (owner, PR #32), so it never overflows. The journal's tabs are **Notes** and **Conversations**. Gradual build-up still applies (the far-window herbs join with the first
   abnormal trace: two topics, one notification).
 - Presenting presents a topic; a reaction may depend on which lines it has ("Aldric's heart" with Mira's word in it gets
   Hollen's answer to her; with only the drops, his answer to the drops). The Conversations tab's "noted" markers open

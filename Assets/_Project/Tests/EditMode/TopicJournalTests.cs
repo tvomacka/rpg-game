@@ -31,7 +31,7 @@ namespace RpgGame.Tests.EditMode
             ("aldric_heart", "Aldric's heart", new[] { "heart_tonic", "mira_heart_drops", "hollen_heart", "contradiction_heart" }),
             ("hairbrush", "Aldric's hairbrush", new[] { "picked_hairbrush" }),
             ("kitchen_shelf", "The kitchen shelf", new[] { "mouldy_shelf" }),
-            ("mira_lost_minutes", "Mira's lost minutes", new[] { "mira_lost_time" }),
+            ("mira_night_before_last", "Mira: the night before last", new[] { "mira_lost_time" }),
             ("hollen_evening", "Hollen's evening", new[] { "hollen_alibi" }),
             ("dust_boots", "The dust on Hollen's boots", new[] { "chalk_dust_boots", "hollen_tailors_chalk", "contradiction_chalk" }),
             ("brazier_papers", "The papers in the brazier", new[] { "brazier_papers" }),
@@ -336,6 +336,31 @@ namespace RpgGame.Tests.EditMode
             notes.Changed(_case.FindClue("hollen_heart"));
             notes.Flush();
             Assert.That(notes.Count, Is.EqualTo(3), "A later event is a new notification");
+        }
+
+        /// <summary>
+        /// Owner (PR #32): one action that touches three or more topics names the first two and counts the rest, so
+        /// the pop-up never overflows. Two topics are both named.
+        /// </summary>
+        [Test]
+        public void ANotificationForManyTopics_NamesTwo_AndCountsTheRest()
+        {
+            var notes = new JournalNotifications(_case);
+            foreach (string id in new[] { "stopped_clock", "heart_tonic", "chalk_dust_boots", "brazier_papers" })
+                notes.Changed(_case.FindClue(id));
+            notes.Flush();
+            Assert.That(notes.Count, Is.EqualTo(1), "One action, one notification");
+            Assert.That(notes.Text, Is.EqualTo("Journal updated: The wall clock · Aldric's heart and 2 more"));
+
+            notes.Expire();
+            foreach (string id in new[] { "stopped_clock", "heart_tonic", "chalk_dust_boots" }) notes.Changed(_case.FindClue(id));
+            notes.Flush();
+            Assert.That(notes.Text, Is.EqualTo("Journal updated: The wall clock · Aldric's heart and 1 more"));
+
+            notes.Expire();
+            foreach (string id in new[] { "stopped_clock", "heart_tonic" }) notes.Changed(_case.FindClue(id));
+            notes.Flush();
+            Assert.That(notes.Text, Is.EqualTo("Journal updated: The wall clock · Aldric's heart"), "Two still fit by name");
         }
 
         /// <summary>The trace data stays on the lines (#29 keeps the model ready for the trace simulation).</summary>

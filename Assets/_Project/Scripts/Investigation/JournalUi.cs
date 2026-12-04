@@ -29,11 +29,11 @@ namespace RpgGame.Investigation
         [SerializeField] private Text _notificationText;
         [SerializeField, Min(0.5f)] private float _notificationSeconds = 3.5f;
 
-        [Header("Tabs (M4): Clues | Conversations")]
-        [SerializeField] private Button _cluesTab;
+        [Header("Tabs (M4): Notes | Conversations")]
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("_notesTab")] private Button _notesTab;
         [SerializeField] private Button _conversationsTab;
-        [SerializeField] private GameObject _cluesView;
-        [SerializeField] private ScrollRect _cluesScroll;
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("_notesView")] private GameObject _notesView;
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("_notesScroll")] private ScrollRect _notesScroll;
         [SerializeField] private GameObject _conversationsView;
         [Tooltip("Optional. Without it there's no Conversations tab content.")]
         [SerializeField] private RpgGame.Dialogue.CaseDialogue _dialogue;
@@ -47,7 +47,7 @@ namespace RpgGame.Investigation
         [Tooltip("The dialogue window entries are presented to. Optional: without it there are no Present buttons.")]
         [SerializeField] private RpgGame.Dialogue.DialogueUi _dialogueUi;
 
-        public enum Tab { Clues, Conversations }
+        public enum Tab { Notes, Conversations }
 
         private static readonly Color ActiveTabColor = new(0.45f, 0.36f, 0.2f, 0.98f);
         private static readonly Color InactiveTabColor = new(0.2f, 0.16f, 0.1f, 0.9f);
@@ -68,7 +68,7 @@ namespace RpgGame.Investigation
         public IReadOnlyList<JournalEntryView> Entries => _entries;
         public bool IsNotificationVisible => _notification != null && _notification.activeSelf;
         public string NotificationText => _notificationText != null ? _notificationText.text : null;
-        public Tab ActiveTab { get; private set; } = Tab.Clues;
+        public Tab ActiveTab { get; private set; } = Tab.Notes;
         /// <summary>Whose conversations the Conversations tab shows; null before anyone was talked to.</summary>
         public string SelectedPerson { get; private set; }
         /// <summary>The people listed on the Conversations tab, in the order they were first talked to.</summary>
@@ -85,7 +85,7 @@ namespace RpgGame.Investigation
         {
             if (_personTemplate != null) _personTemplate.gameObject.SetActive(false);
             if (_history != null) _history.IsLive = false; // a history to read: it stays where the player left it
-            if (_cluesTab != null) _cluesTab.onClick.AddListener(() => ShowTab(Tab.Clues));
+            if (_notesTab != null) _notesTab.onClick.AddListener(() => ShowTab(Tab.Notes));
             if (_conversationsTab != null) _conversationsTab.onClick.AddListener(() => ShowTab(Tab.Conversations));
             if (_entryTemplate != null) _entryTemplate.gameObject.SetActive(false);
             if (_panel != null) _panel.SetActive(false);
@@ -253,29 +253,29 @@ namespace RpgGame.Investigation
             HighlightedTopicId = topicId;
             _highlightedLines.Clear();
             if (clueIds != null) _highlightedLines.AddRange(clueIds);
-            ActiveTab = Tab.Clues;
+            ActiveTab = Tab.Notes;
             Open(); // rebuilds the entries, applies the highlight and the tab
             JournalEntryView entry = _entries.Find(e => e.TopicId == topicId);
-            if (entry == null || _cluesScroll == null) return;
+            if (entry == null || _notesScroll == null) return;
 
             // Scroll so the entry's top is in view.
             Canvas.ForceUpdateCanvases();
-            RectTransform content = _cluesScroll.content, viewport = _cluesScroll.viewport;
+            RectTransform content = _notesScroll.content, viewport = _notesScroll.viewport;
             float hidden = content.rect.height - viewport.rect.height;
             if (hidden <= 0f) return;
             float top = -((RectTransform)entry.transform).anchoredPosition.y - ((RectTransform)entry.transform).rect.height * (1f - ((RectTransform)entry.transform).pivot.y);
-            _cluesScroll.verticalNormalizedPosition = Mathf.Clamp01(1f - top / hidden);
+            _notesScroll.verticalNormalizedPosition = Mathf.Clamp01(1f - top / hidden);
         }
 
         private void ApplyTab()
         {
-            bool clues = ActiveTab == Tab.Clues;
-            if (_cluesView != null) _cluesView.SetActive(clues);
-            if (_conversationsView != null) _conversationsView.SetActive(!clues);
-            if (clues) _shownPerson = null;
-            Tint(_cluesTab, clues);
-            Tint(_conversationsTab, !clues);
-            if (!clues) RefreshConversations();
+            bool notes = ActiveTab == Tab.Notes;
+            if (_notesView != null) _notesView.SetActive(notes);
+            if (_conversationsView != null) _conversationsView.SetActive(!notes);
+            if (notes) _shownPerson = null;
+            Tint(_notesTab, notes);
+            Tint(_conversationsTab, !notes);
+            if (!notes) RefreshConversations();
         }
 
         private static void Tint(Button tab, bool active)

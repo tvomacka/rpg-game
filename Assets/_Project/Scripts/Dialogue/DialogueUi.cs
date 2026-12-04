@@ -266,11 +266,11 @@ namespace RpgGame.Dialogue
         private static bool HasTag(DialogueOption option, string tag) =>
             option.Line.Metadata != null && System.Array.IndexOf(option.Line.Metadata, tag) >= 0;
 
-        /// <summary>The journal, on its clues, to pick an entry to present.</summary>
+        /// <summary>The journal, on its Notes tab, to pick a topic to present.</summary>
         private void OpenJournal()
         {
             var journal = FindAnyObjectByType<Investigation.JournalUi>(FindObjectsInactive.Include);
-            if (journal != null) journal.ShowTab(Investigation.JournalUi.Tab.Clues);
+            if (journal != null) journal.ShowTab(Investigation.JournalUi.Tab.Notes);
         }
 
         private void RefreshHistory(bool jumpToNewest = false)

@@ -1166,7 +1166,7 @@ namespace RpgGame.Editor
             var closeSize = closeButton.gameObject.AddComponent<LayoutElement>();
             closeSize.preferredWidth = closeSize.preferredHeight = 44f;
 
-            // Tabs: Clues | Conversations (M4).
+            // Tabs: Notes | Conversations (M4; "Notes" since #29).
             var tabs = new GameObject("Tabs", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             tabs.transform.SetParent(panel, false);
             var tabsLayout = tabs.GetComponent<HorizontalLayoutGroup>();
@@ -1174,9 +1174,9 @@ namespace RpgGame.Editor
             tabsLayout.childControlWidth = tabsLayout.childControlHeight = true;
             tabsLayout.childForceExpandWidth = true;
             tabsLayout.childForceExpandHeight = false;
-            (Button cluesTab, _) = UiButton("CluesTab", tabs.transform, "Clues", font, 22);
+            (Button notesTab, _) = UiButton("NotesTab", tabs.transform, "Notes", font, 22);
             (Button conversationsTab, _) = UiButton("ConversationsTab", tabs.transform, "Conversations", font, 22);
-            cluesTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
+            notesTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
             conversationsTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
 
             // Conversations: one button per person talked to, then that person's whole history.
@@ -1209,7 +1209,7 @@ namespace RpgGame.Editor
             view.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
 
             Text empty = UiText("EmptyHint", content, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
-            empty.text = "No clues yet. Inspect things to find them.";
+            empty.text = "Nothing noted yet. Inspect things and talk to people.";
 
             // Close the case (M5): at the bottom of the journal, whichever tab is shown.
             (Button closeCase, _) = UiButton("CloseCaseButton", panel, "Close the case…", font, 24);
@@ -1256,10 +1256,10 @@ namespace RpgGame.Editor
             SetRef(journal, "_closeButton", closeButton);
             SetRef(journal, "_notification", toast.gameObject);
             SetRef(journal, "_notificationText", toastText);
-            SetRef(journal, "_cluesTab", cluesTab);
+            SetRef(journal, "_notesTab", notesTab);
             SetRef(journal, "_conversationsTab", conversationsTab);
-            SetRef(journal, "_cluesView", view.gameObject);
-            SetRef(journal, "_cluesScroll", scroll);
+            SetRef(journal, "_notesView", view.gameObject);
+            SetRef(journal, "_notesScroll", scroll);
             SetRef(journal, "_conversationsView", conversations);
             SetRef(journal, "_dialogue", dialogue);
             SetRef(journal, "_history", journalHistory);

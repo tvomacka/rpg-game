@@ -368,11 +368,11 @@ namespace RpgGame.Tests.PlayMode
             AssertMarkers(tab, clueLine, "mira_lost_time");
 
             ConversationEntryView marked = tab.Entries.First(e => e.MarkerTopicIds.Count > 0);
-            Assert.That(marked.ClickMarker("mira_lost_minutes"), Is.True);
-            Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Clues), "The marker should open the topic");
-            Assert.That(_journal.HighlightedTopicId, Is.EqualTo("mira_lost_minutes"));
+            Assert.That(marked.ClickMarker("mira_night_before_last"), Is.True);
+            Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Notes), "The marker should open the topic");
+            Assert.That(_journal.HighlightedTopicId, Is.EqualTo("mira_night_before_last"));
             Assert.That(_journal.HighlightedLineIds, Is.EqualTo(new[] { "mira_lost_time" }), "...with the line highlighted");
-            JournalEntryView topic = _journal.Entry("mira_lost_minutes");
+            JournalEntryView topic = _journal.Entry("mira_night_before_last");
             Assert.That(topic.IsHighlighted, Is.True);
             Assert.That(topic.HighlightedLineIds, Does.Contain("mira_lost_time"));
             Assert.That(topic.Body, Does.Contain(JournalEntryView.HighlightColour), "The highlighted line isn't marked on screen");

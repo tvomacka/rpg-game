@@ -30,15 +30,23 @@ namespace RpgGame.Investigation
         /// <summary>How many notifications have been shown: each <see cref="Flush"/> that named a topic not already showing (it replaces the one showing).</summary>
         public int Count { get; private set; }
 
-        /// <summary>"Journal updated: The rug · The wall clock"; empty while nothing shows.</summary>
+        /// <summary>At most this many topics are named; the rest are counted, so the pop-up never overflows (owner, PR #32).</summary>
+        public const int MaxNamed = 2;
+
+        /// <summary>
+        /// "Journal updated: The rug · The wall clock"; with more than <see cref="MaxNamed"/> topics, the first two and
+        /// "and N more" ("Journal updated: The rug · The wall clock and 1 more"). Empty while nothing shows.
+        /// </summary>
         public string Text
         {
             get
             {
                 if (_shown.Count == 0) return string.Empty;
                 var titles = new List<string>();
-                foreach (JournalTopic t in _shown) titles.Add(ClueText.Title(t, _case));
-                return Prefix + string.Join(Separator, titles);
+                for (int i = 0; i < _shown.Count && i < MaxNamed; i++) titles.Add(ClueText.Title(_shown[i], _case));
+                string text = Prefix + string.Join(Separator, titles);
+                int more = _shown.Count - titles.Count;
+                return more > 0 ? $"{text} and {more} more" : text;
             }
         }
 

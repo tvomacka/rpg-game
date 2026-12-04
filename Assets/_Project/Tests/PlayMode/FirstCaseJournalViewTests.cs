@@ -60,14 +60,14 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(middle, Is.GreaterThan(50f), "Not scrolled away from the top");
             Assert.That(tab.IsShowingNewest, Is.False);
 
-            Assert.That(tab.Entries.First(e => e.MarkerTopicIds.Count > 0).ClickMarker("mira_lost_minutes"), Is.True);
+            Assert.That(tab.Entries.First(e => e.MarkerTopicIds.Count > 0).ClickMarker("mira_night_before_last"), Is.True);
             yield return Settle();
-            Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Clues), "The link should show the clue");
+            Assert.That(_journal.ActiveTab, Is.EqualTo(JournalUi.Tab.Notes), "The link should show the Notes tab");
             _journal.ShowTab(JournalUi.Tab.Conversations);
             yield return Settle();
             Assert.That(tab.ScrollOffset, Is.EqualTo(middle).Within(1f), "Coming back from a link lost the place");
 
-            _journal.ShowTab(JournalUi.Tab.Clues);
+            _journal.ShowTab(JournalUi.Tab.Notes);
             yield return Settle();
             _journal.ShowTab(JournalUi.Tab.Conversations);
             yield return Settle();
@@ -116,7 +116,7 @@ namespace RpgGame.Tests.PlayMode
         private void AssertIds(bool shown)
         {
             string state = shown ? "with the debug view on" : "with the debug view off";
-            _journal.ShowTab(JournalUi.Tab.Clues);
+            _journal.ShowTab(JournalUi.Tab.Notes);
             JournalEntryView papers = _journal.Entry("brazier_papers");
             Assert.That(papers.Title.Contains("[brazier_papers]"), Is.EqualTo(shown), $"Journal entry id {state}: \"{papers.Title}\"");
             Assert.That(papers.PresentLabelText.Contains("→ brazier_papers"), Is.EqualTo(shown), $"Present target {state}");
@@ -125,8 +125,8 @@ namespace RpgGame.Tests.PlayMode
             if (shown) Assert.That(papers.Title, Does.Match(@"^<color=[^>]+>\[brazier_papers\]</color> The papers in the brazier$"), "The id is a bracketed prefix");
             // #29: each line shows its id too, the same way
             Assert.That(papers.Body.Contains("[brazier_papers]</color> "), Is.EqualTo(shown), $"Line id {state}: \"{papers.Body}\"");
-            JournalEntryView lostMinutes = _journal.Entry("mira_lost_minutes");
-            Assert.That(lostMinutes.Title.Contains("[mira_lost_minutes]") && lostMinutes.Body.Contains("[mira_lost_time]"), Is.EqualTo(shown),
+            JournalEntryView lostMinutes = _journal.Entry("mira_night_before_last");
+            Assert.That(lostMinutes.Title.Contains("[mira_night_before_last]") && lostMinutes.Body.Contains("[mira_lost_time]"), Is.EqualTo(shown),
                 $"Topic and line ids {state}: \"{lostMinutes.Title}\" / \"{lostMinutes.Body}\"");
             Assert.That(papers.Body, Does.Not.Contain("<size"), "A line's id is drawn at another size than the line");
 
@@ -139,7 +139,7 @@ namespace RpgGame.Tests.PlayMode
                 Assert.That(texts.Any(t => t.Contains("<size")), Is.False, $"A line's id is drawn at another size than the line in the {where}");
                 ConversationEntryView marked = view.Entries.Single(e => e.MarkerTopicIds.Count > 0);
                 string label = marked.LinkLabels().First();
-                Assert.That(label, shown ? Is.EqualTo(ConversationHistoryView.MarkerLabel + " → mira_lost_minutes/mira_lost_time") : Is.EqualTo(ConversationHistoryView.MarkerLabel),
+                Assert.That(label, shown ? Is.EqualTo(ConversationHistoryView.MarkerLabel + " → mira_night_before_last/mira_lost_time") : Is.EqualTo(ConversationHistoryView.MarkerLabel),
                     $"The link's target in the {where} {state}");
                 Assert.That(view.Lines.Any(l => l.Contains("[")), Is.False, "Plain lines must never carry ids");
             }

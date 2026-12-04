@@ -130,7 +130,7 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
-        /// Mira's lost minutes are the night the kitchen scroll was used (its trace age), and Hollen's true alibi covers
+        /// Mira: the night before last are the night the kitchen scroll was used (its trace age), and Hollen's true alibi covers
         /// the time the clock stopped. Hours count from the midnight that starts the day Aldric died.
         /// </summary>
         [Test]
@@ -144,7 +144,7 @@ namespace RpgGame.Tests.EditMode
             float wipe = arrival - _case.FindClue("mouldy_shelf").Trace.AgeHours + 24f;         // as a time of day, the night before
             ClueDefinition mira = _case.FindClue("mira_lost_time");
             Assert.That(wipe, Is.InRange(Hours(FactOf(mira, "last_bell")), Hours(FactOf(mira, "next_bell"))),
-                "The kitchen scroll fired outside Mira's lost minutes");
+                "The kitchen scroll fired outside Mira: the night before last");
             Assert.That(_case.FindClue("circle_two_layers").Trace.AgeHours, Is.EqualTo(_case.FindClue("mouldy_shelf").Trace.AgeHours).Within(1f),
                 "The circle was drawn while Mira's minutes were lost");
 
