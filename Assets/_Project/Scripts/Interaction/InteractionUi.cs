@@ -66,7 +66,7 @@ namespace RpgGame.Interaction
             if (_hoverLabel != null) _hoverLabel.gameObject.SetActive(false);
         }
 
-        /// <summary>A plain popup: title and text, no actions and no hint (the talk placeholder).</summary>
+        /// <summary>A plain popup: title and text, no actions, no hint, no way to the journal (the talk placeholder).</summary>
         public void ShowPopup(string title, string body)
         {
             if (_popup == null) return;
@@ -74,10 +74,14 @@ namespace RpgGame.Interaction
             SetBody(body);
             SetHint(null);
             SetActions(null, null);
+            if (_journalButton != null) _journalButton.gameObject.SetActive(false);
             _popup.SetActive(true);
         }
 
-        /// <summary>An object's action menu (#30): its name, no text yet, one button per action.</summary>
+        /// <summary>
+        /// An object's popup (#30): its name, no text yet, one button per action (none when Look is all it offers and it
+        /// was looked at straight away), and the way to the journal to present something to it.
+        /// </summary>
         public void ShowMenu(string title, IReadOnlyList<string> actions, Action<int> onChoose, string hint)
         {
             if (_popup == null) return;
@@ -85,6 +89,7 @@ namespace RpgGame.Interaction
             SetBody(null);
             SetHint(hint);
             SetActions(actions, onChoose);
+            if (_journalButton != null) _journalButton.gameObject.SetActive(true);
             _popup.SetActive(true);
         }
 
@@ -103,7 +108,7 @@ namespace RpgGame.Interaction
             _popupHint.gameObject.SetActive(!string.IsNullOrEmpty(hint));
         }
 
-        /// <summary>Replaces the action buttons. Null or empty: none (and no way to the journal).</summary>
+        /// <summary>Replaces the action buttons. Null or empty: none.</summary>
         public void SetActions(IReadOnlyList<string> labels, Action<int> onChoose)
         {
             foreach (Button b in _actionButtons)
@@ -116,7 +121,6 @@ namespace RpgGame.Interaction
             _actionLabels.Clear();
             bool any = labels != null && labels.Count > 0;
             if (_actionParent != null) _actionParent.gameObject.SetActive(any);
-            if (_journalButton != null) _journalButton.gameObject.SetActive(any);
             if (!any) return;
 
             for (int i = 0; i < labels.Count; i++)

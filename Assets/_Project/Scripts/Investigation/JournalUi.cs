@@ -48,6 +48,11 @@ namespace RpgGame.Investigation
         [SerializeField] private RpgGame.Dialogue.DialogueUi _dialogueUi;
         [Tooltip("Objects' action menus (#30): topics can be presented to the open object. Optional.")]
         [SerializeField] private RpgGame.Interaction.PlayerInteractor _objectMenu;
+        [Tooltip("Shows who or what Present goes to right now (\"Presenting to: Rug\"). Optional.")]
+        [SerializeField] private Text _presentTargetText;
+
+        /// <summary>The prefix of the current Present target's label.</summary>
+        public const string PresentTargetPrefix = "Presenting to: ";
 
         public enum Tab { Notes, Conversations }
 
@@ -76,6 +81,10 @@ namespace RpgGame.Investigation
         /// <summary>The people listed on the Conversations tab, in the order they were first talked to.</summary>
         public IReadOnlyList<string> ConversationPeople => _dialogue != null ? _dialogue.Log.People : System.Array.Empty<string>();
         public RpgGame.Dialogue.ConversationHistoryView ConversationHistory => _history;
+        /// <summary>"Presenting to: Rug" while something can be presented to; empty otherwise.</summary>
+        public string PresentTargetLabel =>
+            _presentTargetText != null && _presentTargetText.gameObject.activeSelf ? _presentTargetText.text : string.Empty;
+
         /// <summary>The topic a "noted" marker last opened; null if none.</summary>
         public string HighlightedTopicId { get; private set; }
         /// <summary>The clues whose lines that marker highlighted.</summary>
@@ -183,6 +192,13 @@ namespace RpgGame.Investigation
         private void RefreshPresent()
         {
             _presentState = CurrentPresentState();
+            if (_presentTargetText != null)
+            {
+                bool shown = _presentState.Person != null;
+                _presentTargetText.text = shown ? PresentTargetPrefix + _presentState.Person : string.Empty;
+                _presentTargetText.gameObject.SetActive(shown);
+            }
+
             foreach (JournalEntryView e in _entries) ApplyPresent(e);
             if (IsOpen && ActiveTab == Tab.Conversations) RefreshConversations();
         }

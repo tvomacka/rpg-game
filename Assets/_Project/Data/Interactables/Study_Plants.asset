@@ -12,9 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6bb1b81b3506a9c4995ee6bcd0a11d55, type: 3}
   m_Name: Study_Plants
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
-  DisplayName: Windowsill plants
+  DisplayName: Windowsill
   Action: 0
-  InspectText: Potted herbs on the windowsill by the desk. They are withered and
-    brown, and their leaves crumble at a touch.
-  Clues:
-  - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
+  InspectText: The windowsill by the desk. On it stand a row of potted herbs and
+    a clay water jug.
+  Clues: []
+  Actions:
+  - Id: herbs
+    Label: Look at the herbs
+    Text: The potted herbs are withered and brown, and their leaves crumble at a
+      touch.
+    Clues:
+    - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: jug
+    Label: Look at the water jug
+    Text: A clay jug, half full of water for the plants.
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  DialogueNode: 

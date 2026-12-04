@@ -340,10 +340,27 @@ namespace RpgGame.Editor
             // Study (x ∈ [-5, 0], z ∈ [-3, 3]). The north wall is full height, so wall-mounted things go there.
             // The circle under the rug is the centre of the draw: the window plants and the inkstand near it are
             // withered and tarnished; the plants on the far sill (on the south wall) are untouched.
+            // Owner (PR #33): no pixel-hunting. A surface holding small things is a container: its Look describes it
+            // neutrally and lists what's on it, and each thing is an action of its own after that, ordinary things
+            // included so the list doesn't single out the clue (ordinary ones add nothing to the journal).
             Interactable desk = MakeInteractable("Study_Desk", props, new Vector3(-3f, 0f, 2.05f),
-                Definition("Study_Desk", "Desk with ledger", InteractionKind.Inspect,
-                    "Aldric's writing desk. A heavy ledger lies open on it. The brass inkstand beside it has gone dark with tarnish.",
-                    Clue("tarnished_inkstand")),
+                WithActions(Definition("Study_Desk", "Desk", InteractionKind.Inspect,
+                    "Aldric's writing desk. On it lie a heavy ledger, a brass inkstand, a small brown bottle, a quill, " +
+                    "a candle stub and a stack of letters."),
+                    Item("ledger", "Look at the ledger", "A heavy ledger, open at the last page of accounts, written in a small, neat hand."),
+                    Item("inkstand", "Look at the inkstand", "The brass inkstand has gone dark with tarnish.", Clue("tarnished_inkstand")),
+                    Item("bottle", "Look at the bottle",
+                        "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone.", Clue("heart_tonic")),
+                    new ObjectAction
+                    {
+                        Id = "examine_bottle", Label = "Examine the bottle", AfterLook = true,
+                        Skill = new SkillCheck(RpgGame.Investigation.Skill.Medicine),
+                        Text = "You hold the bottle to the light, smell the drops and touch one to your tongue.",
+                        Clues = new[] { Clue("drops_strength") },
+                    },
+                    Item("quill", "Look at the quill", "A goose quill, its nib worn and stained with ink."),
+                    Item("candle", "Look at the candle stub", "A tallow candle burnt down to a stub in a clay holder."),
+                    Item("letters", "Look at the letters", "A small stack of business letters about orders and deliveries of cloth.")),
                 interactionPoint: new Vector3(-3f, 0f, 0.8f));
             GameObject deskModel = Place("Prop_Desk", desk.transform, Vector3.zero);
             deskModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f); // the kit's long table is 2.25 m: too big for the study
@@ -370,6 +387,7 @@ namespace RpgGame.Editor
                     }),
                 interactionPoint: new Vector3(-2.3f, 0f, 0.8f));
             Place("Prop_HeartDrops", drops.transform, Vector3.zero);
+            GenerousClickArea(drops.gameObject, 0.35f); // a small thing clicked directly: no pixel-hunting
 
             Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-4.3f, 0f, NorthInner),
                 Definition("Study_Clock", "Wall clock", InteractionKind.Inspect,
@@ -382,18 +400,21 @@ namespace RpgGame.Editor
             // The window is the second of four pieces in the north wall: centred at x = −5.2 + 1.5 × 2.6.
             float windowX = -HouseWidth / 2f - WallThickness / 2f + 1.5f * (HouseWidth + WallThickness) / 4f;
             Interactable plants = MakeInteractable("Study_Plants", props, new Vector3(windowX, WindowSillHeight(), HouseDepth / 2f),
-                Definition("Study_Plants", "Windowsill plants", InteractionKind.Inspect,
-                    "Potted herbs on the windowsill by the desk. They are withered and brown, and their leaves crumble at a touch.",
-                    Clue("withered_herbs")),
+                WithActions(Definition("Study_Plants", "Windowsill", InteractionKind.Inspect,
+                    "The windowsill by the desk. On it stand a row of potted herbs and a clay water jug."),
+                    Item("herbs", "Look at the herbs",
+                        "The potted herbs are withered and brown, and their leaves crumble at a touch.", Clue("withered_herbs")),
+                    Item("jug", "Look at the water jug", "A clay jug, half full of water for the plants.")),
                 interactionPoint: new Vector3(windowX, 0f, 1.7f));
             PlantRow(plants.transform);
 
             // A second sill, across the study from the desk, on top of the low south wall: the player compares.
             Interactable farSill = MakeInteractable("Study_FarSill", props,
                 new Vector3(-4.6f, PlaceholderArtBuilder.LowWallHeight, -HouseDepth / 2f),
-                Definition("Study_FarSill", "Far windowsill plants", InteractionKind.Inspect,
-                    "Potted herbs on the windowsill. They are green and healthy.",
-                    Clue("healthy_herbs")),
+                WithActions(Definition("Study_FarSill", "Far windowsill", InteractionKind.Inspect,
+                    "The windowsill across the study from the desk. On it stand a row of potted herbs and a small carved wooden bird."),
+                    Item("herbs", "Look at the herbs", "The potted herbs are green and healthy.", Clue("healthy_herbs")),
+                    Item("bird", "Look at the wooden bird", "A small bird carved from pale wood, worn smooth by handling.")),
                 interactionPoint: new Vector3(-4.4f, 0f, -2.1f));
             PlantRow(farSill.transform);
             // Owner (PR #20): it can also be looked at from the yard, through the window. An explicit second point, not a
@@ -401,9 +422,12 @@ namespace RpgGame.Editor
             AddExtraInteractionPoint(farSill, "InteractionPoint_Outside", new Vector3(-4.6f, 0f, -3.9f));
 
             Interactable sideTable = MakeInteractable("Study_SideTable", props, new Vector3(-4.35f, 0f, -0.6f),
-                Definition("Study_SideTable", "Side table with hairbrush", InteractionKind.Inspect,
-                    "A small side table by the wall. Aldric's hairbrush lies on it; its bristles are completely clean.",
-                    Clue("picked_hairbrush")),
+                WithActions(Definition("Study_SideTable", "Side table", InteractionKind.Inspect,
+                    "A small side table by the wall. On it lie a hairbrush, a folded handkerchief and a prayer book."),
+                    Item("hairbrush", "Look at the hairbrush",
+                        "Aldric's hairbrush. Its bristles are completely clean: not a single hair in them.", Clue("picked_hairbrush")),
+                    Item("handkerchief", "Look at the handkerchief", "A linen handkerchief, folded and pressed."),
+                    Item("book", "Look at the prayer book", "A small prayer book, its spine cracked from use.")),
                 interactionPoint: new Vector3(-3.4f, 0f, -0.6f));
             GameObject table = Place("Prop_SideTable", sideTable.transform, Vector3.zero);
             GameObject brush = Place("Prop_Hairbrush", sideTable.transform, new Vector3(0.05f, 0f, 0f), yaw: 35f);
@@ -458,9 +482,12 @@ namespace RpgGame.Editor
 
             // Kitchen: the wall shelves, with the one shelf of bread and herbs the memory-wipe scroll drew on.
             Interactable shelf = MakeInteractable("Kitchen_Shelf", props, new Vector3(1.4f, 0f, NorthInner - 0.5625f),
-                Definition("Kitchen_Shelf", "Kitchen shelf", InteractionKind.Inspect,
-                    "One shelf holds bread and bundles of herbs. The bread is furred with mould and the herbs have dried to dust.",
-                    Clue("mouldy_shelf")),
+                WithActions(Definition("Kitchen_Shelf", "Kitchen shelf", InteractionKind.Inspect,
+                    "Wall shelves in the kitchen. On them are a loaf of bread, bundles of dried herbs, a salt crock and a row of clay jars."),
+                    Item("bread", "Look at the bread", "The bread is furred with mould.", Clue("mouldy_shelf")),
+                    Item("herbs", "Look at the herbs", "The herbs have dried to dust.", Clue("mouldy_shelf")),
+                    Item("salt", "Look at the salt crock", "A lidded clay crock of coarse salt."),
+                    Item("jars", "Look at the jars", "Clay jars of preserved plums and pickled onions, sealed with wax.")),
                 interactionPoint: new Vector3(1.4f, 0f, 1.3f));
             GameObject shelves = Place("Prop_KitchenShelves", shelf.transform, Vector3.zero); // wall-mounted
             Vector3 shelfLine = shelf.transform.position + new Vector3(0f, 0f, 0.375f);
@@ -748,6 +775,22 @@ namespace RpgGame.Editor
             }
 
             return definition;
+        }
+
+        /// <summary>A thing on a surface (owner, PR #33): an action shown once the surface has been looked at.</summary>
+        private static ObjectAction Item(string id, string label, string text, params ClueDefinition[] clues) =>
+            new() { Id = id, Label = label, Text = text, AfterLook = true, Clues = clues };
+
+        /// <summary>
+        /// A small thing clicked directly gets a click area at least <paramref name="min"/> across (owner, PR #33: no
+        /// pixel-hunting), centred on what it shows. The hover label comes with being an interactable.
+        /// </summary>
+        private static void GenerousClickArea(GameObject root, float min)
+        {
+            Bounds b = PlaceholderArtBuilder.RendererBounds(root);
+            var box = root.AddComponent<BoxCollider>();
+            box.center = root.transform.InverseTransformPoint(b.center);
+            box.size = new Vector3(Mathf.Max(b.size.x, min), Mathf.Max(b.size.y, min), Mathf.Max(b.size.z, min));
         }
 
         /// <summary>An object's actions besides "Look" (#30), set only if the definition has none yet (edited values are kept).</summary>
@@ -1213,6 +1256,10 @@ namespace RpgGame.Editor
             notesTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
             conversationsTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
 
+            // Who or what a Present button presents to right now (owner, PR #33): the person talked to or the object used.
+            Text presentTarget = UiText("PresentTarget", panel, font, 22, FontStyle.Italic, gold);
+            presentTarget.gameObject.SetActive(false);
+
             // Conversations: one button per person talked to, then that person's whole history.
             var conversations = new GameObject("Conversations", typeof(RectTransform), typeof(VerticalLayoutGroup));
             conversations.transform.SetParent(panel, false);
@@ -1302,6 +1349,7 @@ namespace RpgGame.Editor
             SetRef(journal, "_noConversationsHint", noConversations.gameObject);
             SetRef(journal, "_dialogueUi", Object.FindAnyObjectByType<DialogueUi>(FindObjectsInactive.Include));
             SetRef(journal, "_objectMenu", Object.FindAnyObjectByType<PlayerInteractor>(FindObjectsInactive.Include));
+            SetRef(journal, "_presentTargetText", presentTarget);
             personTemplate.gameObject.SetActive(false);
             conversations.SetActive(false);
             panel.gameObject.SetActive(false);

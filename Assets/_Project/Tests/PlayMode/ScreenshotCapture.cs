@@ -116,6 +116,8 @@ namespace RpgGame.Tests.PlayMode
             {
                 Interactable it = byName[name];
                 runner.Inspect(it.Definition.InspectText, it.Definition.Clues);
+                foreach (ObjectAction a in it.Definition.Actions) // things on a surface (PR #33)
+                    if (a.AfterLook && !a.Skill.HasCheck) runner.Inspect(a.Text, a.Clues);
             }
 
             // The rug lifted (#30: "Lift the rug", unlocked by presenting).

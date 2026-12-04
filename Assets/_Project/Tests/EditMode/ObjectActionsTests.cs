@@ -110,6 +110,50 @@ namespace RpgGame.Tests.EditMode
         }
 
         [Test]
+        public void AThingOnASurface_IsOfferedOnlyOnceTheSurfaceWasLookedAt()
+        {
+            var objects = new ObjectActions();
+            var quill = new ObjectAction { Id = "quill", Label = "Look at the quill", Text = "A quill.", AfterLook = true };
+            InteractableDefinition d = Def(quill);
+            Assert.That(objects.Available(d, new PlayerSkills()), Is.Empty);
+            objects.MarkDone(d, ObjectActions.LookId);
+            Assert.That(objects.Available(d, new PlayerSkills()), Is.EqualTo(new[] { quill }));
+        }
+
+        /// <summary>
+        /// Owner (PR #33): no pixel-hunting. Surfaces holding small things are containers: their Look lists what's on them
+        /// and records nothing, every clue on them is a thing in their menu, and there are ordinary things too, which
+        /// record nothing. Names don't single out the clue ("Desk", not "Desk with ledger").
+        /// </summary>
+        [Test]
+        public void SurfacesWithSmallThings_AreContainers_WithOrdinaryThingsToo()
+        {
+            var containers = new Dictionary<string, string>
+            {
+                ["Study_Desk"] = "Desk", ["Study_SideTable"] = "Side table", ["Kitchen_Shelf"] = "Kitchen shelf",
+                ["Study_Plants"] = "Windowsill", ["Study_FarSill"] = "Far windowsill",
+            };
+            foreach (InteractableDefinition d in Definitions().Where(x => containers.ContainsKey(x.name)))
+            {
+                Assert.That(d.DisplayName, Is.EqualTo(containers[d.name]), d.name);
+                Assert.That(d.Clues, Is.Empty, $"{d.name}'s Look records something");
+                List<ObjectAction> things = d.Actions.Where(a => a.AfterLook).ToList();
+                Assert.That(things.Count(a => a.Clues.Length > 0), Is.GreaterThanOrEqualTo(1), $"{d.name} holds no clue");
+                Assert.That(things.Count(a => a.Clues.Length == 0), Is.GreaterThanOrEqualTo(1), $"{d.name} holds nothing ordinary");
+                foreach (ObjectAction a in things.Where(a => !a.Skill.HasCheck))
+                {
+                    Assert.That(a.Label, Does.StartWith("Look at the "), $"{d.name}/{a.Id}");
+                    string thing = a.Label.Substring("Look at the ".Length).Split(' ').Last();
+                    Assert.That(d.InspectText, Does.Contain(thing), $"{d.name}'s Look doesn't list the {thing}");
+                }
+
+                containers.Remove(d.name);
+            }
+
+            Assert.That(containers.Keys, Is.Empty, "Missing containers");
+        }
+
+        [Test]
         public void PresentingToObjects_IsTaughtOnce_OnlyOncePossible()
         {
             var objects = new ObjectActions();

@@ -14,7 +14,62 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Kitchen shelf
   Action: 0
-  InspectText: One shelf holds bread and bundles of herbs. The bread is furred with
-    mould and the herbs have dried to dust.
-  Clues:
-  - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
+  InspectText: Wall shelves in the kitchen. On them are a loaf of bread, bundles
+    of dried herbs, a salt crock and a row of clay jars.
+  Clues: []
+  Actions:
+  - Id: bread
+    Label: Look at the bread
+    Text: The bread is furred with mould.
+    Clues:
+    - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: herbs
+    Label: Look at the herbs
+    Text: The herbs have dried to dust.
+    Clues:
+    - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: salt
+    Label: Look at the salt crock
+    Text: A lidded clay crock of coarse salt.
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: jars
+    Label: Look at the jars
+    Text: Clay jars of preserved plums and pickled onions, sealed with wax.
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  DialogueNode: 

@@ -245,6 +245,7 @@ namespace RpgGame.Tests.EditMode
                 foreach (ObjectAction a in d.Actions)
                     if (a?.Clues is { Length: > 0 })
                         Assert.That(a.Clues.Select(c => _case.TopicOf(c)).Distinct().Count(), Is.EqualTo(1), $"{d.name}'s '{a.Id}' adds to several topics");
+                if (d.Actions.Any(a => a?.Clues is { Length: > 0 })) checkedObjects++;
                 if (d.Clues == null || d.Clues.Length == 0) continue;
                 checkedObjects++;
                 Assert.That(d.Clues.Select(c => _case.TopicOf(c)).Distinct().Count(), Is.EqualTo(1), $"Inspecting {d.name} adds to several topics");

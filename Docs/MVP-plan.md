@@ -145,8 +145,18 @@ Each milestone is one PR, playable in the editor when merged.
 - Tests: EditMode `TopicJournalTests` (grouping, neutral titles, no retyped facts, one topic and one notification per
   action, the boot-dust presentation); PlayMode the boot-dust presentation, line-dependent reactions, markers.
 **#30 — Object actions, presenting to objects, more skill use ([#30](https://github.com/tvomacka/rpg-game/issues/30))**
-- Clicking an object no longer inspects it: it opens a small **action menu** (the inspect popup): "Look" plus any action
-  the object offers (`InteractableDefinition.Actions`). Talking to people is unchanged.
+- Objects have **actions**: "Look" plus whatever the object offers (`InteractableDefinition.Actions`). **Left click**: if
+  Look is all it offers, the player walks there and looks straight away; if it offers more (an unlocked action, a
+  [Skill] action, the things on a surface), the action menu shows. **Right click** always shows the full menu (owner,
+  PR #33). Talking to people is unchanged.
+- The object used is the **current Present target**, like the person talked to; the journal shows it ("Presenting to:
+  Rug"). It stops being current when the player walks away or clicks something else.
+- **No pixel-hunting** (owner, PR #33): a surface holding small things is a container. Its Look describes it neutrally
+  and lists what's on it (recording nothing); each thing is then an action of its own ("Look at the bottle"), ordinary
+  things included so the list doesn't single out the clue, and they record nothing. Containers: the desk (ledger,
+  inkstand, bottle, quill, candle stub, letters), the side table (hairbrush, handkerchief, prayer book), the kitchen
+  shelf (bread, herbs, salt crock, jars), the windowsill by the desk (herbs, water jug) and the far windowsill (herbs,
+  wooden bird). A small thing that is its own interactable (the heart drops) gets a generous click area.
 - **Presenting to objects:** while an object's menu is open, a journal topic can be presented to it, with the same
   Present button and drag and drop as with people (`IPresentTarget`). An authored pair unlocks a hidden action for good;
   anything else shows "Nothing comes of it.", with no cost and nothing recorded. The journal's "(shown)" marks follow the
@@ -154,7 +164,7 @@ Each milestone is one PR, playable in the editor when merged.
 - **The rug:** "Look" records "The rug" (askew, powder at its edge). Presenting "The rug" or "The dust on Hollen's boots"
   unlocks **"Lift the rug"**, the only way to the chalk circle, whose lines join "The rug". Mira answers "The rug" (she
   beat it and laid it straight); with the circle in it she answers the circle as before.
-- Presenting to objects is taught once, the first time an object's menu opens with something in the journal: one line in
+- Presenting to objects is taught once, the first time an object's popup opens with something in the journal: one line in
   the investigator's own voice that names no object (`InteractionSettings.PresentHint`).
 - **More skill use**, each a `[Skill]` option only while trained, recorded through the skill-finding path as a line of
   its topic: [Medicine] on the heart drops (an object action), [Medicine] with Hollen right after he answers about the

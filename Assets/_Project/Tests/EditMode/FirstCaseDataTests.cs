@@ -243,7 +243,10 @@ namespace RpgGame.Tests.EditMode
             foreach (var kv in owners)
             {
                 var d = AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>($"Assets/_Project/Data/Interactables/{kv.Key}.asset");
-                Assert.That(d.Clues.Select(c => c.Id), Is.EqualTo(new[] { kv.Value }), kv.Key);
+                // Owner (PR #33): these are containers now; each trace is one thing on them, found from their menu.
+                var found = d.Clues.Concat(d.Actions.SelectMany(x => x.Clues)).Select(c => c.Id).Distinct();
+                Assert.That(found, Does.Contain(kv.Value), kv.Key);
+                Assert.That(found.Where(id => owners.ContainsValue(id)), Is.EqualTo(new[] { kv.Value }), $"{kv.Key} holds another of the traces");
             }
         }
 

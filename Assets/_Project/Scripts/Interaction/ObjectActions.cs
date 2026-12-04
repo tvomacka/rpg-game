@@ -34,7 +34,8 @@ namespace RpgGame.Interaction
 
         /// <summary>
         /// The actions the menu offers besides "Look", in their authored order: plain ones, hidden ones once unlocked,
-        /// skill ones while the skill passes; a once-only action that was done is gone.
+        /// skill ones while the skill passes, things on a surface once it was looked at; a once-only action that was done
+        /// is gone.
         /// </summary>
         public List<ObjectAction> Available(InteractableDefinition def, PlayerSkills skills)
         {
@@ -44,6 +45,7 @@ namespace RpgGame.Interaction
             {
                 if (a == null || string.IsNullOrEmpty(a.Id)) continue;
                 if (a.Once && IsDone(def, a.Id)) continue;
+                if (a.AfterLook && !IsDone(def, LookId)) continue;
                 if (a.IsHidden && !IsUnlocked(def, a.Id)) continue;
                 if (a.Skill.HasCheck && (skills == null || !skills.Passes(a.Skill))) continue;
                 list.Add(a);
