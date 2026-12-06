@@ -320,7 +320,7 @@ namespace RpgGame.Tests.PlayMode
         [UnityTest, Timeout(120000)]
         public IEnumerator EverySmallClueItem_IsReachableFromItsContainersMenu()
         {
-            _debugSkills.Toggle(Skill.Medicine);
+            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank); // trained from the start since PR #34
             var expected = new (string Container, string Item, string Clue)[]
             {
                 ("Study_Desk", "Look at the inkstand", "tarnished_inkstand"),
@@ -397,7 +397,8 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator MedicineOnTheHeartDrops_IsAnActionOnlyWhenTrained_AndItsFindingIsKept()
         {
             const string action = "[Medicine] Examine the bottle";
-            yield return Inspect("Study_Desk"); // Medicine is untrained by default
+            _case.Skills.SetRank(Skill.Medicine, 0); // trained from the start since PR #34: start without it here
+            yield return Inspect("Study_Desk");
             Assert.That(_interactor.MenuLabels, Has.None.Contains("[Medicine]"), "A [Medicine] action without the skill");
 
             _debugSkills.Toggle(Skill.Medicine);
