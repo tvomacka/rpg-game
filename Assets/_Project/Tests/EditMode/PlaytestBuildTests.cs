@@ -57,6 +57,16 @@ namespace RpgGame.Tests.EditMode
             Assert.That(GameVersion.IsValid("v0.1.0"), Is.False);
         }
 
+        /// <summary>Owner, PR #34: the log folder is LocalLow\vomicz\rpg-game\playtest-logs.</summary>
+        [Test]
+        public void TheLogFolder_IsUnderVomiczRpgGame()
+        {
+            Assert.That(PlayerSettings.companyName, Is.EqualTo("vomicz"));
+            Assert.That(PlayerSettings.productName, Is.EqualTo("rpg-game"));
+            Assert.That(PlaytestConsent.FolderForReadme(PlayerSettings.companyName, PlayerSettings.productName),
+                Is.EqualTo(@"%USERPROFILE%\AppData\LocalLow\vomicz\rpg-game\playtest-logs"));
+        }
+
         /// <summary>The disclaimer says nothing is sent anywhere: no Unity cloud service may be on.</summary>
         [Test]
         public void NoUnityCloudServiceIsOn()

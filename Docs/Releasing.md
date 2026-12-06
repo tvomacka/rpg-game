@@ -48,7 +48,7 @@ then run the build again.
 ## The playtest log
 
 When the tester chooses **Play with the log on**, the game writes a text file per run to
-`%USERPROFILE%\AppData\LocalLow\<company>\<product>\playtest-logs\` (today `DefaultCompany\rpg-game`, from
+`%USERPROFILE%\AppData\LocalLow\<company>\<product>\playtest-logs\` (`vomicz\rpg-game`, from
 ProjectSettings): the version, then one line per event with the local time and the time since the start: notes
 added to the journal, object actions, conversations and the questions asked, presentations, opening and leaving the
 Close the case panel, the final answer, the ending, "Start again" and quitting. **Play with the log off** writes
