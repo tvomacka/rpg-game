@@ -149,7 +149,7 @@ namespace RpgGame.Tests.PlayMode
         {
             yield return Click("Study_Clock");
             Assert.That(_interactor.IsMenuShown, Is.False, "A menu with nothing but Look");
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Leave" }), "Only Leave, always there");
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Step away" }), "Only Step away, always there");
             Assert.That(_ui.PopupBody, Does.StartWith(ClueFacts.Resolve(Find("Study_Clock").Definition.InspectText, _case.Definition,
                 Find("Study_Clock").Definition.Clues)));
             Assert.That(_case.State.HasClue("stopped_clock"), Is.True, "Looked at, but nothing recorded");
@@ -162,11 +162,11 @@ namespace RpgGame.Tests.PlayMode
             yield return Inspect("Study_Rug");
             Assert.That(_interactor.IsMenuShown, Is.False, "Look was all there was");
             Assert.That(_journal.Present("rug"), Is.True);
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Lift the rug", "Leave" }), "Unlocking didn't bring the menu up");
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Lift the rug", "Step away" }), "Unlocking didn't bring the menu up");
 
             yield return Click("Study_Rug");
             Assert.That(_interactor.IsMenuShown, Is.True);
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Lift the rug", "Leave" }));
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Lift the rug", "Step away" }));
             Assert.That(_ui.PopupBody, Is.Empty, "Looked at by itself although there was more to do");
         }
 
@@ -181,7 +181,7 @@ namespace RpgGame.Tests.PlayMode
             float deadline = Time.time + 15f;
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
             Assert.That(_interactor.IsMenuShown, Is.True, "Right click showed no menu");
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Leave" }));
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Step away" }));
             Assert.That(_ui.PopupBody, Is.Empty);
             Assert.That(_case.State.FoundClues, Is.Empty, "A right click looked by itself");
         }
@@ -221,7 +221,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_interactor.CurrentObject, Is.Null);
         }
 
-        // ---------- Done actions and Leave (owner, PR #33: like the dialogue's options) ----------
+        // ---------- Done actions and Step away (owner, PR #33: like the dialogue's options) ----------
 
         /// <summary>
         /// An action already done on an object is dimmed with "(asked)" like an asked question, stays clickable and keeps
@@ -237,7 +237,7 @@ namespace RpgGame.Tests.PlayMode
             int look = before.IndexOf("Look"), ledger = before.IndexOf("Look at the ledger"), quill = before.IndexOf("Look at the quill");
             Assert.That(_ui.ActionAsked[look] && _ui.ActionAsked[ledger], Is.True, "Done actions aren't marked");
             Assert.That(_ui.ActionAsked[quill], Is.False, "An action not done yet is marked");
-            Assert.That(_ui.ActionAsked[before.Count - 1], Is.False, "Leave is marked");
+            Assert.That(_ui.ActionAsked[before.Count - 1], Is.False, "Step away is marked");
 
             UnityEngine.UI.Text done = _ui.ActionButtons[ledger].GetComponentInChildren<UnityEngine.UI.Text>();
             UnityEngine.UI.Text fresh = _ui.ActionButtons[quill].GetComponentInChildren<UnityEngine.UI.Text>();
@@ -257,24 +257,24 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.ActionAsked[book], Is.False, "Done-ness leaked from the desk to the side table");
         }
 
-        /// <summary>Every object window ends with "Leave", which closes it and ends the object being the Present target.</summary>
+        /// <summary>Every object window ends with "Step away", which closes it and ends the object being the Present target.</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator Leave_IsAlwaysLast_AndClosesTheWindow_AndClearsThePresentTarget()
         {
-            yield return Click("Study_Clock"); // Look is all it offers: Leave is still there
-            Assert.That(_ui.ActionLabels.Last(), Is.EqualTo("Leave"));
+            yield return Click("Study_Clock"); // Look is all it offers: Step away is still there
+            Assert.That(_ui.ActionLabels.Last(), Is.EqualTo("Step away"));
             yield return Click("Study_Desk", rightClick: true);
-            Assert.That(_ui.ActionLabels.Last(), Is.EqualTo("Leave"));
+            Assert.That(_ui.ActionLabels.Last(), Is.EqualTo("Step away"));
             Assert.That(_interactor.ChooseAction("Look"), Is.True);
             yield return null;
-            Assert.That(_ui.ActionLabels.Last(), Is.EqualTo("Leave"), "Leave isn't last once more actions appear");
-            Assert.That(_ui.ActionLabels.Count(l => l == "Leave"), Is.EqualTo(1));
+            Assert.That(_ui.ActionLabels.Last(), Is.EqualTo("Step away"), "Step away isn't last once more actions appear");
+            Assert.That(_ui.ActionLabels.Count(l => l == "Step away"), Is.EqualTo(1));
             Assert.That(_journal.PresentTargetLabel, Is.EqualTo(JournalUi.PresentTargetPrefix + "Desk"));
 
-            _ui.ActionButtons.Last().onClick.Invoke(); // Leave
+            _ui.ActionButtons.Last().onClick.Invoke(); // Step away
             yield return null;
-            Assert.That(_ui.IsPopupOpen, Is.False, "Leave didn't close the window");
-            Assert.That(_interactor.CurrentObject, Is.Null, "Still the Present target after Leave");
+            Assert.That(_ui.IsPopupOpen, Is.False, "Step away didn't close the window");
+            Assert.That(_interactor.CurrentObject, Is.Null, "Still the Present target after Step away");
             Assert.That(_journal.PresentTargetLabel, Is.Empty);
             Assert.That(_journal.Present("wall_clock"), Is.False, "Presented to an object the player left");
         }
@@ -295,7 +295,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.PopupBody, Does.Contain("ledger").And.Contain("bottle").And.Contain("quill"));
             Assert.That(_case.State.FoundClues, Is.Empty, "The desk's Look recorded something");
             Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Look at the ledger", "Look at the inkstand", "Look at the bottle",
-                "Look at the quill", "Look at the candle stub", "Look at the letters", "Leave" }));
+                "Look at the quill", "Look at the candle stub", "Look at the letters", "Step away" }));
 
             foreach (string ordinary in new[] { "ledger", "quill", "candle stub", "letters" })
             {

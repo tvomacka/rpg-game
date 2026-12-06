@@ -34,7 +34,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_interactor.MenuLabels, Does.Contain(GiveAccount));
         }
 
-        private const string GiveAccount = "Leave and give your account";
+        private const string GiveAccount = "Close the case and give your account";
 
         private static void Click(Button b)
         {
@@ -106,7 +106,7 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>
         /// The gate only ends the case through its action (owner, PR #33): looking at it, its Look line (how you finish,
-        /// in the investigator's voice) and "Leave" never open the panel or end anything.
+        /// in the investigator's voice) and "Step away" never open the panel or end anything.
         /// </summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator LookingAtTheGate_AndLeavingIt_EndNothing()
@@ -117,9 +117,9 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             Assert.That(Object.FindAnyObjectByType<RpgGame.Interaction.InteractionUi>().PopupBody,
                 Is.EqualTo("The lane back to town. When I've seen enough, this is where I leave and give my account."));
-            Assert.That(_interactor.ChooseAction("Leave"), Is.True, "No Leave on the gate");
+            Assert.That(_interactor.ChooseAction("Step away"), Is.True, "No Step away on the gate");
             yield return null;
-            Assert.That(_interactor.IsPopupOpen, Is.False, "Leave didn't close the gate's window");
+            Assert.That(_interactor.IsPopupOpen, Is.False, "Step away didn't close the gate's window");
             Assert.That(ui.IsOpen || ui.IsConfirming || ui.IsEndingShown, Is.False, "Leaving the gate's window ended something");
             Assert.That(ui.ClosedWith, Is.Null);
         }

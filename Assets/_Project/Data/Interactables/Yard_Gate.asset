@@ -19,7 +19,7 @@ MonoBehaviour:
   Clues: []
   Actions:
   - Id: account
-    Label: Leave and give your account
+    Label: Close the case and give your account
     Text: You take a last look back at the house and gather your thoughts.
     Clues: []
     UnlockedBy: []

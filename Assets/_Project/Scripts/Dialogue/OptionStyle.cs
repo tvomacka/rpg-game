@@ -12,7 +12,7 @@ namespace RpgGame.Dialogue
     {
         public const string AskedMark = "(asked)";
         /// <summary>The object window's closing option, in the slot of the dialogue's "That's all for now": always last.</summary>
-        public const string LeaveLabel = "Leave";
+        public const string CloseLabel = "Step away";
 
         public static readonly Color AskedColor = new(0.62f, 0.6f, 0.56f, 1f);
         public static readonly Color OptionColor = new(1f, 0.92f, 0.7f, 1f);

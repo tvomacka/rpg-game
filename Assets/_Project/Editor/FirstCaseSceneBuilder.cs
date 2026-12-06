@@ -312,7 +312,7 @@ namespace RpgGame.Editor
         /// fence runs from the house's back corners round the yard; behind each run is an invisible full-height blocker,
         /// so the NavMesh ends at the fence with no gaps, and the walkable ground stops there too (see BuildLevel). The
         /// gate, in line with the front door, is how the investigator came in, and where the case is closed (owner, PR #33):
-        /// "Leave and give your account" opens the Close the case panel; Look and Leave never end anything.
+        /// "Close the case and give your account" opens the Close the case panel; Look and Step away never end anything.
         /// </summary>
         private static void BuildFence(Transform parent)
         {
@@ -328,7 +328,7 @@ namespace RpgGame.Editor
                     "The lane back to town. When I've seen enough, this is where I leave and give my account."),
                     new ObjectAction
                     {
-                        Id = "account", Label = "Leave and give your account",
+                        Id = "account", Label = "Close the case and give your account",
                         Text = "You take a last look back at the house and gather your thoughts.",
                     }),
                 interactionPoint: new Vector3(gate.transform.position.x, 0f, YardSouth + 1.4f));

@@ -75,7 +75,7 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>
         /// The gate is how the investigator came in and where the case is closed (owner, PR #33): its window offers Look,
-        /// "Leave and give your account" and Leave; reaching it and looking at it record nothing and leave the yard closed.
+        /// "Close the case and give your account" and Step away; reaching it and looking at it record nothing and leave the yard closed.
         /// </summary>
         [UnityTest, Timeout(40000)]
         public IEnumerator TheGate_IsClosed_AndHasALook()
@@ -89,7 +89,7 @@ namespace RpgGame.Tests.PlayMode
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
             Assert.That(_ui.IsPopupOpen, Is.True, "Clicking the gate did nothing");
             Assert.That(_ui.PopupTitle, Is.EqualTo("Gate"));
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Leave and give your account", "Leave" }));
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Close the case and give your account", "Step away" }));
             Assert.That(_interactor.ChooseAction("Look"), Is.True);
             Assert.That(_ui.PopupBody, Is.EqualTo("The lane back to town. When I've seen enough, this is where I leave and give my account."));
             Assert.That(_case.State.FoundClues, Is.Empty);
@@ -168,7 +168,7 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator TheObjectWindow_IsReadableAndOnScreen_AtSmallSizes([ValueSource(nameof(Sizes))] Vector2Int size)
         {
             yield return OpenDesk();
-            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(9), "Look, six things, [Medicine] and Leave: " + string.Join(" | ", _ui.ActionLabels));
+            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(9), "Look, six things, [Medicine] and Step away: " + string.Join(" | ", _ui.ActionLabels));
             Assert.That(_ui.PopupHint, Is.Not.Empty);
 
             // A window of the given size, without rendering (batch runs have no graphics): the canvas laid out in world

@@ -267,7 +267,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-03 | Closing a case (#7): the player names a culprit and builds the method from independent parts (how it fired, school, target, what killed him). Every option is there from the start and none is unlocked by clues, so the panel never gives the answer away. Only the ending states what happened. |
 | 2026-12-03 | The journal is topic-based (#29): one entry per subject with a neutral title (a person, place or object), gaining lines as the investigation goes on: observations, statements (who said it), skill findings and contradictions (two statements side by side, no verdict). One notification per event. Presenting presents a topic, and a reaction may depend on which lines it has. |
 | 2026-12-06 | "Design principles" section added after the pillars: the owner's standing rules (consistency, observations only, neutral titles, gradual build-up, facts live once, skill findings add only what the skill reveals, no pixel-hunting, no fake exits, the interface never leaks information). |
-| 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Leave and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
+| 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Close the case and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
 
 ## 14. Influences
 

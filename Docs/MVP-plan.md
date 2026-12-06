@@ -166,13 +166,13 @@ Each milestone is one PR, playable in the editor when merged.
   at the ledger" and its description; newest at the bottom, the dialogue's scroll rules), the actions as the options
   below, and the Present line. The one-time hint is a line in that history.
   Its options are styled by the dialogue's code (`OptionStyle`): numbered, and an action already done on that object is
-  dimmed with "(asked)", stays clickable and keeps its place. The last option is always **"Leave"** (the slot of the
+  dimmed with "(asked)", stays clickable and keeps its place. The last option is always **"Step away"** (the slot of the
   dialogue's "That's all for now"): it closes the window and ends the object being the Present target. Esc still works.
 - **One font size for all UI text** (owner, PR #33): the dialogue's size, set once in `UiStyle` (with the canvases'
   shared scaling), and read by the scene builder and the few texts made at runtime.
 - **The yard is fenced on every side** (owner, PR #33): the NavMesh ends at the fence (walkable ground only inside it,
   invisible blockers behind every run, no gaps), so the player can't walk off. The gate the investigator came in by is
-  closed, and it is where the case is closed: "Leave and give your account" (M5).
+  closed, and it is where the case is closed: "Close the case and give your account" (M5).
 - **Presenting to objects:** while an object's menu is open, a journal topic can be presented to it, with the same
   Present button and drag and drop as with people (`IPresentTarget`). An authored pair unlocks a hidden action for good;
   anything else shows "Nothing comes of it.", with no cost and nothing recorded. The journal's "(shown)" marks follow the
@@ -192,8 +192,8 @@ Each milestone is one PR, playable in the editor when merged.
 **M5 — Conclusion and endings**
 - "Close the case" panel: pick culprit + method, confirm. Confirming asks once more ("Are you sure? The case will be closed.").
   **Opened at the gate** (owner, PR #33), not from the journal, which has no such button: the gate's window offers
-  "Leave and give your account", which opens the panel. Looking at the gate ("The lane back to town. When I've seen
-  enough, this is where I leave and give my account."), walking near it or choosing "Leave" never ends anything. The
+  "Close the case and give your account", which opens the panel. Looking at the gate ("The lane back to town. When I've seen
+  enough, this is where I leave and give my account."), walking near it or choosing "Step away" never ends anything. The
   debug panel's Case section can still open the panel directly.
 - **The panel must not give the answer away** (owner, #7). No list of whole methods: the method is built from four
   independent parts, each with all its options from the start, never unlocked by clues:

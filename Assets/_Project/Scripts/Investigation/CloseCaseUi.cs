@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace RpgGame.Investigation
 {
     /// <summary>
-    /// Closing the case (M5): the "Close the case" panel, opened at the gate ("Leave and give your account", owner PR #33;
+    /// Closing the case (M5): the "Close the case" panel, opened at the gate ("Close the case and give your account", owner PR #33;
     /// the debug panel's Case section can open it too), the "Are you sure?" question, and the ending screen with its restart.
     /// <para>
     /// The panel never gives the answer away (owner rule): the player names a culprit and builds the method from a few

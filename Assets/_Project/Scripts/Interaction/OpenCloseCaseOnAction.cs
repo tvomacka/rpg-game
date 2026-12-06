@@ -3,9 +3,9 @@ using UnityEngine;
 namespace RpgGame.Interaction
 {
     /// <summary>
-    /// The gate (owner, PR #33): the case is closed here, not from the journal. Its action "Leave and give your account"
+    /// The gate (owner, PR #33): the case is closed here, not from the journal. Its action "Close the case and give your account"
     /// opens the Close the case panel (culprit and the four parts of the method, then "Are you sure?"). Looking at the
-    /// gate, walking near it or choosing "Leave" never ends anything.
+    /// gate, walking near it or choosing "Step away" never ends anything.
     /// </summary>
     public sealed class OpenCloseCaseOnAction : MonoBehaviour, IObjectActionHandler
     {

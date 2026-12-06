@@ -76,7 +76,7 @@ namespace RpgGame.Interaction
         /// <summary>The action menu's buttons are on screen (more than Look, or a right click).</summary>
         public bool IsMenuShown => IsPopupOpen && _menuShown;
 
-        private bool _menuShown; // the window lists the object's actions (more than Look, or a right click); Leave is always there
+        private bool _menuShown; // the window lists the object's actions (more than Look, or a right click); Step away is always there
 
         /// <summary>What the current object offers, as labelled, "Look" first; empty when there is no current object.</summary>
         public List<string> MenuLabels
@@ -304,13 +304,13 @@ namespace RpgGame.Interaction
         }
 
         /// <summary>
-        /// The window's options: the object's actions when the menu shows, then "Leave", always last (the slot of the
+        /// The window's options: the object's actions when the menu shows, then "Step away", always last (the slot of the
         /// dialogue's closing option, owner PR #33).
         /// </summary>
         private List<string> WindowLabels()
         {
             List<string> labels = _menuShown ? MenuLabels : new List<string>();
-            labels.Add(RpgGame.Dialogue.OptionStyle.LeaveLabel);
+            labels.Add(RpgGame.Dialogue.OptionStyle.CloseLabel);
             return labels;
         }
 
@@ -325,18 +325,18 @@ namespace RpgGame.Interaction
                 foreach (ObjectAction a in _menuActions) asked.Add(Objects.IsDone(def, a.Id));
             }
 
-            asked.Add(false); // Leave
+            asked.Add(false); // Step away
             return asked;
         }
 
         private void ChooseFromWindow(int index)
         {
-            if (index == WindowLabels().Count - 1) Leave();
+            if (index == WindowLabels().Count - 1) StepAway();
             else ChooseAction(index);
         }
 
-        /// <summary>"Leave": closes the window and ends the object being the current Present target (Esc only closes it).</summary>
-        public void Leave() => ClearCurrent();
+        /// <summary>"Step away": closes the window and ends the object being the current Present target (Esc only closes it).</summary>
+        public void StepAway() => ClearCurrent();
 
         /// <summary>Does the current object's action at <paramref name="index"/> ("Look" is 0). False if there's no such action.</summary>
         public bool ChooseAction(int index)
@@ -354,10 +354,10 @@ namespace RpgGame.Interaction
         /// <summary>Does the first menu action whose label contains <paramref name="label"/> ("Look", "Lift the rug").</summary>
         public bool ChooseAction(string label)
         {
-            if (label == RpgGame.Dialogue.OptionStyle.LeaveLabel)
+            if (label == RpgGame.Dialogue.OptionStyle.CloseLabel)
             {
                 if (_current == null) return false;
-                Leave();
+                StepAway();
                 return true;
             }
 
