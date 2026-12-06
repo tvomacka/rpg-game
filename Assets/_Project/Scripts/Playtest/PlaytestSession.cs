@@ -27,7 +27,7 @@ namespace RpgGame.Playtest
         public static bool ConsentAnswered { get; private set; }
 
         /// <summary>Where the logs go: <c>%USERPROFILE%\AppData\LocalLow\&lt;company&gt;\&lt;product&gt;\playtest-logs</c> on Windows.</summary>
-        public static string DefaultFolder => Path.Combine(Application.persistentDataPath, FolderName);
+        public static string DefaultFolder => Path.GetFullPath(Path.Combine(Application.persistentDataPath, FolderName)); // Windows slashes throughout
 
         /// <summary>For tests: where <see cref="Begin"/> puts the log instead of <see cref="DefaultFolder"/>.</summary>
         public static string FolderOverride { get; set; }
