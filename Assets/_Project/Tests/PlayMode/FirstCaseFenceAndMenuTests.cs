@@ -73,7 +73,10 @@ namespace RpgGame.Tests.PlayMode
 
         private static bool Inside(Vector3 p) => p.x > West - 0.3f && p.x < East + 0.3f && p.z > South - 0.3f && p.z < North + 0.3f;
 
-        /// <summary>The gate is how the investigator came in: closed, with a Look in their own voice. Nothing recorded.</summary>
+        /// <summary>
+        /// The gate is how the investigator came in and where the case is closed (owner, PR #33): its window offers Look,
+        /// "Leave and give your account" and Leave; reaching it and looking at it record nothing and leave the yard closed.
+        /// </summary>
         [UnityTest, Timeout(40000)]
         public IEnumerator TheGate_IsClosed_AndHasALook()
         {
@@ -86,8 +89,9 @@ namespace RpgGame.Tests.PlayMode
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
             Assert.That(_ui.IsPopupOpen, Is.True, "Clicking the gate did nothing");
             Assert.That(_ui.PopupTitle, Is.EqualTo("Gate"));
-            Assert.That(_ui.PopupBody, Is.EqualTo("The lane back to town. Not until this is settled."));
-            Assert.That(_interactor.IsMenuShown, Is.False);
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Leave and give your account", "Leave" }));
+            Assert.That(_interactor.ChooseAction("Look"), Is.True);
+            Assert.That(_ui.PopupBody, Is.EqualTo("The lane back to town. When I've seen enough, this is where I leave and give my account."));
             Assert.That(_case.State.FoundClues, Is.Empty);
             Assert.That(Inside(_interactor.transform.position), Is.True, "The player left the yard");
         }

@@ -1,0 +1,25 @@
+using UnityEngine;
+
+namespace RpgGame.Interaction
+{
+    /// <summary>
+    /// The gate (owner, PR #33): the case is closed here, not from the journal. Its action "Leave and give your account"
+    /// opens the Close the case panel (culprit and the four parts of the method, then "Are you sure?"). Looking at the
+    /// gate, walking near it or choosing "Leave" never ends anything.
+    /// </summary>
+    public sealed class OpenCloseCaseOnAction : MonoBehaviour, IObjectActionHandler
+    {
+        [Tooltip("The action that opens the panel (its ObjectAction id on this object's definition).")]
+        [SerializeField] private string _actionId = "account";
+
+        public string ActionId => _actionId;
+
+        public void OnAction(string actionId)
+        {
+            if (actionId != _actionId) return;
+            var panel = FindAnyObjectByType<Investigation.CloseCaseUi>(FindObjectsInactive.Include);
+            if (panel != null) panel.Open();
+            else Debug.LogError("No Close the case panel in the scene.", this);
+        }
+    }
+}

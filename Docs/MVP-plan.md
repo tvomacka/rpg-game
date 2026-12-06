@@ -55,7 +55,7 @@ This stays at **two NPCs** and about ten clues to inspect (nine plus one optiona
 
 ## Decided: how the player concludes (DESIGN.md open question 2)
 
-**A "Close the case" panel in the journal** (decided 2026-11-26). The player picks a culprit (from the people
+**A "Close the case" panel** (decided 2026-11-26; opened at the gate since PR #33, see M5). The player picks a culprit (from the people
 they met) and a method (from the traces they found), then confirms. It works for every future case,
 keeps deduction in the player's head, and the endings are a simple lookup.
 Rejected: accusing in dialogue (every case would need custom branching; easy to brute-force).
@@ -172,7 +172,7 @@ Each milestone is one PR, playable in the editor when merged.
   shared scaling), and read by the scene builder and the few texts made at runtime.
 - **The yard is fenced on every side** (owner, PR #33): the NavMesh ends at the fence (walkable ground only inside it,
   invisible blockers behind every run, no gaps), so the player can't walk off. The gate the investigator came in by is
-  closed; its Look: "The lane back to town. Not until this is settled."
+  closed, and it is where the case is closed: "Leave and give your account" (M5).
 - **Presenting to objects:** while an object's menu is open, a journal topic can be presented to it, with the same
   Present button and drag and drop as with people (`IPresentTarget`). An authored pair unlocks a hidden action for good;
   anything else shows "Nothing comes of it.", with no cost and nothing recorded. The journal's "(shown)" marks follow the
@@ -190,7 +190,11 @@ Each milestone is one PR, playable in the editor when merged.
   each skill option only when trained and its finding kept.
 
 **M5 — Conclusion and endings**
-- "Close the case" panel in the journal: pick culprit + method, confirm. Confirming asks once more ("Are you sure? The case will be closed.").
+- "Close the case" panel: pick culprit + method, confirm. Confirming asks once more ("Are you sure? The case will be closed.").
+  **Opened at the gate** (owner, PR #33), not from the journal, which has no such button: the gate's window offers
+  "Leave and give your account", which opens the panel. Looking at the gate ("The lane back to town. When I've seen
+  enough, this is where I leave and give my account."), walking near it or choosing "Leave" never ends anything. The
+  debug panel's Case section can still open the panel directly.
 - **The panel must not give the answer away** (owner, #7). No list of whole methods: the method is built from four
   independent parts, each with all its options from the start, never unlocked by clues:
   *how it fired* (someone was there and cast it / set to go off on its own / no magic), *school* (Life, Mind, Matter,

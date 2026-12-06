@@ -311,7 +311,8 @@ namespace RpgGame.Editor
         /// The yard is fenced on every side (owner, PR #33): the case is solved here and the player can't walk off. The
         /// fence runs from the house's back corners round the yard; behind each run is an invisible full-height blocker,
         /// so the NavMesh ends at the fence with no gaps, and the walkable ground stops there too (see BuildLevel). The
-        /// gate, in line with the front door, is how the investigator came in: closed, with a Look of its own.
+        /// gate, in line with the front door, is how the investigator came in, and where the case is closed (owner, PR #33):
+        /// "Leave and give your account" opens the Close the case panel; Look and Leave never end anything.
         /// </summary>
         private static void BuildFence(Transform parent)
         {
@@ -323,9 +324,15 @@ namespace RpgGame.Editor
             FenceRun("Fence_NorthEast", parent, hw, YardEast, back, alongX: true, gateNear: float.NaN);
 
             gate.name = "Yard_Gate";
-            AddInteractable(gate, Definition("Yard_Gate", "Gate", InteractionKind.Inspect,
-                    "The lane back to town. Not until this is settled."),
+            AddInteractable(gate, WithActions(Definition("Yard_Gate", "Gate", InteractionKind.Inspect,
+                    "The lane back to town. When I've seen enough, this is where I leave and give my account."),
+                    new ObjectAction
+                    {
+                        Id = "account", Label = "Leave and give your account",
+                        Text = "You take a last look back at the house and gather your thoughts.",
+                    }),
                 interactionPoint: new Vector3(gate.transform.position.x, 0f, YardSouth + 1.4f));
+            gate.AddComponent<OpenCloseCaseOnAction>(); // the action opens the Close the case panel
         }
 
         /// <summary>One straight run of fence pieces with a blocker behind it. Returns the gate piece, if it has one.</summary>
@@ -1255,9 +1262,6 @@ namespace RpgGame.Editor
             empty.text = "Nothing noted yet. Inspect things and talk to people.";
 
             // Close the case (M5): at the bottom of the journal, whichever tab is shown.
-            (Button closeCase, _) = UiButton("CloseCaseButton", panel, "Close the case…", font);
-            closeCase.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
-            closeCase.GetComponent<Image>().color = new Color(0.35f, 0.12f, 0.08f, 0.95f);
 
             var entry = new GameObject("EntryTemplate", typeof(RectTransform), typeof(VerticalLayoutGroup));
             entry.transform.SetParent(content, false);
@@ -1317,7 +1321,7 @@ namespace RpgGame.Editor
             panel.gameObject.SetActive(false);
             toast.gameObject.SetActive(false);
 
-            CloseCaseUi close = BuildCloseCaseUi(font, runner, journal, dialogue, closeCase);
+            CloseCaseUi close = BuildCloseCaseUi(font, runner, journal, dialogue); // opened at the gate (owner, PR #33)
             BuildDebugCaseSection(caseSection, font, close);
         }
 
@@ -1328,7 +1332,7 @@ namespace RpgGame.Editor
         /// with one row per question, built at runtime from the case data), the "Are you sure?" box over it, and the
         /// full-screen ending.
         /// </summary>
-        private static CloseCaseUi BuildCloseCaseUi(Font font, CaseRunner runner, JournalUi journal, CaseDialogue dialogue, Button openButton)
+        private static CloseCaseUi BuildCloseCaseUi(Font font, CaseRunner runner, JournalUi journal, CaseDialogue dialogue)
         {
             var canvasGo = new GameObject("CloseCaseUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
@@ -1440,7 +1444,6 @@ namespace RpgGame.Editor
             SetRef(ui, "_case", runner);
             SetRef(ui, "_journal", journal);
             SetRef(ui, "_dialogue", dialogue);
-            SetRef(ui, "_openButton", openButton);
             SetRef(ui, "_panel", backdrop.gameObject);
             SetRef(ui, "_rows", rows);
             SetRef(ui, "_rowTemplate", row);

@@ -79,10 +79,10 @@ To add a section, call `DebugSection(body, "…")` in `FirstCaseSceneBuilder.Bui
 
 ## Closing the case (M5)
 
-The journal's **Close the case…** button opens the panel (`CloseCaseUi`, its own canvas above everything). Its rows are
+The gate's action **Leave and give your account** opens the panel (`OpenCloseCaseOnAction`; `CloseCaseUi`, its own canvas above everything); the journal has no Close the case button (owner, PR #33). Its rows are
 built at runtime from the case data (`Suspects`, `MethodQuestions` in `Data/Case/FirstCase.asset`); endings and the
 ordered `EndingRules` that pick them are there too. `CaseEndingsTests` (EditMode) walks every combination; 
-`FirstCaseCloseCaseTests.cs` (PlayMode) drives the panel, the second question, the ending on screen and the restart.
+`FirstCaseCloseCaseTests.cs` (PlayMode) drives the panel from the gate (and checks that looking at the gate or leaving it ends nothing), the second question, the ending on screen and the restart.
 
 **Gating:** the panel only exists in the editor and development builds (`Debug.isDebugBuild`). In a release build,
 the whole panel, its button and its keys are switched off when the scene starts, and ids stay hidden.
