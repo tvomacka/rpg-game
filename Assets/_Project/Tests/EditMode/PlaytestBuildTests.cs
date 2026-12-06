@@ -174,7 +174,7 @@ namespace RpgGame.Tests.EditMode
         {
             string text = HowToPlay.Text("0.1.0+abc1234", "SomeCompany", "rpg-game").Replace("\r\n", "\n");
             Assert.That(text, Does.Contain("version 0.1.0+abc1234"));
-            foreach (string control in new[] { "Left click", "Right click", "Mouse wheel", "J ", "Present", "Esc" })
+            foreach (string control in new[] { "Left click", "Right click", "Mouse wheel", "J ", "Present", "Esc", "Quit Game" })
                 Assert.That(text, Does.Contain(control), $"HOW-TO-PLAY should explain: {control}");
             string folder = PlaytestConsent.FolderForReadme("SomeCompany", "rpg-game");
             Assert.That(folder, Is.EqualTo(@"%USERPROFILE%\AppData\LocalLow\SomeCompany\rpg-game\playtest-logs"));

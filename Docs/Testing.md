@@ -62,7 +62,7 @@ to `TestResults\smoke.log` and quits with exit code 0 (or 1). Only then is the f
 
 To see what the built game shows at full screen (it also works while the desktop is locked), run it with graphics:
 `rpg-game.exe -smoketest -smoketest-screenshot C:\path\shot.png -logFile smoke.log`: the same checks, then a screenshot
-from inside the game (its first screen, at the size and full-screen mode it started in), then it quits.
+from inside the game (its first screen, at the size and full-screen mode it started in), then it quits. Add `-smoketest-talk Hollen -smoketest-choose "Look him over"` to answer the first screen with the log off and show that conversation instead (bold names, italic narration: `035-Dialogue.png`).
 
 **First screen and playtest log:** `PlaytestConsentUi` shows only in a built game (not in the editor, not in batch mode,
 not after "Start again"). To see it in the editor, set `PlaytestConsentUi.ShowInEditor = true` before the scene starts
@@ -90,7 +90,7 @@ In the editor: **RpgGame → Rebuild FirstCase Scene**. From the command line:
 The **Debug (F4)** button under the Journal button (top right), or **F4**, opens and collapses the Debug panel, the way
 the Journal button and J do. It starts collapsed. It has one labelled section per thing it debugs:
 
-- **Skills**: Arcane Sense and Medicine, trained or untrained. Shortcuts **F1** and **F2**.
+- **Skills**: Arcane Sense and Medicine, trained or untrained (both start trained since PR #34). Shortcuts **F1** and **F2**.
 - **Ids**: the debug view of ids, **off by default**. Shortcut **F3**. When on, ids appear as a bracketed prefix at the
   same size as the text, in a dimmer green. The journal shows each topic's id before its title and each line's id
   before the line (a skill finding on an observation or statement is `<clue>.finding`), and its Present button shows
@@ -178,6 +178,7 @@ are called, and no line types a fact (time, amount, label) or any digit by hand.
 `PresentingTests` (EditMode) checks presenting (#24): every `presented() == "…"` pair in a `<Person>_Present` node names a topic (#29)
 of the case and leads to that person's node, each person has fallbacks that end the talk, side-by-side entries quote only data
 facts and conclude nothing, and no question is unlocked by a clue alone. `FirstCasePresentTests.cs` (PlayMode) drives it in the scene.
-`ObjectActionsTests` (EditMode) checks object actions and presenting to objects (#30): hidden actions unlock only through their topics, skill actions show only while trained, the rug's circle is only reachable by "Lift the rug", surfaces with small things are containers with ordinary things too; `FirstCaseClueTests` (PlayMode) drives it in the scene: one-click Look, the menu when there's more, right click (`ClickToMoveInput.HandleMenuClick`), the current Present target and walking away, every clue on a surface reachable from its menu, done actions dimmed and still usable, and "Step away" always last, closing the window and clearing the Present target.
+`ObjectActionsTests` (EditMode) checks object actions and presenting to objects (#30): hidden actions unlock only through their topics, skill actions show only while trained, the rug's circle is only reachable by "Lift the rug", surfaces with small things are containers with ordinary things too, at most four things each and never only clues (owner, PR #34: the desk has the ledger, inkstand, bottle and quill; the bookshelf above it the books, letters and candle stub; the side table the hairbrush, handkerchief and prayer book; the kitchen shelf the bread, herbs, salt crock and jars; the sills their herbs with a water jug or a wooden bird); `FirstCaseClueTests` (PlayMode) drives it in the scene: one-click Look, the menu when there's more, right click (`ClickToMoveInput.HandleMenuClick`), the current Present target and walking away, every clue on a surface reachable from its menu, done actions dimmed and still usable, and "Step away" always last, closing the window and clearing the Present target.
+`QuitGameTests` (PlayMode, PR #34): the Quit Game button next to the Journal button asks "Quit the game?", Cancel goes back, Quit records "Game closed" once and quits (tests replace `QuitGameUi.QuitAction`).
 `FirstCaseFenceAndMenuTests` (PlayMode, PR #33): no NavMesh path out of the fenced yard, the closed gate's Look; the object window keeps its size and place between actions and keeps its history, and at 1280×720 and 800×600 it is on screen with every button inside it, none overlapping, every label fitting; and every UI text uses `UiStyle.FontSize` with every canvas scaled the same way.
 `TopicJournalTests` (EditMode) checks the topic-based journal (#29): every clue is a line of exactly one topic, titles are neutral, lines retype no facts, and no single action adds lines to two topics (bar the far-window herbs joining with the first abnormal trace) or shows two notifications.

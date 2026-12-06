@@ -266,18 +266,45 @@ namespace RpgGame.Tests.EditMode
         {
             var draw = new System.Text.RegularExpressions.Regex(@"(?i)\b(dry|dried|brittle|cracked|crumbl\w*|stiff)\b");
             var meaning = new System.Text.RegularExpressions.Regex(@"(?i)\b(draw|trace|magic\w*|working|circle|because|must)\b");
-            InteractableDefinition desk = Definitions().Single(d => d.name == "Study_Desk");
-            foreach (string id in new[] { "ledger", "quill", "candle", "letters" })
+            // The desk, and the bookshelf just above it (owner, PR #34: the letters and the candle moved there).
+            foreach ((string name, string id) in new[] { ("Study_Desk", "ledger"), ("Study_Desk", "quill"),
+                         ("Study_Bookshelf", "books"), ("Study_Bookshelf", "letters"), ("Study_Bookshelf", "candle") })
             {
-                ObjectAction a = desk.FindAction(id);
-                Assert.That(a.Clues, Is.Empty, $"desk/{id} records something");
-                Assert.That(a.Text, Does.Match(draw.ToString()), $"desk/{id} doesn't show the draw");
-                Assert.That(meaning.IsMatch(a.Text), Is.False, $"desk/{id} hints at what it means");
+                ObjectAction a = Definitions().Single(d => d.name == name).FindAction(id);
+                Assert.That(a, Is.Not.Null, $"{name} has no '{id}'");
+                Assert.That(a.Clues, Is.Empty, $"{name}/{id} records something");
+                Assert.That(a.Text, Does.Match(draw.ToString()), $"{name}/{id} doesn't show the draw");
+                Assert.That(meaning.IsMatch(a.Text), Is.False, $"{name}/{id} hints at what it means");
             }
 
             foreach (string name in new[] { "Study_FarSill", "Study_SideTable" })
                 foreach (ObjectAction a in Definitions().Single(d => d.name == name).Actions.Where(x => x.Clues.Length == 0))
                     Assert.That(draw.IsMatch(a.Text), Is.False, $"{name}/{a.Id} shows the draw, though it is away from the circle");
+        }
+
+        /// <summary>
+        /// Owner (PR #34): no container lists more than four things (the side table is the model), and one that holds a clue
+        /// always lists at least one ordinary thing too, so its list never gives the clue away. Its Look names every thing.
+        /// </summary>
+        [Test]
+        public void EveryContainer_ListsAtMostFourThings_AndNeverOnlyClues()
+        {
+            int containers = 0;
+            foreach (InteractableDefinition d in Definitions())
+            {
+                List<ObjectAction> things = d.Actions.Where(a => a.AfterLook && !a.Skill.HasCheck).ToList();
+                if (things.Count == 0) continue;
+                containers++;
+                Assert.That(things.Count, Is.LessThanOrEqualTo(4), $"{d.name} lists {things.Count} things");
+                if (things.Any(a => a.Clues.Length > 0))
+                    Assert.That(things.Any(a => a.Clues.Length == 0), Is.True, $"{d.name} lists only clues");
+                foreach (ObjectAction a in things)
+                {
+                    string thing = a.Label.Replace("Look at the ", "");
+                    Assert.That(d.InspectText, Does.Contain(thing.Split(' ').Last()), $"{d.name}'s Look doesn't name the {thing}");
+                }
+            }
+            Assert.That(containers, Is.GreaterThanOrEqualTo(6), "Desk, bookshelf, both sills, side table, kitchen shelf");
         }
     }
 }

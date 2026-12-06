@@ -66,10 +66,21 @@ namespace RpgGame.Playtest
         /// <summary>Records one event (see the class summary) if a log is being kept.</summary>
         public static void Record(string kind, string text = null) => Current?.Record(kind, text, DateTime.Now);
 
-        private static void OnQuitting() => Record("Game closed");
+        private static void OnQuitting() => RecordGameClosed();
+
+        private static bool _closedRecorded;
+
+        /// <summary>"Game closed", once: the Quit Game button records it, and so does quitting any other way (Alt+F4).</summary>
+        public static void RecordGameClosed()
+        {
+            if (Current == null || _closedRecorded) return;
+            _closedRecorded = true;
+            Record("Game closed");
+        }
 
         private static void Stop()
         {
+            _closedRecorded = false;
             Application.quitting -= OnQuitting;
             Current = null;
         }

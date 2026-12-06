@@ -44,7 +44,11 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_dialogue, Is.Not.Null, "Scene has no CaseDialogue");
             Assert.That(_ui, Is.Not.Null, "Scene has no DialogueUi");
             Assert.That(_ui.IsOpen, Is.False, "The dialogue panel should start hidden");
-            Assert.That(_case.Skills.Rank(Skill.Medicine), Is.EqualTo(0), "Medicine starts untrained (MVP plan, M3)");
+            // Owner (PR #34): both skills start trained in the game. These tests were written from an untrained Medicine
+            // and train it where they need it, so they start from there explicitly.
+            Assert.That(_case.Skills.Rank(Skill.Medicine), Is.EqualTo(PlayerSkills.TrainedRank), "Medicine starts trained (owner, PR #34)");
+            Assert.That(_case.Skills.Rank(Skill.ArcaneSense), Is.EqualTo(PlayerSkills.TrainedRank), "Arcane Sense starts trained");
+            _case.Skills.SetRank(Skill.Medicine, 0);
         }
 
         [UnityTest, Timeout(45000)]

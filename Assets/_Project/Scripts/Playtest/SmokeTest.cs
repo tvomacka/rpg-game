@@ -25,6 +25,39 @@ namespace RpgGame.Playtest
         private readonly List<string> _errors = new();
 
         public const string ScreenshotFlag = "-smoketest-screenshot";
+        /// <summary>"-smoketest-talk Hollen": before the screenshot, answer the first screen (log off) and talk to them.</summary>
+        public const string TalkFlag = "-smoketest-talk";
+        /// <summary>"-smoketest-choose "Look him over"": then pick the first option containing this text.</summary>
+        public const string ChooseFlag = "-smoketest-choose";
+
+        /// <summary>Shows a conversation for the screenshot: Continue through its lines up to the questions, pick one, go on.</summary>
+        private static IEnumerator Talk(string node, string choose, List<string> problems)
+        {
+            var consent = FindAnyObjectByType<PlaytestConsentUi>();
+            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            var dialogue = FindAnyObjectByType<Dialogue.CaseDialogue>();
+            var ui = FindAnyObjectByType<Dialogue.DialogueUi>(FindObjectsInactive.Include);
+            if (dialogue == null || ui == null || !dialogue.Begin(node))
+            {
+                problems.Add($"couldn't start the conversation '{node}'");
+                yield break;
+            }
+
+            yield return ToOptions(ui);
+            if (string.IsNullOrEmpty(choose)) yield break;
+            if (!ui.Choose(choose)) problems.Add($"no option '{choose}'");
+            yield return ToOptions(ui);
+        }
+
+        private static IEnumerator ToOptions(Dialogue.DialogueUi ui)
+        {
+            for (int i = 0; i < 200 && !ui.IsWaitingOnOptions; i++)
+            {
+                if (ui.IsWaitingOnLine) ui.Advance();
+                yield return null;
+            }
+            for (int i = 0; i < 10; i++) yield return null; // the history settles and scrolls to the newest line
+        }
 
         private static string Value(string flag)
         {
@@ -73,6 +106,8 @@ namespace RpgGame.Playtest
 
             // "-smoketest-screenshot <png>" (with graphics, not batch mode): what the game shows, from inside the game.
             string shot = Value(ScreenshotFlag);
+            string talk = Value(TalkFlag);
+            if (!string.IsNullOrEmpty(talk)) yield return Talk(talk, Value(ChooseFlag), problems);
             if (!string.IsNullOrEmpty(shot))
             {
                 ScreenCapture.CaptureScreenshot(shot);

@@ -207,7 +207,7 @@ namespace RpgGame.Editor
 
             // Study (x ∈ [-5, 0], z ∈ [-3, 3]).
             Place("Prop_Chair", props, new Vector3(-4.35f, 0f, 2.05f), yaw: 90f);
-            Place("Prop_Bookshelf", props, new Vector3(-3f, 1.3f, NorthInner - 0.375f)); // wall shelf above the desk
+            // The wall shelf above the desk is an interactable since PR #34 ("Bookshelf"): see BuildInteractables.
 
             // Kitchen (x ∈ [0, 5], z ∈ [-3, 3]).
             // Keep aisles ≥ 0.5 m (after the agent's 0.5 m clearance) between furniture and walls: the bake drops
@@ -382,8 +382,7 @@ namespace RpgGame.Editor
             // included so the list doesn't single out the clue (ordinary ones add nothing to the journal).
             Interactable desk = MakeInteractable("Study_Desk", props, new Vector3(-3f, 0f, 2.05f),
                 WithActions(Definition("Study_Desk", "Desk", InteractionKind.Inspect,
-                    "Aldric's writing desk. On it lie a heavy ledger, a brass inkstand, a small brown bottle, a quill, " +
-                    "a candle stub and a stack of letters."),
+                    "Aldric's writing desk. On it lie a heavy ledger, a brass inkstand, a small brown bottle and a quill."),
                     Item("ledger", "Look at the ledger", "A heavy ledger, open at the last page of accounts, written in a small, neat hand. Its pages are dry and stiff at the corners."),
                     Item("inkstand", "Look at the inkstand", "The brass inkstand has gone dark with tarnish.", Clue("tarnished_inkstand")),
                     Item("bottle", "Look at the bottle",
@@ -395,10 +394,19 @@ namespace RpgGame.Editor
                         Text = "You hold the bottle to the light, smell the drops and touch one to your tongue.",
                         Clues = new[] { Clue("drops_strength") },
                     },
-                    Item("quill", "Look at the quill", "A goose quill, its nib worn and stained with ink. The feather is brittle and sheds at a touch."),
-                    Item("candle", "Look at the candle stub", "A tallow candle burnt down to a stub in a clay holder. The wax has cracked across the top."),
-                    Item("letters", "Look at the letters", "A small stack of business letters about orders and deliveries of cloth. Their edges are dry and brittle.")),
+                    Item("quill", "Look at the quill", "A goose quill, its nib worn and stained with ink. The feather is brittle and sheds at a touch.")),
                 interactionPoint: new Vector3(-3f, 0f, 0.8f));
+
+            // Owner (PR #34): at most four things per container. The letters and the candle stub moved from the desk to the
+            // wall shelf just above it, close to the circle too, so they still show the draw.
+            Interactable bookshelf = MakeInteractable("Study_Bookshelf", props, new Vector3(-3f, 1.3f, NorthInner - 0.375f),
+                WithActions(Definition("Study_Bookshelf", "Bookshelf", InteractionKind.Inspect,
+                    "A wall shelf above the desk. On it stand a row of books, a stack of letters and a candle stub."),
+                    Item("books", "Look at the books", "Account books and a few volumes on cloth and dyes. Their leather spines are dry and cracked."),
+                    Item("letters", "Look at the letters", "A small stack of business letters about orders and deliveries of cloth. Their edges are dry and brittle."),
+                    Item("candle", "Look at the candle stub", "A tallow candle burnt down to a stub in a clay holder. The wax has cracked across the top.")),
+                interactionPoint: new Vector3(-3.6f, 0f, 0.85f));
+            Place("Prop_Bookshelf", bookshelf.transform, Vector3.zero); // wall-mounted above the desk
             GameObject deskModel = Place("Prop_Desk", desk.transform, Vector3.zero);
             deskModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f); // the kit's long table is 2.25 m: too big for the study
             float deskTop = PlaceholderArtBuilder.RendererBounds(deskModel).max.y;
@@ -1154,6 +1162,14 @@ namespace RpgGame.Editor
             openRect.anchoredPosition = new Vector2(-32f, -32f);
             openRect.sizeDelta = new Vector2(220f, 56f);
 
+            // Quit Game (owner, PR #34): left of the Journal button, the same style.
+            (Button quitButton, _) = UiButton("QuitGameButton", canvasGo.transform, QuitGameUi.ButtonLabel, font);
+            var quitRect = (RectTransform)quitButton.transform;
+            quitRect.anchorMin = quitRect.anchorMax = quitRect.pivot = Vector2.one;
+            quitRect.anchoredPosition = new Vector2(-32f - 220f - 16f, -32f);
+            quitRect.sizeDelta = new Vector2(220f, 56f);
+            BuildQuitGameUi(font, quitButton);
+
             // The Debug panel under it (owner, PR #25): a button (and F4) opens and collapses it, one section per thing it debugs.
             (RectTransform debug, Transform skills, Transform idsSection, Transform caseSection) = BuildDebugPanel(canvasGo.transform, font);
             (Button arcane, Text arcaneLabel) = UiButton("ArcaneSense", skills, "Arcane Sense", font);
@@ -1323,6 +1339,45 @@ namespace RpgGame.Editor
             CloseCaseUi close = BuildCloseCaseUi(font, runner, journal, dialogue); // opened at the gate (owner, PR #33)
             BuildDebugCaseSection(caseSection, font, close);
             BuildPlaytestConsentUi(font, actions);
+        }
+
+        /// <summary>
+        /// "Quit the game?" with Quit and Cancel (owner, PR #34), on its own canvas over the journal, the dialogue and the
+        /// Close the case panel: the same dimmed backdrop and box as the case's "Are you sure?".
+        /// </summary>
+        private static void BuildQuitGameUi(Font font, Button openButton)
+        {
+            var canvasGo = new GameObject("QuitGameUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 25; // over the Close the case panel (20), under the playtest first screen (30)
+            UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>());
+
+            RectTransform confirm = FullScreen("Confirm", canvasGo.transform, new Color(0f, 0f, 0f, 0.55f));
+            RectTransform box = CentredWindow("Box", confirm, 760f, new RectOffset(36, 36, 28, 28), 20f);
+            box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+            Text question = UiText("Question", box, font, FontStyle.Bold, new Color(1f, 0.85f, 0.45f));
+            question.alignment = TextAnchor.MiddleCenter;
+            question.text = QuitGameUi.Question;
+            var answers = new GameObject("Answers", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            answers.transform.SetParent(box, false);
+            var answersLayout = answers.GetComponent<HorizontalLayoutGroup>();
+            answersLayout.spacing = 16f;
+            answersLayout.childControlWidth = answersLayout.childControlHeight = true;
+            answersLayout.childForceExpandWidth = true;
+            answersLayout.childForceExpandHeight = false;
+            (Button cancel, _) = UiButton("Cancel", answers.transform, QuitGameUi.CancelLabel, font);
+            (Button quit, _) = UiButton("Quit", answers.transform, QuitGameUi.QuitLabel, font);
+            quit.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 0.98f);
+            cancel.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+            quit.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+            confirm.gameObject.SetActive(false);
+
+            var ui = canvasGo.AddComponent<QuitGameUi>();
+            SetRef(ui, "_openButton", openButton);
+            SetRef(ui, "_confirm", confirm.gameObject);
+            SetRef(ui, "_quitButton", quit);
+            SetRef(ui, "_cancelButton", cancel);
         }
 
         // ---------- Playtest build (#31) ----------

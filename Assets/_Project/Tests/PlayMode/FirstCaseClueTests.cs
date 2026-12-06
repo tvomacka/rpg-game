@@ -224,7 +224,7 @@ namespace RpgGame.Tests.PlayMode
         // ---------- Done actions and Step away (owner, PR #33: like the dialogue's options) ----------
 
         /// <summary>
-        /// An action already done on an object is dimmed with "(asked)" like an asked question, stays clickable and keeps
+        /// An action already done on an object is dimmed like an asked question, without "(asked)" (owner, PR #34: nothing was asked), stays clickable and keeps
         /// its place; per object and per action (the desk's ledger being done says nothing about the side table's book).
         /// </summary>
         [UnityTest, Timeout(60000)]
@@ -241,7 +241,7 @@ namespace RpgGame.Tests.PlayMode
 
             UnityEngine.UI.Text done = _ui.ActionButtons[ledger].GetComponentInChildren<UnityEngine.UI.Text>();
             UnityEngine.UI.Text fresh = _ui.ActionButtons[quill].GetComponentInChildren<UnityEngine.UI.Text>();
-            Assert.That(done.text, Does.Contain(RpgGame.Dialogue.OptionStyle.AskedMark));
+            Assert.That(done.text, Does.Not.Contain(RpgGame.Dialogue.OptionStyle.AskedMark), "Object actions are done, not asked (owner, PR #34)");
             Assert.That(done.color, Is.EqualTo(RpgGame.Dialogue.OptionStyle.AskedColor), "Not the dialogue's asked style");
             Assert.That(done.color.grayscale, Is.LessThan(fresh.color.grayscale), "Done isn't dimmer than new");
             Assert.That(_ui.ActionButtons[ledger].interactable, Is.True, "A done action must stay clickable");
@@ -294,10 +294,11 @@ namespace RpgGame.Tests.PlayMode
             yield return Click("Study_Desk");
             Assert.That(_ui.PopupBody, Does.Contain("ledger").And.Contain("bottle").And.Contain("quill"));
             Assert.That(_case.State.FoundClues, Is.Empty, "The desk's Look recorded something");
+            // At most four things per container (owner, PR #34); Medicine is trained from the start, so its action shows.
             Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Look at the ledger", "Look at the inkstand", "Look at the bottle",
-                "Look at the quill", "Look at the candle stub", "Look at the letters", "Step away" }));
+                "[Medicine] Examine the bottle", "Look at the quill", "Step away" }));
 
-            foreach (string ordinary in new[] { "ledger", "quill", "candle stub", "letters" })
+            foreach (string ordinary in new[] { "ledger", "quill" })
             {
                 Assert.That(_interactor.ChooseAction("Look at the " + ordinary), Is.True);
                 yield return null;

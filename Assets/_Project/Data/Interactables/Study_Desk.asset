@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Desk
   Action: 0
-  InspectText: Aldric's writing desk. On it lie a heavy ledger, a brass inkstand,
-    a small brown bottle, a quill, a candle stub and a stack of letters.
+  InspectText: Aldric's writing desk. On it lie a heavy ledger, a brass inkstand, a small brown bottle and a quill.
   Clues: []
   Actions:
   - Id: ledger
@@ -78,32 +77,6 @@ MonoBehaviour:
   - Id: quill
     Label: Look at the quill
     Text: "A goose quill, its nib worn and stained with ink. The feather is brittle and sheds at a touch."
-    Clues: []
-    UnlockedBy: []
-    UnlockText: 
-    Skill:
-      HasCheck: 0
-      Skill: 0
-      MinRank: 0
-    Once: 0
-    AfterLook: 1
-    LookTextAfter: 
-  - Id: candle
-    Label: Look at the candle stub
-    Text: "A tallow candle burnt down to a stub in a clay holder. The wax has cracked across the top."
-    Clues: []
-    UnlockedBy: []
-    UnlockText: 
-    Skill:
-      HasCheck: 0
-      Skill: 0
-      MinRank: 0
-    Once: 0
-    AfterLook: 1
-    LookTextAfter: 
-  - Id: letters
-    Label: Look at the letters
-    Text: "A small stack of business letters about orders and deliveries of cloth. Their edges are dry and brittle."
     Clues: []
     UnlockedBy: []
     UnlockText: 

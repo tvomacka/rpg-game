@@ -79,7 +79,8 @@ Each milestone is one PR, playable in the editor when merged.
 **M3 — Clues and the journal**
 - ScriptableObjects: `ClueDefinition` (id, title, text, optional skill check), `CaseDefinition` (clues, suspects, methods, endings).
 - Runtime `CaseState`: found clues, fires `OnClueFound`. Fixed `PlayerSkills` (Arcane Sense, Medicine) + debug toggle.
-  The two checks show pillar 1 without a full skill system: one passes and one fails by default; the toggle flips them.
+  The two checks show pillar 1 without a full skill system; the toggle flips them. Since PR #34 both skills start trained
+  (owner): a tester can't switch them on in a release build, so the demo shows every skill finding.
 - Inspecting an object can grant a clue; skill-gated clues show extra text only when the check passes
   (Arcane Sense on the stopped clock: "seized by a draw, not broken"; optional: Arcane Sense on the circle reads its two layers).
 - Inspectable clues in the house and yard: the withered herbs on the desk window, the tarnished inkstand and the healthy herbs on the far window (separate clues; the healthy herbs only once an abnormal trace is found),
@@ -153,20 +154,22 @@ Each milestone is one PR, playable in the editor when merged.
   Rug"). It stops being current when the player walks away or clicks something else.
 - **No pixel-hunting** (owner, PR #33): a surface holding small things is a container. Its Look describes it neutrally
   and lists what's on it (recording nothing); each thing is then an action of its own ("Look at the bottle"), ordinary
-  things included so the list doesn't single out the clue, and they record nothing. Containers: the desk (ledger,
-  inkstand, bottle, quill, candle stub, letters), the side table (hairbrush, handkerchief, prayer book), the kitchen
+  things included so the list doesn't single out the clue, and they record nothing. Containers (at most four things each, and one holding a clue always lists an ordinary thing too; owner, PR #34): the desk (ledger,
+  inkstand, bottle, quill), the bookshelf above it (books, letters, candle stub), the side table (hairbrush, handkerchief, prayer book), the kitchen
   shelf (bread, herbs, salt crock, jars), the windowsill by the desk (herbs, water jug) and the far windowsill (herbs,
   wooden bird). The heart drops are a model on the desk, reached only through it ("Look at the bottle", "[Medicine]
   Examine the bottle"); a small thing gets a generous click area of its own only if no container reaches it.
-- The ordinary things on the desk, close to the circle, show the draw (rule 8, dead organic matter): the ledger's pages
-  dry and stiff, the quill brittle, the candle's wax cracked, the letters' edges brittle. Observations only, recorded
+- The ordinary things on the desk and on the bookshelf above it, close to the circle, show the draw (rule 8, dead organic
+  matter): the ledger's pages dry and stiff, the quill brittle, the books' spines cracked, the candle's wax cracked, the
+  letters' edges brittle. Observations only, recorded
   nowhere. Ordinary things away from the circle (the side table, the far sill) are normal.
 - **Using an object works like talking** (owner, PR #33). The object window is the dialogue window, built by the same
   code: fixed in size and place, with the object's name, a scrollable history of everything shown about it ("You: Look
   at the ledger" and its description; newest at the bottom, the dialogue's scroll rules), the actions as the options
   below, and the Present line. The one-time hint is a line in that history.
   Its options are styled by the dialogue's code (`OptionStyle`): numbered, and an action already done on that object is
-  dimmed with "(asked)", stays clickable and keeps its place. The last option is always **"Step away"** (the slot of the
+  dimmed, stays clickable and keeps its place; unlike an asked question it has no "(asked)", because nothing was asked
+  (owner, PR #34). The last option is always **"Step away"** (the slot of the
   dialogue's "That's all for now"): it closes the window and ends the object being the Present target. Esc still works.
 - **One font size for all UI text** (owner, PR #33): the dialogue's size, set once in `UiStyle` (with the canvases'
   shared scaling), and read by the scene builder and the few texts made at runtime.
@@ -231,6 +234,11 @@ Each milestone is one PR, playable in the editor when merged.
   **off**; the same text is in HOW-TO-PLAY.txt. Built games only, once per run.
 - **Playtest log:** a local text file per run with the time of each note added to the journal, object action,
   conversation and question, presentation, the final answer and the ending. No network; nothing at all with the log off.
+- **Owner feedback on the zip (PR #34):** full screen at native resolution; one bundled font (Noto Sans, real bold and
+  italic); a **Quit Game** button next to the Journal button ("Quit the game?" → Quit / Cancel; records "Game closed");
+  **Medicine trained from the start**, like Arcane Sense; done object actions dimmed without "(asked)"; **at most four
+  things per container**: the desk keeps the ledger, inkstand, bottle and quill, and the letters and candle stub moved
+  to the bookshelf above it (with a row of books). No clue moved: every clue in the table above is where it was.
 - Tests: EditMode `PlaytestBuildTests` (version file, log format and opt-out, disclaimer, HOW-TO-PLAY without spoilers);
   PlayMode `PlaytestConsentTests` (hidden in the editor; version, disclaimer and paused keys when shown; off writes
   nothing, on records notes, the final answer and the ending); the smoke test on every build.
