@@ -1,0 +1,90 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using RpgGame.Investigation;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace RpgGame.Playtest
+{
+    /// <summary>
+    /// The build's smoke test (#31): <c>rpg-game.exe -batchmode -nographics -smoketest</c> starts the game, checks that
+    /// FirstCase loaded with its case, its player and its first screen, logs "[Smoke] OK" (or "[Smoke] FAIL: why") and
+    /// quits with exit code 0 (or 1). <c>run-unity.ps1 -Build</c> runs it on every build. Does nothing without the flag,
+    /// and never in the editor. No playtest log is made: batch mode never shows the first screen.
+    /// </summary>
+    public sealed class SmokeTest : MonoBehaviour
+    {
+        public const string Flag = "-smoketest";
+        public const string ExpectedScene = "FirstCase";
+        public const string OkMarker = "[Smoke] OK";
+        public const string FailMarker = "[Smoke] FAIL";
+        private const int FramesToRun = 30;
+        private const float TimeoutSeconds = 60f;
+
+        private readonly List<string> _errors = new();
+
+        public static bool Requested()
+        {
+            foreach (string arg in Environment.GetCommandLineArgs())
+                if (string.Equals(arg, Flag, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void StartIfRequested()
+        {
+            if (Application.isEditor || !Requested()) return;
+            var go = new GameObject(nameof(SmokeTest));
+            DontDestroyOnLoad(go);
+            go.AddComponent<SmokeTest>();
+        }
+
+        private void OnEnable() => Application.logMessageReceived += Collect;
+        private void OnDisable() => Application.logMessageReceived -= Collect;
+
+        private void Collect(string message, string stackTrace, LogType type)
+        {
+            if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert)
+                _errors.Add(type + ": " + message);
+        }
+
+        private IEnumerator Start()
+        {
+            float started = Time.realtimeSinceStartup;
+            for (int i = 0; i < FramesToRun; i++)
+            {
+                if (Time.realtimeSinceStartup - started > TimeoutSeconds) break;
+                yield return null;
+            }
+
+            List<string> problems = Check();
+            problems.AddRange(_errors);
+            if (problems.Count == 0)
+            {
+                Debug.Log($"{OkMarker}: version {GameVersion.Current}, scene {SceneManager.GetActiveScene().name}, case loaded.");
+                Application.Quit(0);
+            }
+            else
+            {
+                Debug.Log($"{FailMarker}: {string.Join(" | ", problems)}");
+                Application.Quit(1);
+            }
+        }
+
+        private static List<string> Check()
+        {
+            var problems = new List<string>();
+            string scene = SceneManager.GetActiveScene().name;
+            if (scene != ExpectedScene) problems.Add($"the active scene is '{scene}', not {ExpectedScene}");
+            var runner = FindAnyObjectByType<CaseRunner>();
+            if (runner == null || runner.State == null || runner.Definition == null) problems.Add("no case is running");
+            if (FindAnyObjectByType<Interaction.PlayerInteractor>() == null) problems.Add("no player");
+            if (FindAnyObjectByType<PlaytestConsentUi>(FindObjectsInactive.Include) == null) problems.Add("no first screen");
+            if (Debug.isDebugBuild) problems.Add("this is a development build, not a release build");
+            if (FindAnyObjectByType<DebugPanel>() != null) problems.Add("the debug panel is active");
+            if (PlaytestSession.Current != null) problems.Add("a playtest log was started without the tester's answer");
+            return problems;
+        }
+    }
+}

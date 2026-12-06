@@ -22,6 +22,16 @@ namespace RpgGame.Investigation
             if (_case == null) Debug.LogError($"{nameof(CaseRunner)} on '{name}' has no {nameof(CaseDefinition)}.", this);
             State = new CaseState(_case);
             Skills = _skills != null ? _skills.CreateRuntime() : new PlayerSkills();
+            State.OnClueFound += clue => RecordInPlaytestLog("Noted", clue);
+            State.OnClueUpdated += clue => RecordInPlaytestLog("Note updated", clue);
+        }
+
+        /// <summary>The playtest log (#31): which journal topic gained which line ("Noted: The rug (rug_askew)").</summary>
+        private void RecordInPlaytestLog(string kind, ClueDefinition clue)
+        {
+            JournalTopic topic = _case != null ? _case.TopicOf(clue) : null;
+            string title = topic != null ? ClueText.Title(topic, _case) : "no topic";
+            RpgGame.Playtest.PlaytestSession.Record(kind, $"{title} ({clue.Id})");
         }
 
         /// <summary>Grants what the player finds on an inspected object and returns the popup body.</summary>

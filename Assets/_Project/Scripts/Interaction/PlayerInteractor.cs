@@ -346,6 +346,7 @@ namespace RpgGame.Interaction
             if (index < 0 || index > _menuActions.Count) return false;
             EnsurePopup();
             ObjectLog.AddChoice(Key(_current), MenuLabels[index]); // "You: Look at the ledger", as in a conversation
+            RpgGame.Playtest.PlaytestSession.Record("Object", $"{_current.DisplayName}: {MenuLabels[index]}");
             if (index == 0) Look(_current);
             else Do(_current, _menuActions[index - 1]);
             return true;
@@ -422,6 +423,10 @@ namespace RpgGame.Interaction
             ObjectLog.AddChoice(Key(_current), RpgGame.Dialogue.DialogueUi.PresentedPrefix +
                                                ClueText.Title(_case.Definition.FindTopic(topicId), _case.Definition), "present:" + topicId);
             ObjectPresentOutcome outcome = Objects.Present(_current.Definition, topicId, out ObjectAction action);
+            string result = outcome == ObjectPresentOutcome.Nothing || action == null ? "nothing came of it"
+                : (outcome == ObjectPresentOutcome.Unlocked ? "unlocked " : "already unlocked ") + ObjectActions.Label(action);
+            RpgGame.Playtest.PlaytestSession.Record("Presented",
+                $"{ClueText.Title(_case.Definition.FindTopic(topicId), _case.Definition)} to {_current.DisplayName}: {result}");
             string body = outcome == ObjectPresentOutcome.Nothing || action == null
                 ? _settings.NothingComesOfIt
                 : ClueFacts.Resolve(action.UnlockText, _case.Definition, action.Clues);

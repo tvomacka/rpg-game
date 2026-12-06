@@ -7,6 +7,7 @@ using RpgGame.Interaction;
 using RpgGame.Investigation;
 using RpgGame.Movement;
 using RpgGame.Occlusion;
+using RpgGame.Playtest;
 using Unity.AI.Navigation;
 using Unity.Cinemachine;
 using Unity.Cinemachine.TargetTracking;
@@ -1323,6 +1324,56 @@ namespace RpgGame.Editor
 
             CloseCaseUi close = BuildCloseCaseUi(font, runner, journal, dialogue); // opened at the gate (owner, PR #33)
             BuildDebugCaseSection(caseSection, font, close);
+            BuildPlaytestConsentUi(font, actions);
+        }
+
+        // ---------- Playtest build (#31) ----------
+
+        /// <summary>
+        /// The first screen of a playtest build, over everything: the version and the playtest log's disclaimer, then
+        /// "Play with the log on" / "off". The texts are filled in at runtime from <see cref="PlaytestConsent"/>; it only
+        /// shows in a built game (<see cref="PlaytestConsentUi"/>).
+        /// </summary>
+        private static void BuildPlaytestConsentUi(Font font, InputActionAsset actions)
+        {
+            var canvasGo = new GameObject("PlaytestConsentUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 30; // over the Close the case panel and everything else
+            UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>());
+            var gold = new Color(1f, 0.85f, 0.45f);
+            var paper = new Color(0.92f, 0.9f, 0.86f);
+            var dim = new Color(0.7f, 0.68f, 0.64f);
+
+            // Like the ending: the whole screen, the window in the middle.
+            RectTransform screen = FullScreen("ConsentScreen", canvasGo.transform, new Color(0.04f, 0.035f, 0.03f, 0.97f));
+            RectTransform window = CentredWindow("Window", screen, 1200f, new RectOffset(40, 40, 30, 30), 18f);
+            Text title = UiText("Title", window, font, FontStyle.Bold, gold);
+            title.text = PlaytestConsent.Title;
+            Text version = UiText("Version", window, font, FontStyle.Italic, dim);
+            Text body = UiText("Body", window, font, FontStyle.Normal, paper);
+            body.lineSpacing = 1.1f;
+            var answers = new GameObject("Answers", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            answers.transform.SetParent(window, false);
+            var answersLayout = answers.GetComponent<HorizontalLayoutGroup>();
+            answersLayout.spacing = 16f;
+            answersLayout.childControlWidth = answersLayout.childControlHeight = true;
+            answersLayout.childForceExpandWidth = true;
+            answersLayout.childForceExpandHeight = false;
+            (Button off, _) = UiButton("LogOff", answers.transform, PlaytestConsent.LogOffLabel, font);
+            (Button on, _) = UiButton("LogOn", answers.transform, PlaytestConsent.LogOnLabel, font);
+            off.gameObject.AddComponent<LayoutElement>().preferredHeight = 58f;
+            on.gameObject.AddComponent<LayoutElement>().preferredHeight = 58f;
+
+            var ui = canvasGo.AddComponent<PlaytestConsentUi>();
+            SetRef(ui, "_screen", screen.gameObject);
+            SetRef(ui, "_title", title);
+            SetRef(ui, "_version", version);
+            SetRef(ui, "_body", body);
+            SetRef(ui, "_logOnButton", on);
+            SetRef(ui, "_logOffButton", off);
+            SetRef(ui, "_actions", actions);
+            screen.gameObject.SetActive(false);
         }
 
         // ---------- Close the case (M5) ----------
@@ -1545,9 +1596,12 @@ namespace RpgGame.Editor
             Transform skills = DebugSection(body, "Skills", font);
             Transform ids = DebugSection(body, "Ids", font);
             Transform caseSection = DebugSection(body, "Case", font);
+            Transform versionSection = DebugSection(body, "Version", font); // #31: filled in at runtime
+            Text version = UiText("Text", versionSection, font, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
             body.gameObject.SetActive(false); // collapsed by default
 
             var panel = root.gameObject.AddComponent<DebugPanel>();
+            SetRef(panel, "_versionText", version);
             SetRef(panel, "_body", body.gameObject);
             SetRef(panel, "_openButton", open);
             SetRef(panel, "_openLabel", openLabel);

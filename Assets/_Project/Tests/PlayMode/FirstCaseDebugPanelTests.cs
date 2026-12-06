@@ -35,7 +35,8 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(open.name, Is.EqualTo("DebugButton"));
             open.onClick.Invoke();
             Assert.That(panel.IsOpen, Is.True, "The button didn't open it");
-            foreach (string section in new[] { "Skills", "Ids" })
+            Assert.That(panel.VersionText, Is.EqualTo("Version " + Application.version), "#31: the version is in the debug panel");
+            foreach (string section in new[] { "Skills", "Ids", "Version" })
             {
                 Transform s = panel.Section(section);
                 Assert.That(s, Is.Not.Null, $"No '{section}' section");

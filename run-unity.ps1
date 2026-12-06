@@ -5,6 +5,8 @@ Usage examples (PowerShell):
   # Use UNITY_PATH env var or pass -UnityPath
   .\run-unity.ps1 -RunEditModeTests
   .\run-unity.ps1 -UnityPath 'C:\Program Files\Unity\Hub\Editor\6000.3.5f2\Editor\Unity.exe' -RunEditModeTests
+  # Playtest build: release build, smoke test, zip (Builds\rpg-game-<VERSION>-win64.zip)
+  .\run-unity.ps1 -Build
 
 What it does:
  - Detects Unity executable (ENV UNITY_PATH, then tries common Hub path using ProjectVersion)
@@ -23,6 +25,9 @@ param(
     [switch] $RunEditModeTests,
     [switch] $RunPlayModeTests,
     [switch] $ForceDetect,
+    # Windows 64-bit release build of FirstCase -> Builds\rpg-game-<VERSION>-win64\, smoke-tested, zipped (#31).
+    [switch] $Build,
+    [int] $BuildTimeoutSeconds = 3600,
     [string] $ProjectPath = $(Split-Path -Parent $MyInvocation.MyCommand.Definition),
     [string] $TestResultsDir = "$PSScriptRoot\TestResults",
     [int] $TimeoutSeconds = 600
@@ -84,12 +89,12 @@ Write-Log "Using Unity executable: $UnityPath"
 # Unity.exe is a GUI-subsystem executable: the call operator (&) returns immediately without waiting
 # and $LASTEXITCODE stays empty. Start the process explicitly, wait for it, and return its exit code.
 function Invoke-Unity {
-    param([string[]] $UnityArgs)
+    param([string[]] $UnityArgs, [int] $Timeout = $TimeoutSeconds)
     $quoted = $UnityArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
     $proc = Start-Process -FilePath $UnityPath -ArgumentList $quoted -PassThru -NoNewWindow
     $null = $proc.Handle # cache the handle so ExitCode is readable after exit
-    if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) {
-        Write-Log "Unity did not finish within $TimeoutSeconds s; killing it."
+    if (-not $proc.WaitForExit($Timeout * 1000)) {
+        Write-Log "Unity did not finish within $Timeout s; killing it."
         try { $proc.Kill() } catch {}
         return 124
     }
@@ -104,6 +109,90 @@ $projectFullPath = (Resolve-Path $ProjectPath).Path
 function Get-BaseArgs {
     param([string] $LogFile)
     return @('-batchmode', '-nographics', '-silent-crashes', '-projectPath', $projectFullPath, '-logFile', $LogFile)
+}
+
+# ---------- Playtest build (#31) ----------
+
+# The Windows player module this project needs (Mono unless ProjectSettings sets IL2CPP for Standalone).
+function Test-WindowsBuildSupport {
+    $settings = Get-Content (Join-Path $ProjectPath 'ProjectSettings\ProjectSettings.asset') -Raw
+    $il2cpp = $false
+    if ($settings -match '(?m)^  scriptingBackend:[ \t]*\r?\n((?:    .*\r?\n)*)') { $il2cpp = $matches[1] -match 'Standalone:\s*1' }
+    $backend = if ($il2cpp) { 'il2cpp' } else { 'mono' }
+    $moduleName = if ($il2cpp) { 'Windows Build Support (IL2CPP)' } else { 'Windows Build Support (Mono)' }
+    $editorDir = Split-Path -Parent $UnityPath
+    $variation = Join-Path $editorDir "Data\PlaybackEngines\windowsstandalonesupport\Variations\win64_player_nondevelopment_$backend"
+    if (Test-Path $variation) {
+        Write-Log "$moduleName is installed."
+        return $true
+    }
+    $version = if ($editorVersion) { $editorVersion } else { '(the project''s version)' }
+    Write-Host "ERROR: $moduleName is not installed for Unity $version, so the Windows build can't be made." -ForegroundColor Red
+    Write-Host "  Looked for: $variation" -ForegroundColor Red
+    Write-Host "  Add it in Unity Hub > Installs > $version > (gear) Add modules > $moduleName, then run .\run-unity.ps1 -Build again." -ForegroundColor Red
+    $cli = Get-Command unity -ErrorAction SilentlyContinue
+    if ($cli) { Write-Host "  A 'unity' command is on your PATH ($($cli.Source)); if it is the Unity Hub CLI, it can add modules too (see its --help)." -ForegroundColor Red }
+    return $false
+}
+
+# Starts the built exe in batch mode with -smoketest: it loads FirstCase, checks it, and quits (SmokeTest.cs).
+function Invoke-SmokeTest {
+    param([string] $Exe)
+    $log = Join-Path $TestResultsDir 'smoke.log'
+    if (Test-Path $log) { Remove-Item $log -Force }
+    Write-Log "Smoke test: $Exe -batchmode -nographics -smoketest (log -> $log)"
+    $proc = Start-Process -FilePath $Exe -ArgumentList @('-batchmode', '-nographics', '-smoketest', '-logFile', "`"$log`"") -PassThru -NoNewWindow `
+        -RedirectStandardOutput (Join-Path $TestResultsDir 'smoke-stdout.txt')
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(120 * 1000)) {
+        try { $proc.Kill() } catch {}
+        Write-Host "ERROR: smoke test: the game did not quit within 120 s. See $log" -ForegroundColor Red
+        return 1
+    }
+    $text = if (Test-Path $log) { Get-Content $log -Raw } else { '' }
+    $ok = $text -match '\[Smoke\] OK'
+    $line = ($text -split "`r?`n" | Where-Object { $_ -match '\[Smoke\]' } | Select-Object -First 1)
+    Write-Log "Smoke test exit code $($proc.ExitCode): $line"
+    if ($proc.ExitCode -ne 0 -or -not $ok) {
+        Write-Host "ERROR: smoke test failed. See $log" -ForegroundColor Red
+        return 1
+    }
+    return 0
+}
+
+function Invoke-Build {
+    $versionFile = Join-Path $ProjectPath 'VERSION'
+    if (-not (Test-Path $versionFile)) { Write-Host "ERROR: no VERSION file at $versionFile" -ForegroundColor Red; return 1 }
+    $version = (Get-Content $versionFile -Raw).Trim()
+    if (-not (Test-WindowsBuildSupport)) { return 3 }
+
+    $name = "rpg-game-$version-win64"
+    $buildsDir = Join-Path $projectFullPath 'Builds'
+    $buildDir = Join-Path $buildsDir $name
+    $zip = Join-Path $buildsDir "$name.zip"
+    $logFile = Join-Path $TestResultsDir 'unity-build.log'
+    Write-Log "Building $name (release). Log -> $logFile"
+    $rc = Invoke-Unity -UnityArgs ((Get-BaseArgs $logFile) + @('-executeMethod', 'RpgGame.Editor.BuildScript.BuildWindowsFromCommandLine')) -Timeout $BuildTimeoutSeconds
+    $exe = Join-Path $buildDir 'rpg-game.exe'
+    if ($rc -ne 0 -or -not (Test-Path $exe)) {
+        Write-Host "ERROR: the build failed (Unity exit code $rc). See $logFile" -ForegroundColor Red
+        Get-Content $logFile -ErrorAction SilentlyContinue | Where-Object { $_ -match '\[BuildScript\]|error CS' } | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+        return 1
+    }
+    $built = Get-Content $logFile | Where-Object { $_ -match '\[BuildScript\] Built version' } | Select-Object -First 1
+    Write-Log $built
+
+    if ((Invoke-SmokeTest $exe) -ne 0) { return 1 }
+
+    if (Test-Path $zip) { Remove-Item $zip -Force }
+    Compress-Archive -Path $buildDir -DestinationPath $zip   # one top-level folder: unzips into rpg-game-<version>-win64\
+    $sizeMb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+    Write-Log "Zip ready: $zip ($sizeMb MB)"
+    return 0
+}
+
+if ($Build -and -not $RunEditModeTests -and -not $RunPlayModeTests) {
+    exit (Invoke-Build)
 }
 
 # If no test flags provided, we still want to start Unity in batchmode to force a compile and then quit
@@ -139,5 +228,9 @@ function Invoke-UnityTests {
 $overallExit = 0
 if ($RunEditModeTests) { if ((Invoke-UnityTests 'EditMode') -ne 0) { $overallExit = 1 } }
 if ($RunPlayModeTests) { if ((Invoke-UnityTests 'PlayMode') -ne 0) { $overallExit = 1 } }
+if ($Build) {
+    if ($overallExit -ne 0) { Write-Log "Tests failed: not building." }
+    elseif ((Invoke-Build) -ne 0) { $overallExit = 1 }
+}
 Write-Log "Combined exit status: $overallExit. Logs and results are in: $TestResultsDir"
 exit $overallExit

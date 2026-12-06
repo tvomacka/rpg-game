@@ -41,6 +41,31 @@ Notes on how the script drives Unity (both were bugs before M1, and made every r
   `Start-Process` and waits for the exit code, up to `-TimeoutSeconds` (default 600).
 - Test runs must **not** pass `-quit`: Unity then quits before the test runner starts.
 
+## Playtest build (#31)
+
+```powershell
+.\run-unity.ps1 -Build                                        # build, smoke test, zip
+.\run-unity.ps1 -RunEditModeTests -RunPlayModeTests -Build    # tests first; builds only if they pass
+```
+
+`-Build` checks that Windows Build Support (Mono) is installed for the project's editor version (it stops with how to
+add it in Unity Hub if not), then runs `RpgGame.Editor.BuildScript.BuildWindowsFromCommandLine` (`Assets/_Project/Editor/BuildScript.cs`;
+also **RpgGame → Build Windows Release** in the editor). That makes a Windows 64-bit **release** build of FirstCase in
+`Builds\rpg-game-<VERSION>-win64\` (git-ignored), with the version `<VERSION>+<short commit>` and `HOW-TO-PLAY.txt` next
+to the exe; log in `TestResults\unity-build.log` (`-BuildTimeoutSeconds`, default 3600).
+
+**Smoke test:** the script then starts the built exe with `-batchmode -nographics -smoketest` (`SmokeTest.cs`): it loads
+FirstCase, checks that the case, the player and the first screen are there, that it is a release build with no debug
+panel, that no playtest log was started and that nothing logged an error, writes `[Smoke] OK` (or `[Smoke] FAIL: why`)
+to `TestResults\smoke.log` and quits with exit code 0 (or 1). Only then is the folder zipped to
+`Builds\rpg-game-<VERSION>-win64.zip`. Publishing it is in [Releasing.md](Releasing.md).
+
+**First screen and playtest log:** `PlaytestConsentUi` shows only in a built game (not in the editor, not in batch mode,
+not after "Start again"). To see it in the editor, set `PlaytestConsentUi.ShowInEditor = true` before the scene starts
+(the PlayMode `PlaytestConsentTests` do). The log is written only after **Play with the log on**; editor play never
+writes one. `PlaytestBuildTests` (EditMode) checks the version file, the log's format and opt-out, and that
+HOW-TO-PLAY.txt has the same disclaimer as the first screen and names nothing from the case.
+
 ## Rebuilding the FirstCase scene
 
 `Assets/_Project/Scenes/FirstCase.unity` (and its NavMesh, placeholder materials and
@@ -69,6 +94,8 @@ the Journal button and J do. It starts collapsed. It has one labelled section pe
   id; choices have one too, and presenting shows `present:<topic>`. Each "noted" link shows the topic and lines it
   opens ("(noted in journal) → mira_night_before_last/mira_lost_time"). To start a scene with it on, tick **Show Ids** on
   `DebugSkillToggle` (JournalUI › Debug).
+
+- **Version** (#31): the game's version (`VERSION`, plus `+<commit>` in a build; see [Releasing.md](Releasing.md)).
 
 - **Case** (M5): collapsed by default; **Show case state** expands it. It shows what is picked on the Close the case
   panel (culprit and each part of the method) and the ending it leads to ("→ ending: right (Right)"), and
@@ -100,6 +127,7 @@ is switched to Screen Space – Camera for the shot, because overlay UI doesn't 
 `CaptureRugInPlayMode` (#30) looks at the rug, then presents "The rug" to it with the journal open beside the menu ("Lift the rug" unlocked, the rug marked "shown"), writing `030-Rug.png` (1920×1080).
 `CaptureDeskMenuInPlayMode` (PR #33) looks at the desk with Medicine trained, showing the object window (its history and the full list of actions), writing `033-DeskMenu.png` (1280×720).
 `CaptureCloseCaseInPlayMode` opens the Close the case panel with the right answer picked, writing `M5-CloseCase.png`, then confirms it, writing `M5-Ending.png` (both 1920×1080).
+`CapturePlaytestFirstScreenInPlayMode` (#31) shows the playtest build's first screen (version and disclaimer), writing `031-FirstScreen.png` (1920×1080).
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
 

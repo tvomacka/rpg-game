@@ -218,6 +218,23 @@ Each milestone is one PR, playable in the editor when merged.
 - Intro text (the sister's request; she is a text intro, not an NPC), clear hover labels, journal hint when nothing is left.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.
 
+**#31 — Playable build and playtest log ([#31](https://github.com/tvomacka/rpg-game/issues/31))**
+- The playtester must not need Unity (owner, 2026-12-04): `run-unity.ps1 -Build` makes a Windows 64-bit **release** build
+  of FirstCase (no debug panel, no F1–F4), smoke-tests it (the exe starts in batch mode, loads FirstCase, quits cleanly)
+  and zips it with HOW-TO-PLAY.txt (how to start, controls, no spoilers). Published as a GitHub Release once the owner
+  has played the zip (`publish-release.ps1`, [Releasing.md](Releasing.md)).
+- **Versioning:** semantic, pre-1.0; the first playtest build is 0.1.0. One source of truth, the `VERSION` file; the
+  build adds the short commit (`0.1.0+abc1234`). Shown on the first screen and in the debug panel, at the top of the
+  playtest log, in the zip's name; each release gets a tag `v0.1.0`, a GitHub Release and a `CHANGELOG.md` entry.
+- **First screen** (data disclaimer, owner): before play, it says plainly what the playtest log records, where the file
+  is, that nothing is sent anywhere and that sending it back is the tester's choice. **Play with the log on** or
+  **off**; the same text is in HOW-TO-PLAY.txt. Built games only, once per run.
+- **Playtest log:** a local text file per run with the time of each note added to the journal, object action,
+  conversation and question, presentation, the final answer and the ending. No network; nothing at all with the log off.
+- Tests: EditMode `PlaytestBuildTests` (version file, log format and opt-out, disclaimer, HOW-TO-PLAY without spoilers);
+  PlayMode `PlaytestConsentTests` (hidden in the editor; version, disclaimer and paused keys when shown; off writes
+  nothing, on records notes, the final answer and the ending); the smoke test on every build.
+
 ## Technical choices (for the workers)
 
 - Code lives in `Assets/_Project/Scripts`, one runtime assembly (split later only if it hurts).

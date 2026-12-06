@@ -501,6 +501,33 @@ namespace RpgGame.Tests.PlayMode
             yield return Capture(cam, "M5-Ending.png", width: 1920, height: 1080);
         }
 
+        /// <summary>#31: the playtest build's first screen (version and the playtest log's disclaimer), 1920×1080.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator CapturePlaytestFirstScreenInPlayMode()
+        {
+            RequireGraphics();
+            RpgGame.Playtest.PlaytestSession.ResetForTests();
+            RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = true;
+            try
+            {
+                yield return FirstCaseMovementTests.LoadScene();
+                yield return null; // Start shows it
+                var consent = Object.FindAnyObjectByType<RpgGame.Playtest.PlaytestConsentUi>();
+                Camera cam = Camera.main;
+                var canvas = consent.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+                yield return null;
+                yield return Capture(cam, "031-FirstScreen.png", width: 1920, height: 1080);
+            }
+            finally
+            {
+                RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = false;
+                RpgGame.Playtest.PlaytestSession.ResetForTests();
+            }
+        }
+
         // ---------- helpers ----------
 
         private static void RequireGraphics()

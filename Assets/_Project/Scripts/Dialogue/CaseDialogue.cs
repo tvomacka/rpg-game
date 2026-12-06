@@ -82,6 +82,7 @@ namespace RpgGame.Dialogue
 
             _running = true;
             CurrentNode = node;
+            RpgGame.Playtest.PlaytestSession.Record("Talk started", node);
             _onEnded = onEnded;
             Run(node).Forget();
             return true;
@@ -111,6 +112,7 @@ namespace RpgGame.Dialogue
             {
                 _running = false;
                 CurrentNode = null;
+                RpgGame.Playtest.PlaytestSession.Record("Talk ended", node);
                 Action ended = _onEnded;
                 _onEnded = null;
                 ended?.Invoke();

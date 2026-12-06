@@ -183,10 +183,12 @@ namespace RpgGame.Investigation
             _panel.SetActive(true);
             if (_confirm != null) _confirm.SetActive(false);
             Refresh();
+            RpgGame.Playtest.PlaytestSession.Record("Close the case", "panel opened");
         }
 
         public void Cancel()
         {
+            if (IsOpen) RpgGame.Playtest.PlaytestSession.Record("Close the case", "not yet (panel closed)");
             if (_panel != null) _panel.SetActive(false);
             if (_confirm != null) _confirm.SetActive(false);
             if (_reopenJournal && _journal != null) _journal.Open();
@@ -216,9 +218,30 @@ namespace RpgGame.Investigation
             if (_endingTitle != null) _endingTitle.text = CaseEndings.Title(ending, _case.Definition);
             if (_endingText != null) _endingText.text = CaseEndings.Text(ending, _case.Definition);
             if (_ending != null) _ending.SetActive(true);
+            RpgGame.Playtest.PlaytestSession.Record("Final answer", DescribeAnswer());
+            RpgGame.Playtest.PlaytestSession.Record("Ending", $"{ending.Id} ({ending.Outcome}): {CaseEndings.Title(ending, _case.Definition)}");
+        }
+
+        /// <summary>The answer as the panel shows it, for the playtest log: "Culprit: Hollen; How did it fire?: …".</summary>
+        private string DescribeAnswer()
+        {
+            CaseDefinition def = _case.Definition;
+            var parts = new List<string>();
+            string culprit = def.Suspects.Find(s => s.Id == Answer.Culprit)?.Name ?? Answer.Culprit;
+            parts.Add($"{def.CulpritPrompt} {culprit}");
+            foreach (MethodQuestion q in def.MethodQuestions)
+            {
+                string id = Answer.Choice(q.Id);
+                parts.Add($"{q.Prompt} {q.Options.Find(o => o.Id == id)?.Label ?? id}");
+            }
+            return string.Join("; ", parts);
         }
 
         /// <summary>Starts the case again: the scene reloads with a fresh case state.</summary>
-        public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
+        public void Restart()
+        {
+            RpgGame.Playtest.PlaytestSession.Record("Started again");
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
+        }
     }
 }

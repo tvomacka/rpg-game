@@ -102,6 +102,7 @@ namespace RpgGame.Dialogue
             _dialogue.Bridge.Presented = topicId;
             Log!.MarkPresented(_person!, topicId);
             Log.AddChoice(_person!, PresentedPrefix + _dialogue.Bridge.Title(topicId), "present:" + topicId);
+            RpgGame.Playtest.PlaytestSession.Record("Presented", $"{_dialogue.Bridge.Title(topicId)} to {_person}");
             _chosen = _presentOption;
             return true;
         }
@@ -142,6 +143,7 @@ namespace RpgGame.Dialogue
         {
             if (!IsWaitingOnOptions || index < 0 || index >= _shownOptions.Count) return false;
             _chosen = _shownOptions[index];
+            RpgGame.Playtest.PlaytestSession.Record("Asked", $"{_person}: {_optionTexts[index]}");
             return true;
         }
 
