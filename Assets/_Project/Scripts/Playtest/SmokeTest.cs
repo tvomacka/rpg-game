@@ -24,6 +24,16 @@ namespace RpgGame.Playtest
 
         private readonly List<string> _errors = new();
 
+        public const string ScreenshotFlag = "-smoketest-screenshot";
+
+        private static string Value(string flag)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+            return null;
+        }
+
         public static bool Requested()
         {
             foreach (string arg in Environment.GetCommandLineArgs())
@@ -60,6 +70,15 @@ namespace RpgGame.Playtest
 
             List<string> problems = Check();
             problems.AddRange(_errors);
+
+            // "-smoketest-screenshot <png>" (with graphics, not batch mode): what the game shows, from inside the game.
+            string shot = Value(ScreenshotFlag);
+            if (!string.IsNullOrEmpty(shot))
+            {
+                ScreenCapture.CaptureScreenshot(shot);
+                for (int i = 0; i < 5; i++) yield return null; // written at the end of a frame
+                Debug.Log($"[Smoke] Screenshot {Screen.width}x{Screen.height} ({Screen.fullScreenMode}): {shot}");
+            }
             if (problems.Count == 0)
             {
                 Debug.Log($"{OkMarker}: version {GameVersion.Current}, scene {SceneManager.GetActiveScene().name}, case loaded.");

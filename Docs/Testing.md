@@ -60,6 +60,10 @@ panel, that no playtest log was started and that nothing logged an error, writes
 to `TestResults\smoke.log` and quits with exit code 0 (or 1). Only then is the folder zipped to
 `Builds\rpg-game-<VERSION>-win64.zip`. Publishing it is in [Releasing.md](Releasing.md).
 
+To see what the built game shows at full screen (it also works while the desktop is locked), run it with graphics:
+`rpg-game.exe -smoketest -smoketest-screenshot C:\path\shot.png -logFile smoke.log`: the same checks, then a screenshot
+from inside the game (its first screen, at the size and full-screen mode it started in), then it quits.
+
 **First screen and playtest log:** `PlaytestConsentUi` shows only in a built game (not in the editor, not in batch mode,
 not after "Start again"). To see it in the editor, set `PlaytestConsentUi.ShowInEditor = true` before the scene starts
 (the PlayMode `PlaytestConsentTests` do). The log is written only after **Play with the log on**; editor play never
