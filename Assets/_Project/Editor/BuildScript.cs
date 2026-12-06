@@ -86,8 +86,7 @@ namespace RpgGame.Editor
             }
             string fullVersion = GameVersion.WithBuild(version, commit);
 
-            string outDir = Path.Combine(RepoRoot, BuildsFolder, BuildName(version));
-            if (Directory.Exists(outDir)) Directory.Delete(outDir, recursive: true);
+            string outDir = StagingFolder(version, commit);
             string exe = Path.Combine(outDir, ExeName);
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0) throw new InvalidOperationException("No scenes are enabled in the build settings.");
@@ -120,8 +119,35 @@ namespace RpgGame.Editor
             File.WriteAllText(Path.Combine(outDir, HowToPlay.FileName),
                 HowToPlay.Text(fullVersion, PlayerSettings.companyName, PlayerSettings.productName));
 
+            File.WriteAllText(Path.Combine(RepoRoot, BuildsFolder, LastBuildFile), outDir);
             Debug.Log($"[BuildScript] Built version {fullVersion}: {exe}");
             return exe;
+        }
+
+        /// <summary>Names the folder of the latest build (run-unity.ps1 zips it, publish-release.ps1 checks it).</summary>
+        public const string LastBuildFile = "last-build.txt";
+
+        /// <summary>
+        /// Where a build goes (owner, PR #34): a fresh folder under <c>Builds/staging/</c> per build, never the folder of an
+        /// earlier build, so a copy of the game someone is playing never blocks a build. Earlier staging folders are removed
+        /// when nothing has them open; the zip still unzips into <c>rpg-game-&lt;version&gt;-win64/</c>.
+        /// </summary>
+        private static string StagingFolder(string version, string commit)
+        {
+            string staging = Path.Combine(RepoRoot, BuildsFolder, "staging");
+            if (Directory.Exists(staging))
+                foreach (string old in Directory.GetDirectories(staging))
+                    try
+                    {
+                        Directory.Delete(old, recursive: true);
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        Debug.Log($"[BuildScript] Kept {old}: it is in use ({e.Message}).");
+                    }
+
+            string stamp = (commit ?? "local") + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            return Path.Combine(staging, stamp, BuildName(version));
         }
 
         /// <summary>

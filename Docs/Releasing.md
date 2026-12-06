@@ -25,7 +25,7 @@ How a playable build is made, versioned and published (#31). The tester never ne
    .\run-unity.ps1 -Build
    ```
    This checks that Windows Build Support is installed, makes a **release** build (no debug panel, no F1–F4) in
-   `Builds\rpg-game-<version>-win64\` with `HOW-TO-PLAY.txt` next to the exe, smoke-tests it (the exe starts in batch
+   a fresh folder under `Builds\staging\` (so a copy someone is playing never blocks a build; its path is in `Builds\last-build.txt`) with `HOW-TO-PLAY.txt` next to the exe, smoke-tests it (the exe starts in batch
    mode, loads FirstCase and quits cleanly; log in `TestResults\smoke.log`) and zips it to
    `Builds\rpg-game-<version>-win64.zip`. Add `-RunEditModeTests -RunPlayModeTests` to run the tests first.
 4. **Play the zip** on a Windows machine: unzip it somewhere new, run `rpg-game.exe`, check the first screen

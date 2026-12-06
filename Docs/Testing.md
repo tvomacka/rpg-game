@@ -51,7 +51,7 @@ Notes on how the script drives Unity (both were bugs before M1, and made every r
 `-Build` checks that Windows Build Support (Mono) is installed for the project's editor version (it stops with how to
 add it in Unity Hub if not), then runs `RpgGame.Editor.BuildScript.BuildWindowsFromCommandLine` (`Assets/_Project/Editor/BuildScript.cs`;
 also **RpgGame → Build Windows Release** in the editor). That makes a Windows 64-bit **release** build of FirstCase in
-`Builds\rpg-game-<VERSION>-win64\` (git-ignored), with the version `<VERSION>+<short commit>` and `HOW-TO-PLAY.txt` next
+a fresh folder `Builds\staging\<commit>-<time>\rpg-game-<VERSION>-win64\` (git-ignored; earlier staging folders are removed unless a running copy has them open, so playing a build never blocks the next one), with the version `<VERSION>+<short commit>` and `HOW-TO-PLAY.txt` next
 to the exe; log in `TestResults\unity-build.log` (`-BuildTimeoutSeconds`, default 3600).
 
 **Smoke test:** the script then starts the built exe with `-batchmode -nographics -smoketest` (`SmokeTest.cs`): it loads

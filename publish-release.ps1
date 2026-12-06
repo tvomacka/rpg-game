@@ -11,7 +11,7 @@ What it checks first (and stops if any fails):
  - VERSION holds a plain major.minor.patch number; the tag v<VERSION> doesn't exist yet, locally or on origin.
  - CHANGELOG.md has a dated "## [<VERSION>] - YYYY-MM-DD" entry (not "Unreleased").
  - The working tree is clean, HEAD is main and equals origin/main.
- - Builds\rpg-game-<VERSION>-win64.zip exists, and the build in Builds\rpg-game-<VERSION>-win64\ was made from
+ - Builds\rpg-game-<VERSION>-win64.zip exists, and the build it was zipped from (Builds\last-build.txt, a folder under Builds\staging\) was made from
    HEAD with no uncommitted changes (its HOW-TO-PLAY.txt says "version <VERSION>+<HEAD's short hash>").
 Then: an annotated tag v<VERSION> on HEAD, pushed to origin, and a GitHub Release with the zip and the changelog entry.
 #>
@@ -51,7 +51,8 @@ if (git ls-remote --tags origin "refs/tags/$tag") { Stop-Release "The tag $tag a
 # The build: zipped, and made from exactly this commit.
 if (-not (Test-Path $zip)) { Stop-Release "No $zip. Run .\run-unity.ps1 -Build first." }
 $short = (git rev-parse --short HEAD).Trim()
-$howTo = Join-Path $PSScriptRoot "Builds\$name\HOW-TO-PLAY.txt"
+$lastBuild = Join-Path $PSScriptRoot 'Builds\last-build.txt'   # the staging folder the zip was made from
+$howTo = if (Test-Path $lastBuild) { Join-Path (Get-Content $lastBuild -Raw).Trim() 'HOW-TO-PLAY.txt' } else { '' }
 $built = if (Test-Path $howTo) { [regex]::Match((Get-Content $howTo -Raw), 'version (\S+)').Groups[1].Value } else { '' }
 if ($built -ne "$version+$short") { Stop-Release "The build is version '$built', not $version+$short (HEAD). Rebuild from a clean main with .\run-unity.ps1 -Build." }
 

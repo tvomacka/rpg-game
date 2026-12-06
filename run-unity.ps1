@@ -185,6 +185,7 @@ function Invoke-Build {
     $zip = Join-Path $buildsDir "$name.zip"
     $logFile = Join-Path $TestResultsDir 'unity-build.log'
     Write-Log "Building $name (release). Log -> $logFile"
+    Remove-Item (Join-Path $buildsDir 'last-build.txt') -ErrorAction SilentlyContinue
     $buildArgs = @('-executeMethod', 'RpgGame.Editor.BuildScript.BuildWindowsFromCommandLine')
     if ($startCommit) { $buildArgs += @('-buildCommit', $startCommit) }
     $rc = Invoke-Unity -UnityArgs ((Get-BaseArgs $logFile) + $buildArgs) -Timeout $BuildTimeoutSeconds
@@ -195,6 +196,10 @@ function Invoke-Build {
         git -C $ProjectPath checkout -- $f
         Write-Log "Discarded Unity's rewrite of $f"
     }
+    # The build goes to a fresh staging folder (BuildScript.StagingFolder), named in Builds\last-build.txt, so a copy
+    # someone is playing from an earlier build never blocks it.
+    $lastBuild = Join-Path $buildsDir 'last-build.txt'
+    if ($rc -eq 0 -and (Test-Path $lastBuild)) { $buildDir = (Get-Content $lastBuild -Raw).Trim() }
     $exe = Join-Path $buildDir 'rpg-game.exe'
     if ($rc -ne 0 -or -not (Test-Path $exe)) {
         Write-Host "ERROR: the build failed (Unity exit code $rc). See $logFile" -ForegroundColor Red
