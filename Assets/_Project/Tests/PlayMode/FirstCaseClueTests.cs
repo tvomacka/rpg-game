@@ -281,26 +281,21 @@ namespace RpgGame.Tests.PlayMode
             }
         }
 
-        /// <summary>The heart drops, clicked directly, are easy to hit: a generous click area in front of the desk's.</summary>
+        /// <summary>
+        /// The heart drops are a model on the desk, not an object of their own (owner, PR #33): clicking the bottle is
+        /// clicking the desk, whose menu reaches it.
+        /// </summary>
         [UnityTest, Timeout(30000)]
-        public IEnumerator TheHeartDrops_HaveAGenerousClickArea_InFrontOfTheDesk()
+        public IEnumerator TheBottle_IsPartOfTheDesk()
         {
             yield return null;
-            Interactable drops = Find("Study_HeartDrops");
-            Bounds area = default;
-            bool any = false;
-            foreach (Collider c in drops.GetComponentsInChildren<Collider>())
-            {
-                if (!any) area = c.bounds;
-                else area.Encapsulate(c.bounds);
-                any = true;
-            }
-
-            Assert.That(any, Is.True, "The drops can't be clicked");
-            Assert.That(Mathf.Min(area.size.x, area.size.y, area.size.z), Is.GreaterThanOrEqualTo(0.3f), "Click area too small");
-            Ray ray = Camera.main.ScreenPointToRay(Camera.main.WorldToScreenPoint(area.center));
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Assert.That(it.name, Is.Not.EqualTo("Study_HeartDrops"), "The bottle is still an object of its own");
+            Transform bottle = FindTransform("HeartDrops");
+            Bounds b = bottle.GetComponentInChildren<Renderer>().bounds;
+            Ray ray = Camera.main.ScreenPointToRay(Camera.main.WorldToScreenPoint(b.center));
             Assert.That(Physics.Raycast(ray, out RaycastHit hit, 200f), Is.True);
-            Assert.That(hit.collider.GetComponentInParent<Interactable>(), Is.SameAs(drops), $"A click on the drops hits {hit.collider.name}");
+            Assert.That(hit.collider.GetComponentInParent<Interactable>(), Is.SameAs(Find("Study_Desk")), $"A click on the bottle hits {hit.collider.name}");
         }
 
         /// <summary>Presenting "The dust on Hollen's boots" to the rug unlocks "Lift the rug" too (#30).</summary>
@@ -336,19 +331,19 @@ namespace RpgGame.Tests.PlayMode
         }
 
         /// <summary>
-        /// [Medicine] on the heart drops (#30): an action only while Medicine is trained; its finding is a line of
-        /// "Aldric's heart", recorded once, kept when the skill is toggled off.
+        /// [Medicine] on the heart drops (#30), from the desk's menu: only while Medicine is trained; its finding is a line
+        /// of "Aldric's heart", recorded once, kept when the skill is toggled off.
         /// </summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator MedicineOnTheHeartDrops_IsAnActionOnlyWhenTrained_AndItsFindingIsKept()
         {
-            const string action = "[Medicine] Examine the drops";
-            yield return OpenMenu("Study_HeartDrops"); // Medicine is untrained by default
-            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "A [Medicine] action without the skill");
+            const string action = "[Medicine] Examine the bottle";
+            yield return Inspect("Study_Desk"); // Medicine is untrained by default
+            Assert.That(_interactor.MenuLabels, Has.None.Contains("[Medicine]"), "A [Medicine] action without the skill");
 
             _debugSkills.Toggle(Skill.Medicine);
-            yield return OpenMenu("Study_HeartDrops");
-            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look", action }));
+            yield return Click("Study_Desk");
+            Assert.That(_interactor.MenuLabels, Does.Contain(action));
             Assert.That(_interactor.ChooseAction(action), Is.True);
             yield return null;
             ClueDefinition strength = _case.Definition.FindClue("drops_strength");
@@ -366,8 +361,8 @@ namespace RpgGame.Tests.PlayMode
 
             _debugSkills.Toggle(Skill.Medicine);
             Assert.That(_journal.LineText("drops_strength"), Is.EqualTo(finding), "Lost when the skill was toggled off");
-            yield return OpenMenu("Study_HeartDrops");
-            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }));
+            yield return Click("Study_Desk");
+            Assert.That(_interactor.MenuLabels, Has.None.Contains("[Medicine]"));
         }
 
         /// <summary>Presenting "The rug" to the rug unlocks "Lift the rug", which folds it back and reveals the circle.</summary>

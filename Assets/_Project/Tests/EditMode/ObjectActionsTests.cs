@@ -236,13 +236,17 @@ namespace RpgGame.Tests.EditMode
             }
         }
 
-        /// <summary>[Medicine] on the heart drops: a skill action whose finding is a line of "Aldric's heart".</summary>
+        /// <summary>
+        /// [Medicine] on the heart drops: a skill action of the desk (the bottle is no object of its own since PR #33),
+        /// whose finding is a line of "Aldric's heart".
+        /// </summary>
         [Test]
-        public void MedicineOnTheHeartDrops_IsASkillAction_InAldricsHeart()
+        public void MedicineOnTheHeartDrops_IsASkillActionOfTheDesk_InAldricsHeart()
         {
             CaseDefinition c = Case;
-            InteractableDefinition drops = Definitions().Single(d => d.name == "Study_HeartDrops");
-            ObjectAction examine = drops.Actions.Single();
+            Assert.That(Definitions().Any(d => d.name == "Study_HeartDrops"), Is.False, "The bottle is still an object of its own");
+            InteractableDefinition desk = Definitions().Single(d => d.name == "Study_Desk");
+            ObjectAction examine = desk.FindAction("examine_bottle");
             Assert.That(examine.Skill.HasCheck && examine.Skill.Skill == Skill.Medicine, Is.True);
             Assert.That(examine.IsHidden, Is.False);
             ClueDefinition strength = examine.Clues.Single();
@@ -250,6 +254,30 @@ namespace RpgGame.Tests.EditMode
             Assert.That(strength.FoundOnlyIfCheckPasses && strength.Check.Skill == Skill.Medicine, Is.True);
             Assert.That(c.TopicOf(strength).Id, Is.EqualTo("aldric_heart"));
             Assert.That(ClueText.Finding(strength, c), Does.StartWith("[Medicine] ").And.Contain("nightly dose"));
+        }
+
+        /// <summary>
+        /// Owner (PR #33): the ordinary things on the desk, close to the circle, show the draw (rule 8: dead organic matter
+        /// dries out), as observations only; ordinary things away from it (the far sill, the side table) are normal.
+        /// None of them records anything.
+        /// </summary>
+        [Test]
+        public void OrdinaryThingsNearTheCircle_ShowTheDraw_ThoseAwayFromItDont()
+        {
+            var draw = new System.Text.RegularExpressions.Regex(@"(?i)\b(dry|dried|brittle|cracked|crumbl\w*|stiff)\b");
+            var meaning = new System.Text.RegularExpressions.Regex(@"(?i)\b(draw|trace|magic\w*|working|circle|because|must)\b");
+            InteractableDefinition desk = Definitions().Single(d => d.name == "Study_Desk");
+            foreach (string id in new[] { "ledger", "quill", "candle", "letters" })
+            {
+                ObjectAction a = desk.FindAction(id);
+                Assert.That(a.Clues, Is.Empty, $"desk/{id} records something");
+                Assert.That(a.Text, Does.Match(draw.ToString()), $"desk/{id} doesn't show the draw");
+                Assert.That(meaning.IsMatch(a.Text), Is.False, $"desk/{id} hints at what it means");
+            }
+
+            foreach (string name in new[] { "Study_FarSill", "Study_SideTable" })
+                foreach (ObjectAction a in Definitions().Single(d => d.name == name).Actions.Where(x => x.Clues.Length == 0))
+                    Assert.That(draw.IsMatch(a.Text), Is.False, $"{name}/{a.Id} shows the draw, though it is away from the circle");
         }
     }
 }

@@ -20,8 +20,7 @@ MonoBehaviour:
   Actions:
   - Id: ledger
     Label: Look at the ledger
-    Text: A heavy ledger, open at the last page of accounts, written in a small,
-      neat hand.
+    Text: "A heavy ledger, open at the last page of accounts, written in a small, neat hand. Its pages are dry and stiff at the corners."
     Clues: []
     UnlockedBy: []
     UnlockText: 
@@ -78,7 +77,7 @@ MonoBehaviour:
     LookTextAfter: 
   - Id: quill
     Label: Look at the quill
-    Text: A goose quill, its nib worn and stained with ink.
+    Text: "A goose quill, its nib worn and stained with ink. The feather is brittle and sheds at a touch."
     Clues: []
     UnlockedBy: []
     UnlockText: 
@@ -91,7 +90,7 @@ MonoBehaviour:
     LookTextAfter: 
   - Id: candle
     Label: Look at the candle stub
-    Text: A tallow candle burnt down to a stub in a clay holder.
+    Text: "A tallow candle burnt down to a stub in a clay holder. The wax has cracked across the top."
     Clues: []
     UnlockedBy: []
     UnlockText: 
@@ -104,7 +103,7 @@ MonoBehaviour:
     LookTextAfter: 
   - Id: letters
     Label: Look at the letters
-    Text: A small stack of business letters about orders and deliveries of cloth.
+    Text: "A small stack of business letters about orders and deliveries of cloth. Their edges are dry and brittle."
     Clues: []
     UnlockedBy: []
     UnlockText: 

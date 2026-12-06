@@ -156,7 +156,16 @@ Each milestone is one PR, playable in the editor when merged.
   things included so the list doesn't single out the clue, and they record nothing. Containers: the desk (ledger,
   inkstand, bottle, quill, candle stub, letters), the side table (hairbrush, handkerchief, prayer book), the kitchen
   shelf (bread, herbs, salt crock, jars), the windowsill by the desk (herbs, water jug) and the far windowsill (herbs,
-  wooden bird). A small thing that is its own interactable (the heart drops) gets a generous click area.
+  wooden bird). The heart drops are a model on the desk, reached only through it ("Look at the bottle", "[Medicine]
+  Examine the bottle"); a small thing gets a generous click area of its own only if no container reaches it.
+- The ordinary things on the desk, close to the circle, show the draw (rule 8, dead organic matter): the ledger's pages
+  dry and stiff, the quill brittle, the candle's wax cracked, the letters' edges brittle. Observations only, recorded
+  nowhere. Ordinary things away from the circle (the side table, the far sill) are normal.
+- The action menu stays readable in a small window (owner, PR #33): a fixed font size, one action per row in a list at
+  the bottom right, fitted to the screen (it scrolls only if it can't fit).
+- **The yard is fenced on every side** (owner, PR #33): the NavMesh ends at the fence (walkable ground only inside it,
+  invisible blockers behind every run, no gaps), so the player can't walk off. The gate the investigator came in by is
+  closed; its Look: "The lane back to town. Not until this is settled."
 - **Presenting to objects:** while an object's menu is open, a journal topic can be presented to it, with the same
   Present button and drag and drop as with people (`IPresentTarget`). An authored pair unlocks a hidden action for good;
   anything else shows "Nothing comes of it.", with no cost and nothing recorded. The journal's "(shown)" marks follow the

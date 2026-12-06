@@ -48,7 +48,7 @@ MonoBehaviour:
     LookTextAfter: 
   - Id: book
     Label: Look at the prayer book
-    Text: A small prayer book, its spine cracked from use.
+    Text: A small prayer book, its pages soft and thumbed from use.
     Clues: []
     UnlockedBy: []
     UnlockText: 

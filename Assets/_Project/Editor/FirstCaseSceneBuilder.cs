@@ -65,6 +65,8 @@ namespace RpgGame.Editor
         private const float CutawayWallHeight = PlaceholderArtBuilder.LowWallHeight;
         private const float DoorWidth = 1.6f;
         private const float FrontDoorX = -2.5f; // front door in the study's south wall
+        // The fenced yard (owner, PR #33): the fence runs round these lines and the house's back wall closes the north.
+        private const float YardWest = -12f, YardEast = 7f, YardSouth = -11.5f;
 
         /// <summary>Inner face of the north wall: things hung on it or standing against it go here.</summary>
         private const float NorthInner = HouseDepth / 2f - WallThickness / 2f;
@@ -163,8 +165,15 @@ namespace RpgGame.Editor
             // Physics colliders, not render meshes: the invisible full-height wall blockers must be baked.
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
 
-            // Big enough that the ground's edge stays off-screen even at maximum zoom-out.
-            Box("Yard", level.transform, new Vector3(0f, -0.1f, 0f), new Vector3(80f, 0.2f, 80f), mats.Grass);
+            // Big enough that the ground's edge stays off-screen even at maximum zoom-out. Only seen, never walked: the
+            // walkable ground is the fenced yard (owner, PR #33), so the NavMesh ends at the fence.
+            GameObject grass = Box("Yard", level.transform, new Vector3(0f, -0.1f, 0f), new Vector3(80f, 0.2f, 80f), mats.Grass);
+            Object.DestroyImmediate(grass.GetComponent<Collider>());
+            GameObject ground = Box("YardGround", level.transform,
+                new Vector3((YardWest + YardEast) / 2f, -0.1f, (YardSouth + HouseDepth / 2f) / 2f),
+                new Vector3(YardEast - YardWest, 0.2f, HouseDepth / 2f - YardSouth), null);
+            Object.DestroyImmediate(ground.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(ground.GetComponent<MeshFilter>());
 
             var house = new GameObject("House").transform;
             house.SetParent(level.transform, false);
@@ -298,20 +307,35 @@ namespace RpgGame.Editor
         private static Vector3 WallSize(float from, float to, bool alongX, float height) =>
             alongX ? new Vector3(to - from, height, WallThickness) : new Vector3(WallThickness, height, to - from);
 
-        /// <summary>A wooden fence along the yard's south and west sides, with a gate in line with the front door.</summary>
+        /// <summary>
+        /// The yard is fenced on every side (owner, PR #33): the case is solved here and the player can't walk off. The
+        /// fence runs from the house's back corners round the yard; behind each run is an invisible full-height blocker,
+        /// so the NavMesh ends at the fence with no gaps, and the walkable ground stops there too (see BuildLevel). The
+        /// gate, in line with the front door, is how the investigator came in: closed, with a Look of its own.
+        /// </summary>
         private static void BuildFence(Transform parent)
         {
-            const float south = -11.5f, west = -12f, east = 6f, north = -2f;
-            FenceRun("Fence_South", parent, west, east, south, alongX: true, gateNear: FrontDoorX);
-            FenceRun("Fence_West", parent, south, north, west, alongX: false, gateNear: float.NaN);
+            float hw = HouseWidth / 2f, back = HouseDepth / 2f;
+            GameObject gate = FenceRun("Fence_South", parent, YardWest, YardEast, YardSouth, alongX: true, gateNear: FrontDoorX);
+            FenceRun("Fence_West", parent, YardSouth, back, YardWest, alongX: false, gateNear: float.NaN);
+            FenceRun("Fence_East", parent, YardSouth, back, YardEast, alongX: false, gateNear: float.NaN);
+            FenceRun("Fence_NorthWest", parent, YardWest, -hw, back, alongX: true, gateNear: float.NaN); // to the house's corner
+            FenceRun("Fence_NorthEast", parent, hw, YardEast, back, alongX: true, gateNear: float.NaN);
+
+            gate.name = "Yard_Gate";
+            AddInteractable(gate, Definition("Yard_Gate", "Gate", InteractionKind.Inspect,
+                    "The lane back to town. Not until this is settled."),
+                interactionPoint: new Vector3(gate.transform.position.x, 0f, YardSouth + 1.4f));
         }
 
-        private static void FenceRun(string name, Transform parent, float from, float to, float at, bool alongX, float gateNear)
+        /// <summary>One straight run of fence pieces with a blocker behind it. Returns the gate piece, if it has one.</summary>
+        private static GameObject FenceRun(string name, Transform parent, float from, float to, float at, bool alongX, float gateNear)
         {
             const float pieceLength = 1.848f; // Prop_Fence at its prefab scale
             int count = Mathf.Max(1, Mathf.RoundToInt((to - from) / pieceLength));
             float length = (to - from) / count;
             int gate = float.IsNaN(gateNear) ? -1 : Mathf.Clamp(Mathf.RoundToInt((gateNear - from) / length - 0.5f), 0, count - 1);
+            GameObject gatePiece = null;
             for (int i = 0; i < count; i++)
             {
                 float along = from + length * (i + 0.5f);
@@ -319,7 +343,12 @@ namespace RpgGame.Editor
                 GameObject piece = Place(i == gate ? "Prop_FenceGate" : "Prop_Fence", parent, pos, yaw: alongX ? 0f : 90f);
                 piece.name = $"{name}_{i}";
                 piece.transform.localScale = new Vector3(length / pieceLength, 1f, 1f);
+                if (i == gate) gatePiece = piece;
             }
+
+            // Past both ends by a little, so runs and the house's walls overlap at the corners: no gap to slip through.
+            Blocker(name, parent, from - 0.2f, to + 0.2f, at, alongX);
+            return gatePiece;
         }
 
         // ---------- Interactables ----------
@@ -347,7 +376,7 @@ namespace RpgGame.Editor
                 WithActions(Definition("Study_Desk", "Desk", InteractionKind.Inspect,
                     "Aldric's writing desk. On it lie a heavy ledger, a brass inkstand, a small brown bottle, a quill, " +
                     "a candle stub and a stack of letters."),
-                    Item("ledger", "Look at the ledger", "A heavy ledger, open at the last page of accounts, written in a small, neat hand."),
+                    Item("ledger", "Look at the ledger", "A heavy ledger, open at the last page of accounts, written in a small, neat hand. Its pages are dry and stiff at the corners."),
                     Item("inkstand", "Look at the inkstand", "The brass inkstand has gone dark with tarnish.", Clue("tarnished_inkstand")),
                     Item("bottle", "Look at the bottle",
                         "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone.", Clue("heart_tonic")),
@@ -358,9 +387,9 @@ namespace RpgGame.Editor
                         Text = "You hold the bottle to the light, smell the drops and touch one to your tongue.",
                         Clues = new[] { Clue("drops_strength") },
                     },
-                    Item("quill", "Look at the quill", "A goose quill, its nib worn and stained with ink."),
-                    Item("candle", "Look at the candle stub", "A tallow candle burnt down to a stub in a clay holder."),
-                    Item("letters", "Look at the letters", "A small stack of business letters about orders and deliveries of cloth.")),
+                    Item("quill", "Look at the quill", "A goose quill, its nib worn and stained with ink. The feather is brittle and sheds at a touch."),
+                    Item("candle", "Look at the candle stub", "A tallow candle burnt down to a stub in a clay holder. The wax has cracked across the top."),
+                    Item("letters", "Look at the letters", "A small stack of business letters about orders and deliveries of cloth. Their edges are dry and brittle.")),
                 interactionPoint: new Vector3(-3f, 0f, 0.8f));
             GameObject deskModel = Place("Prop_Desk", desk.transform, Vector3.zero);
             deskModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f); // the kit's long table is 2.25 m: too big for the study
@@ -373,21 +402,11 @@ namespace RpgGame.Editor
             inkstand.name = "Inkstand"; // named in the inkstand clue's affected objects
             SitOn(inkstand, deskTop, top: false);
 
-            // Heart drops: their own interactable on the desk (a sibling, so the desk's highlight doesn't include them).
-            // [Medicine] (#30): only while Medicine is trained, like a [Skill] dialogue option.
-            Interactable drops = MakeInteractable("Study_HeartDrops", props, new Vector3(-2.35f, deskTop, 1.75f),
-                WithActions(Definition("Study_HeartDrops", "Heart drops", InteractionKind.Inspect,
-                    "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone.",
-                    Clue("heart_tonic")),
-                    new ObjectAction
-                    {
-                        Id = "examine", Label = "Examine the drops", Skill = new SkillCheck(RpgGame.Investigation.Skill.Medicine),
-                        Text = "You hold the bottle to the light, smell the drops and touch one to your tongue.",
-                        Clues = new[] { Clue("drops_strength") },
-                    }),
-                interactionPoint: new Vector3(-2.3f, 0f, 0.8f));
-            Place("Prop_HeartDrops", drops.transform, Vector3.zero);
-            GenerousClickArea(drops.gameObject, 0.35f); // a small thing clicked directly: no pixel-hunting
+            // The heart drops: a model on the desk, reached through the desk's menu ("Look at the bottle"), not an
+            // interactable of their own (owner, PR #33). Clicking the bottle clicks the desk.
+            GameObject bottle = Place("Prop_HeartDrops", desk.transform, Vector3.zero);
+            bottle.name = "HeartDrops";
+            bottle.transform.position = new Vector3(-2.35f, deskTop, 1.75f);
 
             Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-4.3f, 0f, NorthInner),
                 Definition("Study_Clock", "Wall clock", InteractionKind.Inspect,
@@ -427,7 +446,7 @@ namespace RpgGame.Editor
                     Item("hairbrush", "Look at the hairbrush",
                         "Aldric's hairbrush. Its bristles are completely clean: not a single hair in them.", Clue("picked_hairbrush")),
                     Item("handkerchief", "Look at the handkerchief", "A linen handkerchief, folded and pressed."),
-                    Item("book", "Look at the prayer book", "A small prayer book, its spine cracked from use.")),
+                    Item("book", "Look at the prayer book", "A small prayer book, its pages soft and thumbed from use.")),
                 interactionPoint: new Vector3(-3.4f, 0f, -0.6f));
             GameObject table = Place("Prop_SideTable", sideTable.transform, Vector3.zero);
             GameObject brush = Place("Prop_Hairbrush", sideTable.transform, new Vector3(0.05f, 0f, 0f), yaw: 35f);
@@ -553,7 +572,7 @@ namespace RpgGame.Editor
             string[] parts = value?.Split(':');
             if (parts == null || parts.Length != 2 || !int.TryParse(parts[0], out int h) || !int.TryParse(parts[1], out int m) ||
                 h < 0 || h > 23 || m < 0 || m > 59)
-                throw new InvalidOperationException($"Clue '{clock.Id}' needs a '{StoppedAtFact}' fact like \"9:40\", has \"{value}\".");
+                throw new InvalidOperationException($"Clue '{clock.Id}' needs a '{StoppedAtFact}' fact like \"21:40\", has \"{value}\".");
             return (h, m);
         }
 
@@ -780,18 +799,6 @@ namespace RpgGame.Editor
         /// <summary>A thing on a surface (owner, PR #33): an action shown once the surface has been looked at.</summary>
         private static ObjectAction Item(string id, string label, string text, params ClueDefinition[] clues) =>
             new() { Id = id, Label = label, Text = text, AfterLook = true, Clues = clues };
-
-        /// <summary>
-        /// A small thing clicked directly gets a click area at least <paramref name="min"/> across (owner, PR #33: no
-        /// pixel-hunting), centred on what it shows. The hover label comes with being an interactable.
-        /// </summary>
-        private static void GenerousClickArea(GameObject root, float min)
-        {
-            Bounds b = PlaceholderArtBuilder.RendererBounds(root);
-            var box = root.AddComponent<BoxCollider>();
-            box.center = root.transform.InverseTransformPoint(b.center);
-            box.size = new Vector3(Mathf.Max(b.size.x, min), Mathf.Max(b.size.y, min), Mathf.Max(b.size.z, min));
-        }
 
         /// <summary>An object's actions besides "Look" (#30), set only if the definition has none yet (edited values are kept).</summary>
         private static InteractableDefinition WithActions(InteractableDefinition definition, params ObjectAction[] actions)
@@ -1749,10 +1756,10 @@ namespace RpgGame.Editor
 
             var canvasGo = new GameObject("InteractionUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            // Constant pixel size (owner, PR #33): text stays readable in a small window instead of shrinking with it.
             var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.scaleFactor = 1f;
 
             // Hover label: sized to its text, pivot at the bottom so it sits above the object. Never blocks clicks.
             RectTransform label = UiPanel("HoverLabel", canvasGo.transform, new Color(0.08f, 0.08f, 0.1f, 0.85f), raycastTarget: false);
@@ -1766,48 +1773,49 @@ namespace RpgGame.Editor
             Text labelText = UiText("Text", label, font, 22, FontStyle.Normal, new Color(1f, 0.92f, 0.7f));
             labelText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            // Popup: bottom centre, fixed width, grows with its text. Blocks clicks so clicking it doesn't close it.
-            RectTransform popup = UiPanel("Popup", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.92f), raycastTarget: true);
-            popup.anchorMin = popup.anchorMax = popup.pivot = new Vector2(0.5f, 0f);
-            popup.anchoredPosition = new Vector2(0f, 48f);
-            popup.sizeDelta = new Vector2(760f, 0f);
+            // Popup (owner, PR #33: readable at any window size): bottom right, a fixed readable font size (this canvas
+            // doesn't scale with the screen), one action per row in a list that scrolls only if it must. InteractionUi
+            // fits its width and the list's height to the screen, so it always stays fully on screen.
+            RectTransform popup = UiPanel("Popup", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
+            popup.anchorMin = popup.anchorMax = popup.pivot = new Vector2(1f, 0f);
+            popup.anchoredPosition = new Vector2(-16f, 16f);
+            popup.sizeDelta = new Vector2(560f, 0f);
             var popupLayout = popup.gameObject.AddComponent<VerticalLayoutGroup>();
-            popupLayout.padding = new RectOffset(28, 28, 20, 24);
-            popupLayout.spacing = 10f;
+            popupLayout.padding = new RectOffset(18, 18, 14, 16);
+            popupLayout.spacing = 8f;
             popupLayout.childControlWidth = popupLayout.childControlHeight = true;
             popupLayout.childForceExpandWidth = true;
             popupLayout.childForceExpandHeight = false;
             FitToContent(popup.gameObject, horizontal: false);
-            Text title = UiText("Title", popup, font, 28, FontStyle.Bold, new Color(1f, 0.85f, 0.45f));
-            Text body = UiText("Body", popup, font, 24, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
+            Text title = UiText("Title", popup, font, 24, FontStyle.Bold, new Color(1f, 0.85f, 0.45f));
+            Text body = UiText("Body", popup, font, 19, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
             // The once-only hint that teaches presenting to objects (#30): the investigator's own thought, dimmer.
-            Text hint = UiText("Hint", popup, font, 21, FontStyle.Italic, new Color(0.78f, 0.74f, 0.64f));
+            Text hint = UiText("Hint", popup, font, 17, FontStyle.Italic, new Color(0.78f, 0.74f, 0.64f));
 
-            // The action menu (#30): a row of buttons that wraps, "Look" first.
-            var actionRow = new GameObject("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
-            actionRow.SetParent(popup, false);
-            var rowLayout = actionRow.GetComponent<HorizontalLayoutGroup>();
-            rowLayout.spacing = 10f;
-            rowLayout.childAlignment = TextAnchor.MiddleLeft;
-            rowLayout.childControlWidth = rowLayout.childControlHeight = true;
-            rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = false;
-            RectTransform action = UiPanel("ActionTemplate", actionRow, new Color(0.25f, 0.2f, 0.12f, 0.95f), raycastTarget: true);
+            // The actions: one per row, "Look" first, in a list that scrolls if it can't all fit.
+            (ScrollRect actionScroll, _, RectTransform actionList) =
+                ScrollView("Actions", popup, new Color(0f, 0f, 0f, 0f), new RectOffset(0, 0, 0, 0), 4f);
+            var actionListSize = actionScroll.gameObject.AddComponent<LayoutElement>();
+            actionListSize.preferredHeight = 120f;
+            RectTransform action = UiPanel("ActionTemplate", actionList, new Color(0.25f, 0.2f, 0.12f, 0.95f), raycastTarget: true);
             var actionButton = action.gameObject.AddComponent<Button>();
             actionButton.targetGraphic = action.GetComponent<Image>();
             var actionColors = actionButton.colors;
             actionColors.highlightedColor = new Color(1.4f, 1.3f, 1f);
             actionButton.colors = actionColors;
             var actionLayout = action.gameObject.AddComponent<HorizontalLayoutGroup>();
-            actionLayout.padding = new RectOffset(18, 18, 8, 8);
+            actionLayout.padding = new RectOffset(14, 14, 6, 6);
             actionLayout.childControlWidth = actionLayout.childControlHeight = true;
-            actionLayout.childForceExpandWidth = actionLayout.childForceExpandHeight = false;
-            Text actionLabel = UiText("Label", action, font, 22, FontStyle.Bold, new Color(1f, 0.92f, 0.7f));
-            actionLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            actionLayout.childForceExpandWidth = true;
+            actionLayout.childForceExpandHeight = false;
+            action.gameObject.AddComponent<LayoutElement>().minHeight = 30f;
+            UiText("Label", action, font, 18, FontStyle.Bold, new Color(1f, 0.92f, 0.7f)); // wraps: never wider than its row
             action.gameObject.SetActive(false);
 
-            (Button journalButton, _) = UiButton("PresentFromJournal", popup, "Present something from the journal (J)", font, 20);
-            journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+            (Button journalButton, Text journalLabel) = UiButton("PresentFromJournal", popup, "Present something from the journal (J)", font, 17);
+            journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
             journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 0.95f);
+            journalLabel.fontStyle = FontStyle.Normal;
             popup.gameObject.AddComponent<PresentDropTarget>(); // its target (the PlayerInteractor) is set with the player
 
             var ui = canvasGo.AddComponent<InteractionUi>();
@@ -1817,7 +1825,9 @@ namespace RpgGame.Editor
             SetRef(ui, "_popupTitle", title);
             SetRef(ui, "_popupBody", body);
             SetRef(ui, "_popupHint", hint);
-            SetRef(ui, "_actionParent", actionRow);
+            SetRef(ui, "_actionParent", actionList);
+            SetRef(ui, "_actionScroll", actionScroll);
+            SetRef(ui, "_actionListSize", actionListSize);
             SetRef(ui, "_actionTemplate", actionButton);
             SetRef(ui, "_journalButton", journalButton);
             label.gameObject.SetActive(false);

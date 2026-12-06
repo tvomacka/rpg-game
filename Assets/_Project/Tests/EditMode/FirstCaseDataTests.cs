@@ -60,7 +60,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(clock.Check.HasCheck && clock.Check.Skill == Skill.ArcaneSense, Is.True);
             Assert.That(clock.CheckText, Does.Contain("seized by a draw, not broken"));
             Assert.That(ClueText.BaseText(clock, _case), Does.Contain("twenty to ten"), "The stop time is in the base text, in words");
-            Assert.That(ClueText.FindingText(clock, _case), Does.Not.Contain("twenty to ten").And.Not.Contain("9:40"),
+            Assert.That(ClueText.FindingText(clock, _case), Does.Not.Contain("twenty to ten").And.Not.Contain("21:40").And.Not.Contain("9:40"),
                 "...and not repeated by the finding");
 
             ClueDefinition layers = _case.FindClue("circle_two_layers");
@@ -142,7 +142,8 @@ namespace RpgGame.Tests.EditMode
             static float Hours(string hhmm) => int.Parse(hhmm.Split(':')[0]) + int.Parse(hhmm.Split(':')[1]) / 60f;
             static string FactOf(ClueDefinition c, string key) => c.Facts.First(f => f.Key == key).Value;
 
-            float stopped = Hours(FactOf(_case.FindClue("stopped_clock"), "stopped_at")) + 12f; // "9:40" in the evening
+            Assert.That(FactOf(_case.FindClue("stopped_clock"), "stopped_at"), Is.EqualTo("21:40"), "Times are stored 24-hour (owner, PR #33)");
+            float stopped = Hours(FactOf(_case.FindClue("stopped_clock"), "stopped_at")); // 21:40, the evening
             float arrival = stopped + _case.FindClue("stopped_clock").Trace.AgeHours;           // the next morning
             float wipe = arrival - _case.FindClue("mouldy_shelf").Trace.AgeHours + 24f;         // as a time of day, the night before
             ClueDefinition mira = _case.FindClue("mira_lost_time");

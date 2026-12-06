@@ -112,7 +112,7 @@ namespace RpgGame.Tests.PlayMode
                 byName[it.name] = it;
 
             // Found earlier (no walking needed for the shot): the trace, the drops, the rug and the circle under it.
-            foreach (string name in new[] { "Study_Plants", "Study_Desk", "Study_FarSill", "Study_HeartDrops", "Study_Rug", "Study_ChalkCircle" })
+            foreach (string name in new[] { "Study_Plants", "Study_Desk", "Study_FarSill", "Study_Rug", "Study_ChalkCircle" })
             {
                 Interactable it = byName[name];
                 runner.Inspect(it.Definition.InspectText, it.Definition.Clues);
@@ -393,6 +393,33 @@ namespace RpgGame.Tests.PlayMode
             ui.GetComponent<Canvas>().planeDistance = 1f;
             journal.GetComponent<Canvas>().planeDistance = 0.8f;
             yield return Capture(cam, "030-Rug.png", width: 1920, height: 1080);
+        }
+
+        /// <summary>PR #33: the desk's full menu after looking at it, with Medicine trained; writes 033-DeskMenu.png (1280×720).</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureDeskMenuInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var ui = Object.FindAnyObjectByType<InteractionUi>();
+            var runner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+            runner.Skills.SetRank(RpgGame.Investigation.Skill.Medicine, RpgGame.Investigation.PlayerSkills.TrainedRank);
+            Interactable desk = null;
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                if (it.name == "Study_Desk") desk = it;
+            interactor.Interact(desk);
+            float deadline = Time.time + 15f;
+            while (!ui.IsPopupOpen && Time.time < deadline) yield return null;
+            yield return new WaitForSeconds(1.5f); // camera settles
+
+            Camera cam = Camera.main;
+            var canvas = ui.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 1f;
+            yield return Capture(cam, "033-DeskMenu.png", beforeRender: () => ui.FitToScreen());
         }
 
         /// <summary>The Debug panel open, with ids shown in the journal and the dialogue history; writes 024-Debug.png.</summary>
