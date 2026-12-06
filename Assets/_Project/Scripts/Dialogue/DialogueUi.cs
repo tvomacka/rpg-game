@@ -30,7 +30,7 @@ namespace RpgGame.Dialogue
         public const string LastOptionTag = "last";
         /// <summary>The line tag of the hidden option that leads to the person's reaction to a presented entry.</summary>
         public const string PresentOptionTag = "present";
-        public const string AskedMark = "(asked)";
+        public const string AskedMark = OptionStyle.AskedMark;
         /// <summary>How presenting shows in the history, after "You:".</summary>
         public const string PresentedPrefix = "(Presents) ";
 
@@ -41,8 +41,6 @@ namespace RpgGame.Dialogue
         [SerializeField] private RectTransform? _optionParent;
         [Tooltip("Inactive template, cloned once per option.")]
         [SerializeField] private Button? _optionTemplate;
-        [SerializeField] private Color _askedColor = new(0.62f, 0.6f, 0.56f, 1f);
-        [SerializeField] private Color _optionColor = new(1f, 0.92f, 0.7f, 1f);
         [Tooltip("Opens the journal to present an entry. Optional.")]
         [SerializeField] private Button? _journalButton;
 
@@ -230,8 +228,7 @@ namespace RpgGame.Dialogue
                 int index = _shownOptions.Count - 1;
                 button.name = $"Option{index + 1}";
                 Text label = button.GetComponentInChildren<Text>();
-                label.text = asked ? $"{index + 1}. {text}  {AskedMark}" : $"{index + 1}. {text}";
-                label.color = asked ? _askedColor : _optionColor;
+                OptionStyle.Apply(label, index, text, asked); // the same as an object's actions (owner, PR #33)
                 button.onClick.AddListener(() => Choose(index));
                 button.gameObject.SetActive(true);
                 _optionButtons.Add(button);

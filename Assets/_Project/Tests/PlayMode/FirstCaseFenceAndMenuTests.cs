@@ -164,7 +164,7 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator TheObjectWindow_IsReadableAndOnScreen_AtSmallSizes([ValueSource(nameof(Sizes))] Vector2Int size)
         {
             yield return OpenDesk();
-            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(8), "Look, six things and [Medicine]: " + string.Join(" | ", _ui.ActionLabels));
+            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(9), "Look, six things, [Medicine] and Leave: " + string.Join(" | ", _ui.ActionLabels));
             Assert.That(_ui.PopupHint, Is.Not.Empty);
 
             // A window of the given size, without rendering (batch runs have no graphics): the canvas laid out in world

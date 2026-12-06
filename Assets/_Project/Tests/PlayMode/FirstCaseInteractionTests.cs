@@ -138,7 +138,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_ui.IsPopupOpen, Is.True, "The popup never opened");
             Assert.That(_ui.PopupTitle, Is.EqualTo(clock.DisplayName));
             // Owner (PR #33): Look is all the clock offers, so one click looks at it; no menu.
-            Assert.That(_ui.ActionLabels, Is.Empty, "A menu with nothing but Look");
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Leave" }), "A menu with nothing but Look (Leave is always there)");
             var caseRunner = Object.FindAnyObjectByType<RpgGame.Investigation.CaseRunner>();
             Assert.That(caseRunner.State.HasClue("stopped_clock"), Is.True, "One click didn't look at the clock");
             // M3 appends what the player's skills notice (the clock's Arcane Sense reading) after the object's own text.

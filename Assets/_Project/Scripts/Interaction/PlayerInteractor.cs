@@ -74,7 +74,9 @@ namespace RpgGame.Interaction
         public Interactable MenuTarget => _current;
 
         /// <summary>The action menu's buttons are on screen (more than Look, or a right click).</summary>
-        public bool IsMenuShown => IsPopupOpen && _ui.ActionLabels.Count > 0;
+        public bool IsMenuShown => IsPopupOpen && _menuShown;
+
+        private bool _menuShown; // the window lists the object's actions (more than Look, or a right click); Leave is always there
 
         /// <summary>What the current object offers, as labelled, "Look" first; empty when there is no current object.</summary>
         public List<string> MenuLabels
@@ -183,6 +185,7 @@ namespace RpgGame.Interaction
         private void ClearCurrent()
         {
             _current = null;
+            _menuShown = false;
             _menuActions.Clear();
             ClosePopup();
         }
@@ -268,7 +271,8 @@ namespace RpgGame.Interaction
             bool menu = openMenu || _menuActions.Count > 0;
             ObjectLog.BeginConversation(Key(target)); // a break after what was shown on an earlier visit
             if (hint != null) ObjectLog.AddLine(Key(target), string.Empty, hint, InteractionUi.HintId); // the investigator's thought
-            if (_ui != null) _ui.ShowMenu(target.DisplayName, ObjectLog.History(Key(target)), menu ? MenuLabels : null, i => ChooseAction(i));
+            _menuShown = menu;
+            if (_ui != null) _ui.ShowMenu(target.DisplayName, ObjectLog.History(Key(target)), WindowLabels(), WindowAsked(), ChooseFromWindow);
             if (!menu) Look(target);
         }
 
@@ -277,7 +281,8 @@ namespace RpgGame.Interaction
         {
             if (_current == null || IsPopupOpen || _ui == null) return;
             RefreshMenuActions();
-            _ui.ShowMenu(_current.DisplayName, ObjectLog.History(Key(_current)), _menuActions.Count > 0 ? MenuLabels : null, i => ChooseAction(i));
+            _menuShown |= _menuActions.Count > 0;
+            _ui.ShowMenu(_current.DisplayName, ObjectLog.History(Key(_current)), WindowLabels(), WindowAsked(), ChooseFromWindow);
         }
 
         private void RefreshMenuActions()
@@ -294,9 +299,44 @@ namespace RpgGame.Interaction
         private void RefreshMenuButtons()
         {
             RefreshMenuActions();
-            if (_ui != null && (_ui.ActionLabels.Count > 0 || _menuActions.Count > 0))
-                _ui.SetActions(MenuLabels, i => ChooseAction(i));
+            _menuShown |= _menuActions.Count > 0;
+            if (_ui != null) _ui.SetActions(WindowLabels(), WindowAsked(), ChooseFromWindow);
         }
+
+        /// <summary>
+        /// The window's options: the object's actions when the menu shows, then "Leave", always last (the slot of the
+        /// dialogue's closing option, owner PR #33).
+        /// </summary>
+        private List<string> WindowLabels()
+        {
+            List<string> labels = _menuShown ? MenuLabels : new List<string>();
+            labels.Add(RpgGame.Dialogue.OptionStyle.LeaveLabel);
+            return labels;
+        }
+
+        /// <summary>Per option: done already on this object (per object, per action), so shown dimmed like an asked question.</summary>
+        private List<bool> WindowAsked()
+        {
+            var asked = new List<bool>();
+            InteractableDefinition def = _current != null ? _current.Definition : null;
+            if (_menuShown)
+            {
+                asked.Add(Objects.IsDone(def, ObjectActions.LookId));
+                foreach (ObjectAction a in _menuActions) asked.Add(Objects.IsDone(def, a.Id));
+            }
+
+            asked.Add(false); // Leave
+            return asked;
+        }
+
+        private void ChooseFromWindow(int index)
+        {
+            if (index == WindowLabels().Count - 1) Leave();
+            else ChooseAction(index);
+        }
+
+        /// <summary>"Leave": closes the window and ends the object being the current Present target (Esc only closes it).</summary>
+        public void Leave() => ClearCurrent();
 
         /// <summary>Does the current object's action at <paramref name="index"/> ("Look" is 0). False if there's no such action.</summary>
         public bool ChooseAction(int index)
@@ -314,6 +354,13 @@ namespace RpgGame.Interaction
         /// <summary>Does the first menu action whose label contains <paramref name="label"/> ("Look", "Lift the rug").</summary>
         public bool ChooseAction(string label)
         {
+            if (label == RpgGame.Dialogue.OptionStyle.LeaveLabel)
+            {
+                if (_current == null) return false;
+                Leave();
+                return true;
+            }
+
             List<string> labels = MenuLabels;
             for (int i = 0; i < labels.Count; i++)
                 if (labels[i].Contains(label)) return ChooseAction(i);

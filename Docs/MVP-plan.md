@@ -165,6 +165,9 @@ Each milestone is one PR, playable in the editor when merged.
   code: fixed in size and place, with the object's name, a scrollable history of everything shown about it ("You: Look
   at the ledger" and its description; newest at the bottom, the dialogue's scroll rules), the actions as the options
   below, and the Present line. The one-time hint is a line in that history.
+  Its options are styled by the dialogue's code (`OptionStyle`): numbered, and an action already done on that object is
+  dimmed with "(asked)", stays clickable and keeps its place. The last option is always **"Leave"** (the slot of the
+  dialogue's "That's all for now"): it closes the window and ends the object being the Present target. Esc still works.
 - **One font size for all UI text** (owner, PR #33): the dialogue's size, set once in `UiStyle` (with the canvases'
   shared scaling), and read by the scene builder and the few texts made at runtime.
 - **The yard is fenced on every side** (owner, PR #33): the NavMesh ends at the fence (walkable ground only inside it,

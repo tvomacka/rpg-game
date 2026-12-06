@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RpgGame.Dialogue;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace RpgGame.Interaction
@@ -34,6 +35,7 @@ namespace RpgGame.Interaction
 
         private readonly List<Button> _actionButtons = new();
         private readonly List<string> _actionLabels = new();
+        private readonly List<bool> _actionAsked = new();
         private IReadOnlyList<ConversationEntry> _shown = Array.Empty<ConversationEntry>();
 
         public bool IsHoverLabelVisible => _hoverLabel != null && _hoverLabel.gameObject.activeSelf;
@@ -80,6 +82,8 @@ namespace RpgGame.Interaction
         /// <summary>The action buttons on screen, in order ("Look" first).</summary>
         public IReadOnlyList<string> ActionLabels => _actionLabels;
         public IReadOnlyList<Button> ActionButtons => _actionButtons;
+        /// <summary>For each action on screen: already done, so shown dimmed with "(asked)" (still clickable).</summary>
+        public IReadOnlyList<bool> ActionAsked => _actionAsked;
         public RectTransform PopupRect => _popup != null ? (RectTransform)_popup.transform : null;
         public ConversationHistoryView History => _history;
 
@@ -103,6 +107,15 @@ namespace RpgGame.Interaction
             _hoverLabel.gameObject.SetActive(true);
         }
 
+        /// <summary>Number keys pick an action, as in the dialogue.</summary>
+        private void Update()
+        {
+            Keyboard k = Keyboard.current;
+            if (k == null || !IsPopupOpen) return;
+            for (int i = 0; i < _actionButtons.Count && i < 9; i++)
+                if (k[Key.Digit1 + i].wasPressedThisFrame && _actionButtons[i] != null) _actionButtons[i].onClick.Invoke();
+        }
+
         public void HideHover()
         {
             if (_hoverLabel != null) _hoverLabel.gameObject.SetActive(false);
@@ -113,7 +126,7 @@ namespace RpgGame.Interaction
         {
             if (_popup == null) return;
             _popupTitle.text = title;
-            SetActions(null, null);
+            SetActions(null, null, null);
             if (_journalButton != null) _journalButton.gameObject.SetActive(false);
             _popup.SetActive(true);
             ShowHistory(new[] { new ConversationEntry { Kind = ConversationEntryKind.Line, Text = body ?? string.Empty } }, jumpToNewest: true);
@@ -123,11 +136,12 @@ namespace RpgGame.Interaction
         /// An object's window: its name, what was shown about it so far, one button per action (none when Look is all it
         /// offers and it is looked at straight away), and the way to the journal to present something to it.
         /// </summary>
-        public void ShowMenu(string title, IReadOnlyList<ConversationEntry> history, IReadOnlyList<string> actions, Action<int> onChoose)
+        public void ShowMenu(string title, IReadOnlyList<ConversationEntry> history, IReadOnlyList<string> actions,
+                             IReadOnlyList<bool> asked, Action<int> onChoose)
         {
             if (_popup == null) return;
             _popupTitle.text = title;
-            SetActions(actions, onChoose);
+            SetActions(actions, asked, onChoose);
             if (_journalButton != null) _journalButton.gameObject.SetActive(true);
             _popup.SetActive(true);
             ShowHistory(history, jumpToNewest: true);
@@ -140,8 +154,11 @@ namespace RpgGame.Interaction
             if (_history != null && IsPopupOpen) _history.Show(_shown, null, jumpToNewest);
         }
 
-        /// <summary>Replaces the action buttons. Null or empty: none.</summary>
-        public void SetActions(IReadOnlyList<string> labels, Action<int> onChoose)
+        /// <summary>
+        /// Replaces the action buttons, styled as the dialogue's options (<see cref="OptionStyle"/>): numbered, and those
+        /// in <paramref name="asked"/> dimmed with "(asked)", still clickable, in their place. Null or empty: none.
+        /// </summary>
+        public void SetActions(IReadOnlyList<string> labels, IReadOnlyList<bool> asked, Action<int> onChoose)
         {
             foreach (Button b in _actionButtons)
                 if (b != null)
@@ -151,17 +168,20 @@ namespace RpgGame.Interaction
                 }
             _actionButtons.Clear();
             _actionLabels.Clear();
+            _actionAsked.Clear();
             bool any = labels != null && labels.Count > 0;
             if (_actionParent != null) _actionParent.gameObject.SetActive(any);
             if (!any) return;
 
             for (int i = 0; i < labels.Count; i++)
             {
+                bool done = asked != null && i < asked.Count && asked[i];
                 _actionLabels.Add(labels[i]);
+                _actionAsked.Add(done);
                 if (_actionTemplate == null || _actionParent == null) continue;
                 Button button = Instantiate(_actionTemplate, _actionParent);
                 button.name = $"Action{i + 1}";
-                button.GetComponentInChildren<Text>().text = labels[i];
+                OptionStyle.Apply(button.GetComponentInChildren<Text>(), i, labels[i], done);
                 int index = i;
                 button.onClick.AddListener(() => onChoose?.Invoke(index));
                 button.gameObject.SetActive(true);
