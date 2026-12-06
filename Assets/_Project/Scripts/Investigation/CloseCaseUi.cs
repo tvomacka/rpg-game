@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace RpgGame.Investigation
 {
     /// <summary>
-    /// Closing the case (M5): the "Close the case" panel opened from the journal, the "Are you sure?" question, and the
-    /// ending screen with its restart.
+    /// Closing the case (M5): the "Close the case" panel, opened at the gate ("Close the case and give your account", owner PR #33;
+    /// the debug panel's Case section can open it too), the "Are you sure?" question, and the ending screen with its restart.
     /// <para>
     /// The panel never gives the answer away (owner rule): the player names a culprit and builds the method from a few
     /// independent questions. Every list comes from the case definition when the scene starts, all options there from
@@ -26,7 +26,7 @@ namespace RpgGame.Investigation
         [SerializeField] private JournalUi _journal;
         [Tooltip("Ended when the panel opens: closing the case isn't done mid-conversation.")]
         [SerializeField] private RpgGame.Dialogue.CaseDialogue _dialogue;
-        [Tooltip("The journal's \"Close the case\" button.")]
+        [Tooltip("Optional: a button that opens the panel. Since PR #33 the gate opens it; the journal has none.")]
         [SerializeField] private Button _openButton;
 
         [Header("Panel")]

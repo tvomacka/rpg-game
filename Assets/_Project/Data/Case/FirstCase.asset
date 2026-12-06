@@ -33,6 +33,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a1c4e7f02b3d4c5e8f9a0b1c2d3e4f51, type: 2}
   - {fileID: 11400000, guid: b2d5f8013c4e4d6f9a0b1c2d3e4f5a62, type: 2}
   - {fileID: 11400000, guid: c3e6a9124d5f4e7a8b1c2d3e4f5a6b73, type: 2}
+  - {fileID: 11400000, guid: d5486b642e9d45cd81227f8d813a3719, type: 2}
+  - {fileID: 11400000, guid: b517e941039046b18dfbf31a2976ca9e, type: 2}
+  - {fileID: 11400000, guid: 16ae026db6864f8cbd23a86895d72873, type: 2}
+  - {fileID: 11400000, guid: f0794fd9fc3142c5a690ccd6196e96a4, type: 2}
+  - {fileID: 11400000, guid: 358c21ed530947c5a6a42518d83bd72e, type: 2}
   Topics:
   - Id: herbs_desk_window
     Title: "The herbs by the desk window"
@@ -53,14 +58,18 @@ MonoBehaviour:
   - Id: rug
     Title: "The rug"
     Lines:
+    - {fileID: 11400000, guid: d5486b642e9d45cd81227f8d813a3719, type: 2}
+    - {fileID: 11400000, guid: b517e941039046b18dfbf31a2976ca9e, type: 2}
     - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
     - {fileID: 11400000, guid: 09fde03cf1c8459898db79736dd30964, type: 2}
   - Id: aldric_heart
     Title: "Aldric's heart"
     Lines:
     - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}
+    - {fileID: 11400000, guid: 16ae026db6864f8cbd23a86895d72873, type: 2}
     - {fileID: 11400000, guid: 2df6b07dd19044d892c49a7f434d542a, type: 2}
     - {fileID: 11400000, guid: a1c4e7f02b3d4c5e8f9a0b1c2d3e4f51, type: 2}
+    - {fileID: 11400000, guid: f0794fd9fc3142c5a690ccd6196e96a4, type: 2}
     - {fileID: 11400000, guid: b2d5f8013c4e4d6f9a0b1c2d3e4f5a62, type: 2}
   - Id: hairbrush
     Title: "Aldric's hairbrush"
@@ -74,6 +83,7 @@ MonoBehaviour:
     Title: "Mira: the night before last"
     Lines:
     - {fileID: 11400000, guid: 5f75507909b144d49585fb406ec44508, type: 2}
+    - {fileID: 11400000, guid: 358c21ed530947c5a6a42518d83bd72e, type: 2}
   - Id: hollen_evening
     Title: "Hollen's evening"
     Lines:

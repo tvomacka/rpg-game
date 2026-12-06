@@ -20,6 +20,8 @@ namespace RpgGame.Tests.EditMode
             "heart_tonic", "picked_hairbrush", "mouldy_shelf", "brazier_papers",
             "mira_lost_time", "mira_heart_drops", "hollen_alibi", "chalk_dust_boots", "hollen_tailors_chalk",
             "hollen_heart", "contradiction_heart", "contradiction_chalk",
+            // #30: the rug looked at and Mira on it; the new skill findings
+            "rug_askew", "mira_rug_beaten", "drops_strength", "hollen_flush", "mira_aftertrace",
         };
 
         private CaseDefinition _case;
@@ -47,8 +49,9 @@ namespace RpgGame.Tests.EditMode
             Assert.That(_case.Clues.Select(c => c.Id), Is.Unique);
 
         [Test]
-        public void OnlyTheTwoLayerReading_IsOptional() =>
-            Assert.That(_case.Clues.Where(c => c.Optional).Select(c => c.Id), Is.EqualTo(new[] { "circle_two_layers" }));
+        public void OnlyTheExtraSkillReadings_AreOptional() =>
+            Assert.That(_case.Clues.Where(c => c.Optional).Select(c => c.Id),
+                Is.EquivalentTo(new[] { "circle_two_layers", "drops_strength", "hollen_flush", "mira_aftertrace" }));
 
         [Test]
         public void TheArcaneSenseChecks_AreOnTheClockAndTheCircle()
@@ -57,7 +60,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(clock.Check.HasCheck && clock.Check.Skill == Skill.ArcaneSense, Is.True);
             Assert.That(clock.CheckText, Does.Contain("seized by a draw, not broken"));
             Assert.That(ClueText.BaseText(clock, _case), Does.Contain("twenty to ten"), "The stop time is in the base text, in words");
-            Assert.That(ClueText.FindingText(clock, _case), Does.Not.Contain("twenty to ten").And.Not.Contain("9:40"),
+            Assert.That(ClueText.FindingText(clock, _case), Does.Not.Contain("twenty to ten").And.Not.Contain("21:40").And.Not.Contain("9:40"),
                 "...and not repeated by the finding");
 
             ClueDefinition layers = _case.FindClue("circle_two_layers");
@@ -139,7 +142,8 @@ namespace RpgGame.Tests.EditMode
             static float Hours(string hhmm) => int.Parse(hhmm.Split(':')[0]) + int.Parse(hhmm.Split(':')[1]) / 60f;
             static string FactOf(ClueDefinition c, string key) => c.Facts.First(f => f.Key == key).Value;
 
-            float stopped = Hours(FactOf(_case.FindClue("stopped_clock"), "stopped_at")) + 12f; // "9:40" in the evening
+            Assert.That(FactOf(_case.FindClue("stopped_clock"), "stopped_at"), Is.EqualTo("21:40"), "Times are stored 24-hour (owner, PR #33)");
+            float stopped = Hours(FactOf(_case.FindClue("stopped_clock"), "stopped_at")); // 21:40, the evening
             float arrival = stopped + _case.FindClue("stopped_clock").Trace.AgeHours;           // the next morning
             float wipe = arrival - _case.FindClue("mouldy_shelf").Trace.AgeHours + 24f;         // as a time of day, the night before
             ClueDefinition mira = _case.FindClue("mira_lost_time");
@@ -240,7 +244,10 @@ namespace RpgGame.Tests.EditMode
             foreach (var kv in owners)
             {
                 var d = AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>($"Assets/_Project/Data/Interactables/{kv.Key}.asset");
-                Assert.That(d.Clues.Select(c => c.Id), Is.EqualTo(new[] { kv.Value }), kv.Key);
+                // Owner (PR #33): these are containers now; each trace is one thing on them, found from their menu.
+                var found = d.Clues.Concat(d.Actions.SelectMany(x => x.Clues)).Select(c => c.Id).Distinct();
+                Assert.That(found, Does.Contain(kv.Value), kv.Key);
+                Assert.That(found.Where(id => owners.ContainsValue(id)), Is.EqualTo(new[] { kv.Value }), $"{kv.Key} holds another of the traces");
             }
         }
 
@@ -278,7 +285,8 @@ namespace RpgGame.Tests.EditMode
                     $"'{clue.Id}' finding \"{finding}\" repeats what the player already reads");
             }
 
-            Assert.That(checkedFindings, Is.EqualTo(4), "The clock, the circle's layers, Mira and the dust on Hollen's boots have skill findings");
+            Assert.That(checkedFindings, Is.EqualTo(7), "The clock, the circle's layers, Mira and the dust on Hollen's boots have skill " +
+                "findings; #30 adds Medicine on the drops and on Hollen, and Arcane Sense on Mira");
         }
 
         [Test]

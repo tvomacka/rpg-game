@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bb1b81b3506a9c4995ee6bcd0a11d55, type: 3}
+  m_Name: Yard_Gate
+  m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
+  DisplayName: Gate
+  Action: 0
+  InspectText: The lane back to town. When I've seen enough, this is where I leave
+    and give my account.
+  Clues: []
+  Actions:
+  - Id: account
+    Label: Close the case and give your account
+    Text: You take a last look back at the house and gather your thoughts.
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 0
+    LookTextAfter: 
+  DialogueNode: 

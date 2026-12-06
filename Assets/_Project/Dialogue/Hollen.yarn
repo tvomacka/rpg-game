@@ -9,6 +9,8 @@ title: Hollen
 ---
 // the dust was read with Arcane Sense: that option stays (asked)
 <<declare $sensed_dust = false>>
+// he was watched with Medicine while the heart came up (#30): that option stays (asked)
+<<declare $watched_hollen = false>>
 // irrelevant entries shown in a row, this conversation (see Hollen_Present_Other)
 <<declare $hollen_patience = 0>>
 <<set $hollen_patience to 0>>
@@ -67,6 +69,21 @@ title: Hollen_Heart
 ---
 // An ordinary question (owner, PR #25): his answer isn't journaled. Presenting Mira's word records it, side by side.
 Hollen: His heart? Aldric was {fact("hollen_on_heart")}. He never said a word to me about it.
+<<jump Hollen_HeartWatch>>
+===
+
+title: Hollen_HeartWatch
+---
+// [Medicine] (#30) while the heart comes up, only when trained: what his body does as he answers. An observation, never a verdict.
+<<if skill("Medicine") and (not has_clue("hollen_flush") or $watched_hollen)>>
+    -> \[Medicine\] (Watch him as he says it.)
+        <<set $watched_hollen to true>>
+        <<add_clue "hollen_flush">>
+        <<if has_finding("hollen_flush")>>
+            {finding("hollen_flush")}
+        <<endif>>
+    -> (Let it pass.)
+<<endif>>
 <<jump Hollen_Ask>>
 ===
 
@@ -105,7 +122,7 @@ title: Hollen_Present
     <<jump Hollen_Present_Dust>>
 <<elseif presented() == "rug">>
     <<set $hollen_patience to 0>>
-    <<jump Hollen_Present_Circle>>
+    <<jump Hollen_Present_Rug>>
 <<elseif presented() == "brazier_papers">>
     <<set $hollen_patience to 0>>
     <<jump Hollen_Present_Loan>>
@@ -144,6 +161,22 @@ Hollen: His heart? Aldric was {fact("hollen_on_heart")}. He never said a word to
 <<if has_clue("mira_heart_drops")>>
     <<add_clue "contradiction_heart">>
 <<endif>>
+<<jump Hollen_HeartWatch>>
+===
+
+title: Hollen_Present_Rug
+---
+// "The rug" (#30): with the circle in it, he answers the circle; otherwise it's only a rug to him.
+<<if has_clue("chalk_circle")>>
+    <<jump Hollen_Present_Circle>>
+<<else>>
+    <<jump Hollen_Present_RugItself>>
+<<endif>>
+===
+
+title: Hollen_Present_RugItself
+---
+Hollen: His rug? I couldn't tell you the colour of it, Investigator. I came here for the accounts.
 <<jump Hollen_Ask>>
 ===
 

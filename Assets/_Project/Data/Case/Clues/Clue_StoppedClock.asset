@@ -16,7 +16,7 @@ MonoBehaviour:
   Text: "The wall clock beside the desk stopped at {time:stopped_at}. Its spring is seized solid."
   Facts:
   - Key: stopped_at
-    Value: "9:40"
+    Value: "21:40"
   Optional: 0
   Check:
     HasCheck: 1

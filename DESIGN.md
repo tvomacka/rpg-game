@@ -23,6 +23,20 @@ What every feature is measured against. If a feature serves none of these, it wa
    dungeons are found by paying attention — a rumour, a clue, an odd detail — not by map markers.
 4. **Character is skills, not class.** Who you are is your race, attributes, skills and perks.
 
+## Design principles
+
+> The owner's standing rules (2026-12-06). Every feature and every line of content follows them. Unnumbered, so the section numbers others refer to stay as they are.
+
+- **Consistency:** if two parts of the game work in a similar way, they look and behave the same as far as possible (the object window is the dialogue window; one text size everywhere; done options dimmed in both).
+- **Observations only:** the game never states conclusions; only the ending says what happened.
+- **Neutral titles:** journal topics and objects are named by person, place or thing, never by what they mean.
+- **Gradual build-up:** nothing important is handed over at the first touch; ordinary things add nothing to the journal on their own.
+- **Facts live once:** facts live once in data and are filled into texts; times are written in words.
+- **Skill findings add only what the skill reveals,** never a repeat of what anyone can see.
+- **No pixel-hunting:** surfaces holding small things list them, with ordinary things among them.
+- **No fake exits or doors:** anything that looks usable either works or says in character why not.
+- **The interface never leaks information:** asked options are dimmed, never removed or re-lit.
+
 ## 3. Rules of magic
 
 > Agreed with the owner 2026-11-27. Every case must be solvable using only these rules, and no case may rely on magic that breaks them. If a story needs a new rule, add it here first.
@@ -213,7 +227,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 ## 12. Open questions
 
 1. **Final lists** of races, attributes and skills (investigation skills first).
-2. ~~**Deduction UI:** how the player states a conclusion~~ Decided: the "Close the case" panel in the journal (Docs/MVP-plan.md, M5).
+2. ~~**Deduction UI:** how the player states a conclusion~~ Decided: the "Close the case" panel (Docs/MVP-plan.md, M5), opened at the gate in the MVP.
 3. **Region travel:** walk to the edge, or a travel map between known places?
 
 ## 13. Decision log
@@ -252,6 +266,8 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-03 | Confronting is presenting a journal entry in conversation (#24); it replaces clue-gated confrontation options. Contradictions are recorded side by side as observations, never as conclusions. |
 | 2026-12-03 | Closing a case (#7): the player names a culprit and builds the method from independent parts (how it fired, school, target, what killed him). Every option is there from the start and none is unlocked by clues, so the panel never gives the answer away. Only the ending states what happened. |
 | 2026-12-03 | The journal is topic-based (#29): one entry per subject with a neutral title (a person, place or object), gaining lines as the investigation goes on: observations, statements (who said it), skill findings and contradictions (two statements side by side, no verdict). One notification per event. Presenting presents a topic, and a reaction may depend on which lines it has. |
+| 2026-12-06 | "Design principles" section added after the pillars: the owner's standing rules (consistency, observations only, neutral titles, gradual build-up, facts live once, skill findings add only what the skill reveals, no pixel-hunting, no fake exits, the interface never leaks information). |
+| 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Close the case and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
 
 ## 14. Influences
 

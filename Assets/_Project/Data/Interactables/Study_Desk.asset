@@ -12,9 +12,106 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6bb1b81b3506a9c4995ee6bcd0a11d55, type: 3}
   m_Name: Study_Desk
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
-  DisplayName: Desk with ledger
+  DisplayName: Desk
   Action: 0
-  InspectText: Aldric's writing desk. A heavy ledger lies open on it. The brass inkstand
-    beside it has gone dark with tarnish.
-  Clues:
-  - {fileID: 11400000, guid: 829ffd7953454c7ebffe437e8c63211a, type: 2}
+  InspectText: Aldric's writing desk. On it lie a heavy ledger, a brass inkstand,
+    a small brown bottle, a quill, a candle stub and a stack of letters.
+  Clues: []
+  Actions:
+  - Id: ledger
+    Label: Look at the ledger
+    Text: "A heavy ledger, open at the last page of accounts, written in a small, neat hand. Its pages are dry and stiff at the corners."
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: inkstand
+    Label: Look at the inkstand
+    Text: The brass inkstand has gone dark with tarnish.
+    Clues:
+    - {fileID: 11400000, guid: 829ffd7953454c7ebffe437e8c63211a, type: 2}
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: bottle
+    Label: Look at the bottle
+    Text: 'A small brown bottle with a healer''s label: "{label}" {Amount} of it
+      is gone.'
+    Clues:
+    - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: examine_bottle
+    Label: Examine the bottle
+    Text: You hold the bottle to the light, smell the drops and touch one to your
+      tongue.
+    Clues:
+    - {fileID: 11400000, guid: 16ae026db6864f8cbd23a86895d72873, type: 2}
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 1
+      Skill: 1
+      MinRank: 1
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: quill
+    Label: Look at the quill
+    Text: "A goose quill, its nib worn and stained with ink. The feather is brittle and sheds at a touch."
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: candle
+    Label: Look at the candle stub
+    Text: "A tallow candle burnt down to a stub in a clay holder. The wax has cracked across the top."
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  - Id: letters
+    Label: Look at the letters
+    Text: "A small stack of business letters about orders and deliveries of cloth. Their edges are dry and brittle."
+    Clues: []
+    UnlockedBy: []
+    UnlockText: 
+    Skill:
+      HasCheck: 0
+      Skill: 0
+      MinRank: 0
+    Once: 0
+    AfterLook: 1
+    LookTextAfter: 
+  DialogueNode: 

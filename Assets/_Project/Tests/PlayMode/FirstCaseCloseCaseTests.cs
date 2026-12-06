@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace RpgGame.Tests.PlayMode
 {
     /// <summary>
-    /// Closing the case (M5) in the real scene: the panel opens from the journal, confirming asks once more, the ending
+    /// Closing the case (M5) in the real scene: the panel opens at the gate (owner, PR #33), confirming asks once more, the ending
     /// shows on screen, and restarting reloads the scene with a fresh case (no stale Yarn registry). The Debug panel's
     /// Case section.
     /// </summary>
@@ -24,8 +24,17 @@ namespace RpgGame.Tests.PlayMode
             return ui;
         }
 
-        private Button JournalCloseCaseButton() =>
-            _journal.GetComponentsInChildren<Button>(true).Single(b => b.name == "CloseCaseButton");
+        /// <summary>Walks to the gate and opens its window (it offers an action, so its menu shows).</summary>
+        private IEnumerator OpenGate()
+        {
+            RpgGame.Interaction.Interactable gate = Find("Yard_Gate");
+            _interactor.CancelAndDismiss();
+            Assert.That(_interactor.Interact(gate), Is.True);
+            yield return Until(() => _interactor.IsPopupOpen, 25f, "The gate's window never opened");
+            Assert.That(_interactor.MenuLabels, Does.Contain(GiveAccount));
+        }
+
+        private const string GiveAccount = "Close the case and give your account";
 
         private static void Click(Button b)
         {
@@ -45,17 +54,21 @@ namespace RpgGame.Tests.PlayMode
             { ("firing", "triggered"), ("school", "life"), ("target", "aldric"), ("cause", "weakness") };
 
         [UnityTest, Timeout(30000)]
-        public IEnumerator ThePanel_OpensFromTheJournal_AndConfirmingAsksOnceMore()
+        public IEnumerator ThePanel_OpensAtTheGate_AndConfirmingAsksOnceMore()
         {
             CloseCaseUi ui = CloseCase();
             Assert.That(ui.IsOpen || ui.IsEndingShown, Is.False, "Nothing of it shows at the start");
+            // The debug panel shares the journal's canvas and keeps its own shortcut to the panel; nothing else may open it.
+            Assert.That(_journal.GetComponentsInChildren<Button>(true)
+                    .Where(b => b.GetComponentInParent<DebugPanel>(true) == null)
+                    .Any(b => b.name == "CloseCaseButton" || b.GetComponentInChildren<Text>(true)?.text.Contains("Close the case") == true),
+                Is.False, "The journal still has a Close the case button (owner, PR #33: the gate is the only way)");
 
-            _journal.Open();
+            yield return OpenGate();
+            Assert.That(ui.IsOpen, Is.False, "Reaching the gate opened the panel by itself");
+            Assert.That(_interactor.ChooseAction(GiveAccount), Is.True);
             yield return null;
-            Click(JournalCloseCaseButton());
-            yield return null;
-            Assert.That(ui.IsOpen, Is.True, "The journal's button didn't open the panel");
-            Assert.That(_journal.IsOpen, Is.False, "The journal should step aside");
+            Assert.That(ui.IsOpen, Is.True, "The gate's action didn't open the panel");
             Assert.That(ui.CloseCaseButton.interactable, Is.False, "Closing needs a culprit and every part of the method");
 
             Pick(ui, "hollen", RightMethod.Take(3).ToArray());
@@ -89,6 +102,26 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(ui.EndingTitleText, Is.EqualTo("Justice for Aldric"));
             Assert.That(ui.EndingBodyText, Is.EqualTo(CaseEndings.Text(_case.Definition.FindEnding("right"), _case.Definition)));
             Assert.That(ui.EndingBodyText, Does.Contain(ClueFacts.Resolve("{time:stopped_at}", _case.Definition)), "Its facts come from the data");
+        }
+
+        /// <summary>
+        /// The gate only ends the case through its action (owner, PR #33): looking at it, its Look line (how you finish,
+        /// in the investigator's voice) and "Step away" never open the panel or end anything.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator LookingAtTheGate_AndLeavingIt_EndNothing()
+        {
+            CloseCaseUi ui = CloseCase();
+            yield return OpenGate();
+            Assert.That(_interactor.ChooseAction("Look"), Is.True);
+            yield return null;
+            Assert.That(Object.FindAnyObjectByType<RpgGame.Interaction.InteractionUi>().PopupBody,
+                Is.EqualTo("The lane back to town. When I've seen enough, this is where I leave and give my account."));
+            Assert.That(_interactor.ChooseAction("Step away"), Is.True, "No Step away on the gate");
+            yield return null;
+            Assert.That(_interactor.IsPopupOpen, Is.False, "Step away didn't close the gate's window");
+            Assert.That(ui.IsOpen || ui.IsConfirming || ui.IsEndingShown, Is.False, "Leaving the gate's window ended something");
+            Assert.That(ui.ClosedWith, Is.Null);
         }
 
         /// <summary>Owner rule: the lists don't grow, shrink or change as clues are found, and all of it is there from the start.</summary>

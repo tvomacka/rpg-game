@@ -49,9 +49,29 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "ActionMenu",
+                    "type": "Button",
+                    "id": "3f6a2c1e-8d4b-4f5a-9b1e-2a7c9d0e1f07",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
+                {
+                    "name": "",
+                    "id": "3f6a2c1e-8d4b-4f5a-9b1e-2a7c9d0e1f17",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "ActionMenu",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
                 {
                     "name": "",
                     "id": "3f6a2c1e-8d4b-4f5a-9b1e-2a7c9d0e1f11",

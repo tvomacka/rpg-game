@@ -122,7 +122,9 @@ namespace RpgGame.Tests.PlayMode
             foreach (Transform t in walls.GetComponentsInChildren<Transform>())
                 Assert.That(t.name, Does.Not.Contain("Doorway"), $"'{t.name}' is a door in a wall");
 
-            Vector3[] outside = { new(7f, 0f, 0f), new(7f, 0f, 2f), new(0f, 0f, 5f), new(-3f, 0f, 5f), new(3f, 0f, 5f) };
+            // Since PR #33 the yard is fenced and behind the house is outside it: from the strip east of the house and from
+            // the yard, the path still goes round to the front door.
+            Vector3[] outside = { new(6.2f, 0f, 0f), new(6.2f, 0f, 2f), new(-8f, 0f, -2f), new(3f, 0f, -6f), new(6.2f, 0f, -8f) };
             Vector3[] inside = { FirstCaseMovementTests.KitchenPoint, FirstCaseMovementTests.StudyPoint };
             foreach (Vector3 from in outside)
             foreach (Vector3 to in inside)
