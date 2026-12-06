@@ -104,7 +104,7 @@ namespace RpgGame.Dialogue
             label.transform.SetParent(rect, false);
             Text source = GetComponentInChildren<Text>();
             label.font = source != null ? source.font : null;
-            label.fontSize = 22;
+            label.fontSize = UiStyle.FontSize;
             label.fontStyle = FontStyle.Bold;
             label.color = new Color(1f, 0.92f, 0.7f);
             label.raycastTarget = false;

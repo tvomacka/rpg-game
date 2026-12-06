@@ -230,7 +230,7 @@ namespace RpgGame.Dialogue
                 int index = _shownOptions.Count - 1;
                 button.name = $"Option{index + 1}";
                 Text label = button.GetComponentInChildren<Text>();
-                label.text = asked ? $"{index + 1}. {text}  <size=18>{AskedMark}</size>" : $"{index + 1}. {text}";
+                label.text = asked ? $"{index + 1}. {text}  {AskedMark}" : $"{index + 1}. {text}";
                 label.color = asked ? _askedColor : _optionColor;
                 button.onClick.AddListener(() => Choose(index));
                 button.gameObject.SetActive(true);

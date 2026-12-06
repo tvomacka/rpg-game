@@ -121,7 +121,7 @@ namespace RpgGame.Investigation
         {
             if (_presentLabel == null) return;
             string label = DebugIds.Link(PresentLabel, TopicId);
-            _presentLabel.text = _presented ? $"{label}  <size=16>{PresentedMark}</size>" : label;
+            _presentLabel.text = _presented ? $"{label}  {PresentedMark}" : label;
             _presentLabel.color = _presented ? _presentedColor : _presentColor;
             if (_presentButton != null && _presentButton.TryGetComponent(out LayoutElement size))
                 size.preferredWidth = Mathf.Max(190f, _presentLabel.preferredWidth + 24f); // the debug view's longer label fits

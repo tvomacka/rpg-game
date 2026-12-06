@@ -58,6 +58,14 @@ namespace RpgGame.Interaction
         public ObjectActions Objects { get; } = new();
 
         /// <summary>
+        /// What was shown about each object and what the player did with it, as the dialogue keeps what was said (owner,
+        /// PR #33): the object window's history. Keyed by the object's scene name.
+        /// </summary>
+        public RpgGame.Dialogue.ConversationLog ObjectLog { get; } = new();
+
+        private static string Key(Interactable target) => target.name;
+
+        /// <summary>
         /// The object last used, and so the current Present target; null when none (walked away, clicked something else).
         /// </summary>
         public Interactable CurrentObject => _current;
@@ -258,7 +266,9 @@ namespace RpgGame.Interaction
             string hint = Objects.TryShowPresentHint(journalHasSomething) ? _settings.PresentHint : null;
             RefreshMenuActions();
             bool menu = openMenu || _menuActions.Count > 0;
-            if (_ui != null) _ui.ShowMenu(target.DisplayName, menu ? MenuLabels : null, i => ChooseAction(i), hint);
+            ObjectLog.BeginConversation(Key(target)); // a break after what was shown on an earlier visit
+            if (hint != null) ObjectLog.AddLine(Key(target), string.Empty, hint, InteractionUi.HintId); // the investigator's thought
+            if (_ui != null) _ui.ShowMenu(target.DisplayName, ObjectLog.History(Key(target)), menu ? MenuLabels : null, i => ChooseAction(i));
             if (!menu) Look(target);
         }
 
@@ -267,7 +277,7 @@ namespace RpgGame.Interaction
         {
             if (_current == null || IsPopupOpen || _ui == null) return;
             RefreshMenuActions();
-            _ui.ShowMenu(_current.DisplayName, _menuActions.Count > 0 ? MenuLabels : null, i => ChooseAction(i), null);
+            _ui.ShowMenu(_current.DisplayName, ObjectLog.History(Key(_current)), _menuActions.Count > 0 ? MenuLabels : null, i => ChooseAction(i));
         }
 
         private void RefreshMenuActions()
@@ -295,6 +305,7 @@ namespace RpgGame.Interaction
             RefreshMenuActions();
             if (index < 0 || index > _menuActions.Count) return false;
             EnsurePopup();
+            ObjectLog.AddChoice(Key(_current), MenuLabels[index]); // "You: Look at the ledger", as in a conversation
             if (index == 0) Look(_current);
             else Do(_current, _menuActions[index - 1]);
             return true;
@@ -314,7 +325,7 @@ namespace RpgGame.Interaction
             InteractableDefinition def = target.Definition;
             string text = Objects.LookText(def); // follows the object's state (#30: the rug, once lifted)
             string body = _case != null && def != null ? _case.Inspect(text, def.Clues) : text;
-            if (_ui != null) _ui.SetBody(body);
+            Describe(target, body);
             Objects.MarkDone(def, ObjectActions.LookId); // things on a surface are offered from now on
             Notify(target, ObjectActions.LookId);
             RefreshMenuButtons();
@@ -324,9 +335,16 @@ namespace RpgGame.Interaction
         {
             string body = _case != null ? _case.Inspect(action.Text, action.Clues) : action.Text;
             Objects.MarkDone(target.Definition, action.Id);
-            if (_ui != null) _ui.SetBody(body);
+            Describe(target, body);
             Notify(target, action.Id);
             RefreshMenuButtons();
+        }
+
+        /// <summary>A description joins the object's history, newest at the bottom (the window scrolls to it).</summary>
+        private void Describe(Interactable target, string text)
+        {
+            ObjectLog.AddLine(Key(target), string.Empty, text);
+            if (_ui != null) _ui.ShowHistory(ObjectLog.History(Key(target)));
         }
 
         private static void Notify(Interactable target, string actionId)
@@ -354,11 +372,13 @@ namespace RpgGame.Interaction
         {
             if (!CanPresent || !_case.State.HasTopic(_case.Definition.FindTopic(topicId))) return false;
             EnsurePopup();
+            ObjectLog.AddChoice(Key(_current), RpgGame.Dialogue.DialogueUi.PresentedPrefix +
+                                               ClueText.Title(_case.Definition.FindTopic(topicId), _case.Definition), "present:" + topicId);
             ObjectPresentOutcome outcome = Objects.Present(_current.Definition, topicId, out ObjectAction action);
             string body = outcome == ObjectPresentOutcome.Nothing || action == null
                 ? _settings.NothingComesOfIt
                 : ClueFacts.Resolve(action.UnlockText, _case.Definition, action.Clues);
-            if (_ui != null) _ui.SetBody(body);
+            Describe(_current, body);
             RefreshMenuButtons();
             return true;
         }

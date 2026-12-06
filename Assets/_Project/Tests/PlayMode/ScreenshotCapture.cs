@@ -419,7 +419,7 @@ namespace RpgGame.Tests.PlayMode
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cam;
             canvas.planeDistance = 1f;
-            yield return Capture(cam, "033-DeskMenu.png", beforeRender: () => ui.FitToScreen());
+            yield return Capture(cam, "033-DeskMenu.png");
         }
 
         /// <summary>The Debug panel open, with ids shown in the journal and the dialogue history; writes 024-Debug.png.</summary>

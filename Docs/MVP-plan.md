@@ -161,8 +161,12 @@ Each milestone is one PR, playable in the editor when merged.
 - The ordinary things on the desk, close to the circle, show the draw (rule 8, dead organic matter): the ledger's pages
   dry and stiff, the quill brittle, the candle's wax cracked, the letters' edges brittle. Observations only, recorded
   nowhere. Ordinary things away from the circle (the side table, the far sill) are normal.
-- The action menu stays readable in a small window (owner, PR #33): a fixed font size, one action per row in a list at
-  the bottom right, fitted to the screen (it scrolls only if it can't fit).
+- **Using an object works like talking** (owner, PR #33). The object window is the dialogue window, built by the same
+  code: fixed in size and place, with the object's name, a scrollable history of everything shown about it ("You: Look
+  at the ledger" and its description; newest at the bottom, the dialogue's scroll rules), the actions as the options
+  below, and the Present line. The one-time hint is a line in that history.
+- **One font size for all UI text** (owner, PR #33): the dialogue's size, set once in `UiStyle` (with the canvases'
+  shared scaling), and read by the scene builder and the few texts made at runtime.
 - **The yard is fenced on every side** (owner, PR #33): the NavMesh ends at the fence (walkable ground only inside it,
   invisible blockers behind every run, no gaps), so the player can't walk off. The gate the investigator came in by is
   closed; its Look: "The lane back to town. Not until this is settled."

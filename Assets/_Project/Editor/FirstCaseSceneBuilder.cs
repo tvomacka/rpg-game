@@ -1082,60 +1082,18 @@ namespace RpgGame.Editor
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 5; // over the interaction popup, under the journal
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>());
             var gold = new Color(1f, 0.85f, 0.45f);
             var paper = new Color(0.92f, 0.9f, 0.86f);
 
-            RectTransform panel = UiPanel("Panel", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
-            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
-            // Right of centre, clear of the journal on the left (it ends at 552 of 1920), so entries can be dragged
-            // onto the dialogue with both open (#24).
-            panel.anchoredPosition = new Vector2(140f, 40f);
-            panel.sizeDelta = new Vector2(1000f, 640f); // fixed: the history scrolls inside it
-            var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(32, 32, 22, 22);
-            layout.spacing = 12f;
-            layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-
-            // Everything said with this person, earlier conversations included; newest at the bottom.
-            ConversationHistoryView history = BuildHistoryView(panel, font, 24);
-
-            var options = new GameObject("Options", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
-            options.SetParent(panel, false);
-            var optionsLayout = options.GetComponent<VerticalLayoutGroup>();
-            optionsLayout.spacing = 6f;
-            optionsLayout.childControlWidth = optionsLayout.childControlHeight = true;
-            optionsLayout.childForceExpandWidth = true;
-            optionsLayout.childForceExpandHeight = false;
-
-            // Option template: a full-width button whose label wraps and sets its height.
-            RectTransform option = UiPanel("OptionTemplate", options, new Color(0.2f, 0.16f, 0.1f, 0.95f), raycastTarget: true);
-            var optionButton = option.gameObject.AddComponent<Button>();
-            optionButton.targetGraphic = option.GetComponent<Image>();
-            var optionColors = optionButton.colors;
-            optionColors.highlightedColor = new Color(1.4f, 1.3f, 1f);
-            optionButton.colors = optionColors;
-            var optionLayout = option.gameObject.AddComponent<HorizontalLayoutGroup>();
-            optionLayout.padding = new RectOffset(16, 16, 8, 8);
-            optionLayout.childControlWidth = optionLayout.childControlHeight = true;
-            optionLayout.childForceExpandWidth = true;
-            optionLayout.childForceExpandHeight = false;
-            UiText("Label", option, font, 24, FontStyle.Normal, new Color(1f, 0.92f, 0.7f));
-            option.gameObject.SetActive(false);
-
-            (Button continueButton, _) = UiButton("Continue", panel, "Continue (Space)", font, 22);
-            var continueSize = continueButton.gameObject.AddComponent<LayoutElement>();
-            continueSize.preferredHeight = 44f;
-
-            // Presenting (#24): a way to the journal, and the whole window takes dropped entries.
-            (Button journalButton, _) = UiButton("PresentFromJournal", panel, "Present something from the journal (J)", font, 20);
-            journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
-            journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 0.95f);
+            // The window (shared with the object window, owner PR #33): history, options, Continue, Present line.
+            ConversationWindow w = BuildConversationWindow(canvasGo.transform, font, withTitle: false, withContinue: true);
+            RectTransform panel = w.Panel;
+            ConversationHistoryView history = w.History;
+            RectTransform options = w.Options;
+            Button optionButton = w.OptionTemplate;
+            Button continueButton = w.Continue;
+            Button journalButton = w.PresentButton;
 
             var presenter = canvasGo.AddComponent<DialogueUi>();
             SetRef(presenter, "_panel", panel.gameObject);
@@ -1179,15 +1137,12 @@ namespace RpgGame.Editor
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>());
             var gold = new Color(1f, 0.85f, 0.45f);
             var paper = new Color(0.92f, 0.9f, 0.86f);
 
             // Journal button, top right.
-            (Button openButton, _) = UiButton("JournalButton", canvasGo.transform, "Journal (J)", font, 24);
+            (Button openButton, _) = UiButton("JournalButton", canvasGo.transform, "Journal (J)", font);
             var openRect = (RectTransform)openButton.transform;
             openRect.anchorMin = openRect.anchorMax = openRect.pivot = Vector2.one;
             openRect.anchoredPosition = new Vector2(-32f, -32f);
@@ -1195,11 +1150,11 @@ namespace RpgGame.Editor
 
             // The Debug panel under it (owner, PR #25): a button (and F4) opens and collapses it, one section per thing it debugs.
             (RectTransform debug, Transform skills, Transform idsSection, Transform caseSection) = BuildDebugPanel(canvasGo.transform, font);
-            (Button arcane, Text arcaneLabel) = UiButton("ArcaneSense", skills, "Arcane Sense", font, 20);
-            (Button medicine, Text medicineLabel) = UiButton("Medicine", skills, "Medicine", font, 20);
+            (Button arcane, Text arcaneLabel) = UiButton("ArcaneSense", skills, "Arcane Sense", font);
+            (Button medicine, Text medicineLabel) = UiButton("Medicine", skills, "Medicine", font);
             arcane.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             medicine.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
-            (Button ids, Text idsLabel) = UiButton("Ids", idsSection, "Ids: hidden (F3)", font, 20);
+            (Button ids, Text idsLabel) = UiButton("Ids", idsSection, "Ids: hidden (F3)", font);
             ids.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             var toggle = debug.gameObject.AddComponent<DebugSkillToggle>(); // on the always-active root: F1–F3 work while collapsed
             SetRef(toggle, "_idsButton", ids);
@@ -1219,7 +1174,7 @@ namespace RpgGame.Editor
             toastLayout.childControlWidth = toastLayout.childControlHeight = true;
             toastLayout.childForceExpandWidth = toastLayout.childForceExpandHeight = false;
             FitToContent(toast.gameObject, horizontal: true);
-            Text toastText = UiText("Text", toast, font, 26, FontStyle.Bold, gold);
+            Text toastText = UiText("Text", toast, font, FontStyle.Bold, gold);
             toastText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             // The journal: left side, full height. Narrow enough to clear the inspect popup at the bottom centre.
@@ -1243,10 +1198,10 @@ namespace RpgGame.Editor
             headerLayout.childForceExpandWidth = false;
             headerLayout.childForceExpandHeight = false;
             headerLayout.childAlignment = TextAnchor.MiddleLeft;
-            Text heading = UiText("Title", header.transform, font, 34, FontStyle.Bold, gold);
+            Text heading = UiText("Title", header.transform, font, FontStyle.Bold, gold);
             heading.text = "Journal";
             heading.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            (Button closeButton, _) = UiButton("Close", header.transform, "×", font, 30);
+            (Button closeButton, _) = UiButton("Close", header.transform, "×", font);
             var closeSize = closeButton.gameObject.AddComponent<LayoutElement>();
             closeSize.preferredWidth = closeSize.preferredHeight = 44f;
 
@@ -1258,13 +1213,13 @@ namespace RpgGame.Editor
             tabsLayout.childControlWidth = tabsLayout.childControlHeight = true;
             tabsLayout.childForceExpandWidth = true;
             tabsLayout.childForceExpandHeight = false;
-            (Button notesTab, _) = UiButton("NotesTab", tabs.transform, "Notes", font, 22);
-            (Button conversationsTab, _) = UiButton("ConversationsTab", tabs.transform, "Conversations", font, 22);
+            (Button notesTab, _) = UiButton("NotesTab", tabs.transform, "Notes", font);
+            (Button conversationsTab, _) = UiButton("ConversationsTab", tabs.transform, "Conversations", font);
             notesTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
             conversationsTab.gameObject.AddComponent<LayoutElement>().preferredHeight = 42f;
 
             // Who or what a Present button presents to right now (owner, PR #33): the person talked to or the object used.
-            Text presentTarget = UiText("PresentTarget", panel, font, 22, FontStyle.Italic, gold);
+            Text presentTarget = UiText("PresentTarget", panel, font, FontStyle.Italic, gold);
             presentTarget.gameObject.SetActive(false);
 
             // Conversations: one button per person talked to, then that person's whole history.
@@ -1283,24 +1238,24 @@ namespace RpgGame.Editor
             peopleLayout.childControlWidth = peopleLayout.childControlHeight = true;
             peopleLayout.childForceExpandWidth = false;
             peopleLayout.childForceExpandHeight = false;
-            (Button personTemplate, _) = UiButton("PersonTemplate", people, "Person", font, 22);
+            (Button personTemplate, _) = UiButton("PersonTemplate", people, "Person", font);
             var personSize = personTemplate.gameObject.AddComponent<LayoutElement>();
             personSize.preferredWidth = 140f;
             personSize.preferredHeight = 38f;
-            Text noConversations = UiText("NoConversations", conversations.transform, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
+            Text noConversations = UiText("NoConversations", conversations.transform, font, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
             noConversations.text = "You haven't talked to anyone yet.";
-            ConversationHistoryView journalHistory = BuildHistoryView(conversations.transform, font, 22);
+            ConversationHistoryView journalHistory = BuildHistoryView(conversations.transform, font);
 
             // Scrolling list of entries.
             (ScrollRect scroll, RectTransform view, RectTransform content) =
                 ScrollView("Entries", panel, new Color(0f, 0f, 0f, 0.2f), new RectOffset(12, 12, 12, 12), 20f);
             view.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
 
-            Text empty = UiText("EmptyHint", content, font, 22, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
+            Text empty = UiText("EmptyHint", content, font, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
             empty.text = "Nothing noted yet. Inspect things and talk to people.";
 
             // Close the case (M5): at the bottom of the journal, whichever tab is shown.
-            (Button closeCase, _) = UiButton("CloseCaseButton", panel, "Close the case…", font, 24);
+            (Button closeCase, _) = UiButton("CloseCaseButton", panel, "Close the case…", font);
             closeCase.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
             closeCase.GetComponent<Image>().color = new Color(0.35f, 0.12f, 0.08f, 0.95f);
 
@@ -1311,17 +1266,17 @@ namespace RpgGame.Editor
             entryLayout.childControlWidth = entryLayout.childControlHeight = true;
             entryLayout.childForceExpandWidth = true;
             entryLayout.childForceExpandHeight = false;
-            Text entryTitle = UiText("Title", entry.transform, font, 26, FontStyle.Bold, gold);
-            Text entryBody = UiText("Body", entry.transform, font, 22, FontStyle.Normal, paper);
+            Text entryTitle = UiText("Title", entry.transform, font, FontStyle.Bold, gold);
+            Text entryBody = UiText("Body", entry.transform, font, FontStyle.Normal, paper);
             // Present (#24): a small button under the text, shown only while talking; the entry can be dragged too.
             var presentRow = new GameObject("PresentRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             presentRow.transform.SetParent(entry.transform, false);
             var presentRowLayout = presentRow.GetComponent<HorizontalLayoutGroup>();
             presentRowLayout.childControlWidth = presentRowLayout.childControlHeight = true;
             presentRowLayout.childForceExpandWidth = presentRowLayout.childForceExpandHeight = false;
-            (Button present, Text presentLabel) = UiButton("Present", presentRow.transform, JournalEntryView.PresentLabel, font, 20);
+            (Button present, Text presentLabel) = UiButton("Present", presentRow.transform, JournalEntryView.PresentLabel, font);
             var presentSize = present.gameObject.AddComponent<LayoutElement>();
-            presentSize.preferredWidth = 190f;
+            presentSize.preferredWidth = 250f;
             presentSize.preferredHeight = 34f;
             present.gameObject.SetActive(false);
             var drag = entry.AddComponent<PresentDragSource>();
@@ -1379,10 +1334,7 @@ namespace RpgGame.Editor
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 20; // over the journal and the dialogue
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>());
             var gold = new Color(1f, 0.85f, 0.45f);
             var paper = new Color(0.92f, 0.9f, 0.86f);
             var dim = new Color(0.7f, 0.68f, 0.64f);
@@ -1390,8 +1342,8 @@ namespace RpgGame.Editor
             // The panel: a backdrop over the whole screen (blocks clicks on the world), a window in the middle.
             RectTransform backdrop = FullScreen("CloseCasePanel", canvasGo.transform, new Color(0f, 0f, 0f, 0.6f));
             RectTransform window = CentredWindow("Window", backdrop, 1200f, new RectOffset(36, 36, 26, 28), 14f);
-            UiText("Title", window, font, 34, FontStyle.Bold, gold).text = "Close the case";
-            UiText("Hint", window, font, 22, FontStyle.Italic, dim).text =
+            UiText("Title", window, font, FontStyle.Bold, gold).text = "Close the case";
+            UiText("Hint", window, font, FontStyle.Italic, dim).text =
                 "Name who is responsible and how it was done: one answer in each row. Once you close the case, it stays closed.";
 
             var rows = new GameObject("Rows", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
@@ -1410,7 +1362,7 @@ namespace RpgGame.Editor
             rowLayout.childControlWidth = rowLayout.childControlHeight = true;
             rowLayout.childForceExpandWidth = true;
             rowLayout.childForceExpandHeight = false;
-            UiText("Prompt", row.transform, font, 24, FontStyle.Bold, gold);
+            UiText("Prompt", row.transform, font, FontStyle.Bold, gold);
             var options = new GameObject("Options", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             options.transform.SetParent(row.transform, false);
             var optionsLayout = options.GetComponent<HorizontalLayoutGroup>();
@@ -1418,7 +1370,7 @@ namespace RpgGame.Editor
             optionsLayout.childControlWidth = optionsLayout.childControlHeight = true;
             optionsLayout.childForceExpandWidth = true;
             optionsLayout.childForceExpandHeight = true;
-            (Button option, Text optionLabel) = UiButton("OptionTemplate", options.transform, "Option", font, 22);
+            (Button option, Text optionLabel) = UiButton("OptionTemplate", options.transform, "Option", font);
             optionLabel.fontStyle = FontStyle.Normal;
             var optionSize = option.gameObject.AddComponent<LayoutElement>();
             optionSize.preferredHeight = 54f;
@@ -1433,8 +1385,8 @@ namespace RpgGame.Editor
             actionsLayout.childControlWidth = actionsLayout.childControlHeight = true;
             actionsLayout.childForceExpandWidth = actionsLayout.childForceExpandHeight = false;
             actionsLayout.childAlignment = TextAnchor.MiddleRight;
-            (Button cancel, _) = UiButton("Cancel", actions.transform, "Not yet", font, 24);
-            (Button closeCase, _) = UiButton("CloseTheCase", actions.transform, "Close the case", font, 24);
+            (Button cancel, _) = UiButton("Cancel", actions.transform, "Not yet", font);
+            (Button closeCase, _) = UiButton("CloseTheCase", actions.transform, "Close the case", font);
             closeCase.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 0.98f);
             foreach (Button b in new[] { cancel, closeCase })
             {
@@ -1447,7 +1399,7 @@ namespace RpgGame.Editor
             RectTransform confirm = FullScreen("Confirm", backdrop, new Color(0f, 0f, 0f, 0.55f));
             RectTransform box = CentredWindow("Box", confirm, 760f, new RectOffset(36, 36, 28, 28), 20f);
             box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-            Text question = UiText("Question", box, font, 28, FontStyle.Bold, gold);
+            Text question = UiText("Question", box, font, FontStyle.Bold, gold);
             question.alignment = TextAnchor.MiddleCenter;
             question.text = CloseCaseUi.ConfirmQuestion;
             var answers = new GameObject("Answers", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -1457,8 +1409,8 @@ namespace RpgGame.Editor
             answersLayout.childControlWidth = answersLayout.childControlHeight = true;
             answersLayout.childForceExpandWidth = true;
             answersLayout.childForceExpandHeight = false;
-            (Button no, _) = UiButton("No", answers.transform, "No, go back", font, 24);
-            (Button yes, _) = UiButton("Yes", answers.transform, "Yes, close it", font, 24);
+            (Button no, _) = UiButton("No", answers.transform, "No, go back", font);
+            (Button yes, _) = UiButton("Yes", answers.transform, "Yes, close it", font);
             yes.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 0.98f);
             no.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
             yes.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
@@ -1468,9 +1420,9 @@ namespace RpgGame.Editor
             RectTransform ending = FullScreen("Ending", canvasGo.transform, new Color(0.04f, 0.035f, 0.03f, 0.97f));
             RectTransform endingWindow = CentredWindow("Window", ending, 1100f, new RectOffset(40, 40, 30, 30), 24f);
             endingWindow.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
-            Text endingTitle = UiText("Title", endingWindow, font, 42, FontStyle.Bold, gold);
+            Text endingTitle = UiText("Title", endingWindow, font, FontStyle.Bold, gold);
             endingTitle.alignment = TextAnchor.MiddleCenter;
-            Text endingText = UiText("Text", endingWindow, font, 28, FontStyle.Normal, paper);
+            Text endingText = UiText("Text", endingWindow, font, FontStyle.Normal, paper);
             endingText.lineSpacing = 1.15f;
             var restartRow = new GameObject("RestartRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             restartRow.transform.SetParent(endingWindow, false);
@@ -1478,7 +1430,7 @@ namespace RpgGame.Editor
             restartLayout.childControlWidth = restartLayout.childControlHeight = true;
             restartLayout.childForceExpandWidth = restartLayout.childForceExpandHeight = false;
             restartLayout.childAlignment = TextAnchor.MiddleCenter;
-            (Button restart, _) = UiButton("Restart", restartRow.transform, "Start again", font, 26);
+            (Button restart, _) = UiButton("Restart", restartRow.transform, "Start again", font);
             var restartSize = restart.gameObject.AddComponent<LayoutElement>();
             restartSize.preferredWidth = 280f;
             restartSize.preferredHeight = 58f;
@@ -1509,7 +1461,7 @@ namespace RpgGame.Editor
         /// <summary>The Debug panel's "Case" section: a toggle, then (collapsed by default) the picks, their ending and a button to the panel.</summary>
         private static void BuildDebugCaseSection(Transform section, Font font, CloseCaseUi close)
         {
-            (Button toggle, Text toggleLabel) = UiButton("Toggle", section, "Show case state", font, 20);
+            (Button toggle, Text toggleLabel) = UiButton("Toggle", section, "Show case state", font);
             toggle.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             var content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup));
             content.transform.SetParent(section, false);
@@ -1518,8 +1470,8 @@ namespace RpgGame.Editor
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
-            Text status = UiText("Status", content.transform, font, 20, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
-            (Button open, _) = UiButton("OpenCloseCase", content.transform, "Open Close the case", font, 20);
+            Text status = UiText("Status", content.transform, font, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
+            (Button open, _) = UiButton("OpenCloseCase", content.transform, "Open Close the case", font);
             open.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             content.SetActive(false);
 
@@ -1576,7 +1528,7 @@ namespace RpgGame.Editor
             rootLayout.childForceExpandHeight = false;
             FitToContent(root.gameObject, horizontal: false);
 
-            (Button open, Text openLabel) = UiButton("DebugButton", root, "Debug (F4)", font, 20);
+            (Button open, Text openLabel) = UiButton("DebugButton", root, "Debug (F4)", font);
             open.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
             open.GetComponent<Image>().color = new Color(0.3f, 0.1f, 0.08f, 0.9f);
 
@@ -1609,7 +1561,7 @@ namespace RpgGame.Editor
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
-            UiText("Heading", section.transform, font, 18, FontStyle.Bold, new Color(1f, 0.7f, 0.6f)).text = title;
+            UiText("Heading", section.transform, font, FontStyle.Bold, new Color(1f, 0.7f, 0.6f)).text = title;
             return section.transform;
         }
 
@@ -1687,16 +1639,94 @@ namespace RpgGame.Editor
         }
 
         /// <summary>
+        /// The parts of a conversation-style window (see <see cref="BuildConversationWindow"/>).
+        private struct ConversationWindow
+        {
+            public RectTransform Panel;
+            public Text Title;
+            public ConversationHistoryView History;
+            public RectTransform Options;
+            public Button OptionTemplate, Continue, PresentButton;
+        }
+
+        /// <summary>
+        /// The window used for talking to people and for using objects (owner, PR #33: interacting with objects behaves
+        /// like talking): a fixed-size panel right of centre (clear of the journal on the left, which ends at 552 of 1920,
+        /// so entries can be dragged onto it), optionally a title, a scrollable history (newest at the
+        /// bottom), the options below it, optionally a Continue button, and the Present line. It never resizes: the
+        /// history takes whatever room is left and scrolls.
+        /// </summary>
+        private static ConversationWindow BuildConversationWindow(Transform canvas, Font font, bool withTitle, bool withContinue)
+        {
+            var w = new ConversationWindow();
+            RectTransform panel = UiPanel("Panel", canvas, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
+            panel.anchoredPosition = new Vector2(140f, 40f);
+            panel.sizeDelta = new Vector2(1000f, 640f); // fixed: the history scrolls inside it
+            var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(32, 32, 22, 22);
+            layout.spacing = 12f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            w.Panel = panel;
+
+            if (withTitle) w.Title = UiText("Title", panel, font, FontStyle.Bold, new Color(1f, 0.85f, 0.45f));
+
+            // Everything shown so far, earlier visits included; newest at the bottom.
+            w.History = BuildHistoryView(panel, font);
+
+            var options = new GameObject("Options", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            options.SetParent(panel, false);
+            var optionsLayout = options.GetComponent<VerticalLayoutGroup>();
+            optionsLayout.spacing = 6f;
+            optionsLayout.childControlWidth = optionsLayout.childControlHeight = true;
+            optionsLayout.childForceExpandWidth = true;
+            optionsLayout.childForceExpandHeight = false;
+            w.Options = options;
+
+            // Option template: a full-width button whose label wraps and sets its height.
+            RectTransform option = UiPanel("OptionTemplate", options, new Color(0.2f, 0.16f, 0.1f, 0.95f), raycastTarget: true);
+            var optionButton = option.gameObject.AddComponent<Button>();
+            optionButton.targetGraphic = option.GetComponent<Image>();
+            var optionColors = optionButton.colors;
+            optionColors.highlightedColor = new Color(1.4f, 1.3f, 1f);
+            optionButton.colors = optionColors;
+            var optionLayout = option.gameObject.AddComponent<HorizontalLayoutGroup>();
+            optionLayout.padding = new RectOffset(16, 16, 5, 5);
+            optionLayout.childControlWidth = optionLayout.childControlHeight = true;
+            optionLayout.childForceExpandWidth = true;
+            optionLayout.childForceExpandHeight = false;
+            UiText("Label", option, font, FontStyle.Normal, new Color(1f, 0.92f, 0.7f));
+            option.gameObject.SetActive(false);
+            w.OptionTemplate = optionButton;
+
+            if (withContinue)
+            {
+                (Button continueButton, _) = UiButton("Continue", panel, "Continue (Space)", font);
+                continueButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
+                w.Continue = continueButton;
+            }
+
+            // Presenting (#24): a way to the journal; the whole window takes dropped entries.
+            (Button journalButton, _) = UiButton("PresentFromJournal", panel, "Present something from the journal (J)", font);
+            journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
+            journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 0.95f);
+            w.PresentButton = journalButton;
+            return w;
+        }
+
+        /// <summary>
         /// A conversation history: a masked scroll view whose content grows with its lines, and an inactive line
         /// template (wrapping text, then a small "noted" marker button per clue the line recorded).
         /// </summary>
-        private static ConversationHistoryView BuildHistoryView(Transform parent, Font font, int size)
+        private static ConversationHistoryView BuildHistoryView(Transform parent, Font font)
         {
             (ScrollRect scroll, RectTransform view, RectTransform content) =
                 ScrollView("History", parent, new Color(0f, 0f, 0f, 0.25f), new RectOffset(14, 14, 10, 10), 8f);
             var element = view.gameObject.AddComponent<LayoutElement>();
             element.flexibleHeight = 1f;
-            element.minHeight = 140f;
+            element.minHeight = 80f; // it scrolls: the options below get their full height first
 
             var entry = new GameObject("LineTemplate", typeof(RectTransform), typeof(VerticalLayoutGroup));
             entry.transform.SetParent(content, false);
@@ -1705,15 +1735,15 @@ namespace RpgGame.Editor
             entryLayout.childControlWidth = entryLayout.childControlHeight = true;
             entryLayout.childForceExpandWidth = false;
             entryLayout.childForceExpandHeight = false;
-            Text text = UiText("Text", entry.transform, font, size, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
+            Text text = UiText("Text", entry.transform, font, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
             text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             RectTransform marker = UiPanel("Marker", entry.transform, new Color(0.3f, 0.25f, 0.12f, 0.9f), raycastTarget: true);
             var markerButton = marker.gameObject.AddComponent<Button>();
             markerButton.targetGraphic = marker.GetComponent<Image>();
             var markerSize = marker.gameObject.AddComponent<LayoutElement>();
-            markerSize.preferredWidth = 210f;
-            markerSize.preferredHeight = 26f;
-            Text markerLabel = UiText("Label", marker, font, size - 4, FontStyle.Italic, new Color(1f, 0.85f, 0.45f));
+            markerSize.preferredWidth = 260f;
+            markerSize.preferredHeight = 32f;
+            Text markerLabel = UiText("Label", marker, font, FontStyle.Italic, new Color(1f, 0.85f, 0.45f));
             markerLabel.text = ConversationHistoryView.MarkerLabel;
             markerLabel.alignment = TextAnchor.MiddleCenter;
             var labelRect = (RectTransform)markerLabel.transform;
@@ -1733,12 +1763,12 @@ namespace RpgGame.Editor
             return history;
         }
 
-        private static (Button, Text) UiButton(string name, Transform parent, string label, Font font, int size)
+        private static (Button, Text) UiButton(string name, Transform parent, string label, Font font)
         {
             RectTransform rect = UiPanel(name, parent, new Color(0.25f, 0.2f, 0.12f, 0.95f), raycastTarget: true);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = rect.GetComponent<Image>();
-            Text text = UiText("Label", rect, font, size, FontStyle.Bold, new Color(1f, 0.92f, 0.7f));
+            Text text = UiText("Label", rect, font, FontStyle.Bold, new Color(1f, 0.92f, 0.7f));
             text.text = label;
             text.alignment = TextAnchor.MiddleCenter;
             var t = (RectTransform)text.transform;
@@ -1756,10 +1786,7 @@ namespace RpgGame.Editor
 
             var canvasGo = new GameObject("InteractionUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            // Constant pixel size (owner, PR #33): text stays readable in a small window instead of shrinking with it.
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-            scaler.scaleFactor = 1f;
+            UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>()); // scales with the screen, like every UI canvas
 
             // Hover label: sized to its text, pivot at the bottom so it sits above the object. Never blocks clicks.
             RectTransform label = UiPanel("HoverLabel", canvasGo.transform, new Color(0.08f, 0.08f, 0.1f, 0.85f), raycastTarget: false);
@@ -1770,66 +1797,24 @@ namespace RpgGame.Editor
             labelLayout.childControlWidth = labelLayout.childControlHeight = true;
             labelLayout.childForceExpandWidth = labelLayout.childForceExpandHeight = false;
             FitToContent(label.gameObject, horizontal: true);
-            Text labelText = UiText("Text", label, font, 22, FontStyle.Normal, new Color(1f, 0.92f, 0.7f));
+            Text labelText = UiText("Text", label, font, FontStyle.Normal, new Color(1f, 0.92f, 0.7f));
             labelText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            // Popup (owner, PR #33: readable at any window size): bottom right, a fixed readable font size (this canvas
-            // doesn't scale with the screen), one action per row in a list that scrolls only if it must. InteractionUi
-            // fits its width and the list's height to the screen, so it always stays fully on screen.
-            RectTransform popup = UiPanel("Popup", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
-            popup.anchorMin = popup.anchorMax = popup.pivot = new Vector2(1f, 0f);
-            popup.anchoredPosition = new Vector2(-16f, 16f);
-            popup.sizeDelta = new Vector2(560f, 0f);
-            var popupLayout = popup.gameObject.AddComponent<VerticalLayoutGroup>();
-            popupLayout.padding = new RectOffset(18, 18, 14, 16);
-            popupLayout.spacing = 8f;
-            popupLayout.childControlWidth = popupLayout.childControlHeight = true;
-            popupLayout.childForceExpandWidth = true;
-            popupLayout.childForceExpandHeight = false;
-            FitToContent(popup.gameObject, horizontal: false);
-            Text title = UiText("Title", popup, font, 24, FontStyle.Bold, new Color(1f, 0.85f, 0.45f));
-            Text body = UiText("Body", popup, font, 19, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
-            // The once-only hint that teaches presenting to objects (#30): the investigator's own thought, dimmer.
-            Text hint = UiText("Hint", popup, font, 17, FontStyle.Italic, new Color(0.78f, 0.74f, 0.64f));
-
-            // The actions: one per row, "Look" first, in a list that scrolls if it can't all fit.
-            (ScrollRect actionScroll, _, RectTransform actionList) =
-                ScrollView("Actions", popup, new Color(0f, 0f, 0f, 0f), new RectOffset(0, 0, 0, 0), 4f);
-            var actionListSize = actionScroll.gameObject.AddComponent<LayoutElement>();
-            actionListSize.preferredHeight = 120f;
-            RectTransform action = UiPanel("ActionTemplate", actionList, new Color(0.25f, 0.2f, 0.12f, 0.95f), raycastTarget: true);
-            var actionButton = action.gameObject.AddComponent<Button>();
-            actionButton.targetGraphic = action.GetComponent<Image>();
-            var actionColors = actionButton.colors;
-            actionColors.highlightedColor = new Color(1.4f, 1.3f, 1f);
-            actionButton.colors = actionColors;
-            var actionLayout = action.gameObject.AddComponent<HorizontalLayoutGroup>();
-            actionLayout.padding = new RectOffset(14, 14, 6, 6);
-            actionLayout.childControlWidth = actionLayout.childControlHeight = true;
-            actionLayout.childForceExpandWidth = true;
-            actionLayout.childForceExpandHeight = false;
-            action.gameObject.AddComponent<LayoutElement>().minHeight = 30f;
-            UiText("Label", action, font, 18, FontStyle.Bold, new Color(1f, 0.92f, 0.7f)); // wraps: never wider than its row
-            action.gameObject.SetActive(false);
-
-            (Button journalButton, Text journalLabel) = UiButton("PresentFromJournal", popup, "Present something from the journal (J)", font, 17);
-            journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
-            journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 0.95f);
-            journalLabel.fontStyle = FontStyle.Normal;
+            // The object window (owner, PR #33): the same window as the dialogue's, with the object's name on top.
+            ConversationWindow w = BuildConversationWindow(canvasGo.transform, font, withTitle: true, withContinue: false);
+            RectTransform popup = w.Panel;
+            popup.name = "Popup";
             popup.gameObject.AddComponent<PresentDropTarget>(); // its target (the PlayerInteractor) is set with the player
 
             var ui = canvasGo.AddComponent<InteractionUi>();
             SetRef(ui, "_hoverLabel", label);
             SetRef(ui, "_hoverText", labelText);
             SetRef(ui, "_popup", popup.gameObject);
-            SetRef(ui, "_popupTitle", title);
-            SetRef(ui, "_popupBody", body);
-            SetRef(ui, "_popupHint", hint);
-            SetRef(ui, "_actionParent", actionList);
-            SetRef(ui, "_actionScroll", actionScroll);
-            SetRef(ui, "_actionListSize", actionListSize);
-            SetRef(ui, "_actionTemplate", actionButton);
-            SetRef(ui, "_journalButton", journalButton);
+            SetRef(ui, "_popupTitle", w.Title);
+            SetRef(ui, "_history", w.History);
+            SetRef(ui, "_actionParent", w.Options);
+            SetRef(ui, "_actionTemplate", w.OptionTemplate);
+            SetRef(ui, "_journalButton", w.PresentButton);
             label.gameObject.SetActive(false);
             popup.gameObject.SetActive(false);
             return ui;
@@ -1845,13 +1830,13 @@ namespace RpgGame.Editor
             return (RectTransform)go.transform;
         }
 
-        private static Text UiText(string name, Transform parent, Font font, int size, FontStyle style, Color color)
+        private static Text UiText(string name, Transform parent, Font font, FontStyle style, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var text = go.GetComponent<Text>();
             text.font = font;
-            text.fontSize = size;
+            text.fontSize = UiStyle.FontSize; // one size for every UI text (owner, PR #33)
             text.fontStyle = style;
             text.color = color;
             text.raycastTarget = false;

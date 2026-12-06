@@ -92,73 +92,164 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(Inside(_interactor.transform.position), Is.True, "The player left the yard");
         }
 
-        // ---------- the action menu at small window sizes ----------
+        // ---------- the object window (owner, PR #33: like talking to someone) ----------
+
+        private Interactable Find(string name)
+        {
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                if (it.name == name) return it;
+            Assert.Fail($"No interactable named '{name}'");
+            return null;
+        }
+
+        private IEnumerator OpenDesk()
+        {
+            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank); // the longest menu: Look, six things, [Medicine]
+            _case.Notice(_case.Definition.FindClue("stopped_clock"));        // something in the journal: the hint shows too
+            Assert.That(_interactor.Interact(Find("Study_Desk")), Is.True);
+            float deadline = Time.time + 20f;
+            while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
+            Assert.That(_ui.IsPopupOpen, Is.True);
+            yield return null;
+        }
+
+        /// <summary>
+        /// The window keeps its size and place whatever is shown (the desk's three lines, Look's six, the ledger's five),
+        /// and its history keeps every description, newest at the bottom, as the dialogue does.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheObjectWindow_KeepsItsSizeAndPlace_AndItsHistory()
+        {
+            yield return OpenDesk();
+            RectTransform window = _ui.PopupRect;
+            Rect rect = window.rect;
+            Vector2 position = window.anchoredPosition;
+            Assert.That(window.GetComponent<ContentSizeFitter>(), Is.Null, "The window grows with its text");
+            string deskLook = _ui.PopupBody;
+            Assert.That(deskLook, Does.Contain("ledger"));
+
+            foreach (string action in new[] { "Look at the ledger", "Look at the bottle", "Look at the quill" })
+            {
+                Assert.That(_interactor.ChooseAction(action), Is.True, action);
+                yield return null;
+                yield return null;
+                Assert.That(window.rect, Is.EqualTo(rect), $"The window changed size after \"{action}\"");
+                Assert.That(window.anchoredPosition, Is.EqualTo(position), $"The window moved after \"{action}\"");
+            }
+
+            IReadOnlyList<string> lines = _ui.History.Lines;
+            int desk = IndexOf(lines, deskLook), ledger = IndexOf(lines, "A heavy ledger"), quill = IndexOf(lines, "A goose quill");
+            Assert.That(desk, Is.GreaterThanOrEqualTo(0), "The desk's description is gone from the history");
+            Assert.That(ledger, Is.GreaterThan(desk), "The ledger's description isn't after the desk's");
+            Assert.That(quill, Is.GreaterThan(ledger), "The newest description isn't at the bottom");
+            Assert.That(lines, Has.Some.EqualTo("You: Look at the ledger"), "What the player did isn't in the history");
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.That(_ui.History.IsShowingNewest, Is.True, "The history doesn't show the newest description");
+        }
+
+        private static int IndexOf(IReadOnlyList<string> lines, string start)
+        {
+            for (int i = 0; i < lines.Count; i++)
+                if (lines[i].StartsWith(start)) return i;
+            return -1;
+        }
 
         private static readonly Vector2Int[] Sizes = { new(1280, 720), new(800, 600) };
 
         /// <summary>
-        /// The desk's menu, the longest (Look, six things, [Medicine]), with the one-time hint showing: every button is
-        /// on screen and in the list's visible part, no two overlap, and each label fits its button.
+        /// The desk's window at 1280×720 and 800×600: the window is on screen, every action button is inside it and none
+        /// overlap, every label fits its button, and every text in it uses the shared size.
         /// </summary>
         [UnityTest, Timeout(90000)]
-        public IEnumerator TheActionMenu_IsReadableAndOnScreen_AtSmallSizes([ValueSource(nameof(Sizes))] Vector2Int size)
+        public IEnumerator TheObjectWindow_IsReadableAndOnScreen_AtSmallSizes([ValueSource(nameof(Sizes))] Vector2Int size)
         {
-            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank);
-            _case.Notice(_case.Definition.FindClue("stopped_clock")); // something in the journal: the hint shows too
-            Interactable desk = null;
-            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
-                if (it.name == "Study_Desk") desk = it;
-            Assert.That(_interactor.Interact(desk), Is.True);
-            float deadline = Time.time + 20f;
-            while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
+            yield return OpenDesk();
             Assert.That(_ui.ActionLabels.Count, Is.EqualTo(8), "Look, six things and [Medicine]: " + string.Join(" | ", _ui.ActionLabels));
             Assert.That(_ui.PopupHint, Is.Not.Empty);
 
             // A window of the given size, without rendering (batch runs have no graphics): the canvas laid out in world
-            // space at exactly that size, 1 unit = 1 pixel, as the constant-pixel-size screen canvas is.
+            // space as the screen-scaled canvas would be (UiStyle's reference size and match), 1 world unit = 1 pixel.
             var canvas = _ui.GetComponent<Canvas>();
             var canvasRect = (RectTransform)canvas.transform;
+            float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(size.x / UiStyle.ReferenceResolution.x, 2f),
+                                                   Mathf.Log(size.y / UiStyle.ReferenceResolution.y, 2f), UiStyle.MatchWidthOrHeight));
             try
             {
                 canvas.renderMode = RenderMode.WorldSpace;
-                canvasRect.localScale = Vector3.one;
+                canvasRect.pivot = Vector2.zero;
                 canvasRect.position = Vector3.zero;
                 canvasRect.rotation = Quaternion.identity;
-                canvasRect.sizeDelta = size;
+                canvasRect.localScale = Vector3.one * scale;
+                canvasRect.sizeDelta = new Vector2(size.x, size.y) / scale;
+                // A scale change doesn't mark the layout dirty: rebuild it, as a real window size change would.
+                foreach (Text t in canvasRect.GetComponentsInChildren<Text>()) t.SetAllDirty();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(canvasRect);
                 for (int i = 0; i < 3; i++) yield return null;
-                _ui.FitToScreen();
-                Canvas.ForceUpdateCanvases();
-                yield return null;
-                _ui.FitToScreen();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_ui.PopupRect);
                 Canvas.ForceUpdateCanvases();
 
                 Rect screen = ScreenRect(canvasRect);
-                Assert.That(screen.size, Is.EqualTo((Vector2)size), "The canvas didn't take the window's size");
+                Assert.That(screen.size.x, Is.EqualTo(size.x).Within(1f), "The canvas didn't take the window's size");
                 Rect popup = ScreenRect(_ui.PopupRect);
-                Assert.That(Contains(screen, popup), Is.True, $"{size}: the popup {popup} isn't fully on screen");
-                Rect viewport = ScreenRect(_ui.ActionViewport);
+                Assert.That(Contains(screen, popup), Is.True, $"{size}: the window {popup} isn't fully on screen");
                 var rows = new List<Rect>();
                 for (int i = 0; i < _ui.ActionButtons.Count; i++)
                 {
                     Button b = _ui.ActionButtons[i];
                     Rect r = ScreenRect((RectTransform)b.transform);
                     string label = _ui.ActionLabels[i];
-                    Assert.That(Contains(screen, r), Is.True, $"{size}: \"{label}\" {r} is off screen");
-                    Assert.That(Contains(viewport, r), Is.True, $"{size}: \"{label}\" {r} is scrolled out of the list {viewport}");
+                    Assert.That(Contains(popup, r), Is.True, $"{size}: \"{label}\" {r} is outside the window {popup}");
                     foreach (Rect other in rows)
                         Assert.That(Shrink(r).Overlaps(Shrink(other)), Is.False, $"{size}: \"{label}\" overlaps another button");
                     rows.Add(r);
 
                     Text text = b.GetComponentInChildren<Text>();
-                    Assert.That(text.fontSize, Is.GreaterThanOrEqualTo(16), "Too small to read");
                     Assert.That(text.preferredHeight, Is.LessThanOrEqualTo(text.rectTransform.rect.height + 1f), $"{size}: \"{label}\" doesn't fit its button");
                     Assert.That(Contains(r, ScreenRect(text.rectTransform)), Is.True, $"{size}: \"{label}\" spills out of its button");
                 }
+
+                foreach (Text t in _ui.PopupRect.GetComponentsInChildren<Text>())
+                    Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"'{t.name}' isn't the shared size");
             }
             finally
             {
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             }
+        }
+
+        // ---------- one font size everywhere (owner, PR #33) ----------
+
+        /// <summary>
+        /// Every text in the game UI (hover label, object window, dialogue, journal, debug panel, Close the case) uses the
+        /// shared size the dialogue was built with, and every UI canvas scales with the screen the same way. Checked with
+        /// the journal and the dialogue open, so their entries (made at runtime from templates) are counted too.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator EveryUiText_UsesTheSharedSize()
+        {
+            yield return OpenDesk();
+            var journal = Object.FindAnyObjectByType<JournalUi>(FindObjectsInactive.Include);
+            journal.Open();
+            yield return null;
+
+            int texts = 0;
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!canvas.isRootCanvas) continue;
+                var scaler = canvas.GetComponent<CanvasScaler>();
+                Assert.That(scaler, Is.Not.Null, $"{canvas.name} has no scaler");
+                Assert.That(scaler.uiScaleMode, Is.EqualTo(CanvasScaler.ScaleMode.ScaleWithScreenSize), canvas.name);
+                Assert.That(scaler.referenceResolution, Is.EqualTo(UiStyle.ReferenceResolution), canvas.name);
+                Assert.That(scaler.matchWidthOrHeight, Is.EqualTo(UiStyle.MatchWidthOrHeight), canvas.name);
+                foreach (Text t in canvas.GetComponentsInChildren<Text>(true))
+                {
+                    texts++;
+                    Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"{canvas.name}/{t.transform.parent.name}/{t.name} isn't the shared size");
+                    Assert.That(t.text, Does.Not.Contain("<size="), $"{t.name} changes its size in rich text");
+                }
+            }
+
+            Assert.That(texts, Is.GreaterThan(30), "Suspiciously few texts; are the canvases found?");
         }
 
         /// <summary>The rect's corners in the world-space canvas's plane: the window's pixels.</summary>
