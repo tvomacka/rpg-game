@@ -1084,8 +1084,7 @@ namespace RpgGame.Editor
             if (project.Program == null)
                 throw new InvalidOperationException($"{YarnProjectPath} has no compiled program; fix the Yarn errors first.");
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
-                        ?? throw new InvalidOperationException("Built-in LegacyRuntime font not found.");
+            Font font = UiFont();
             var canvasGo = new GameObject("DialogueUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -1139,8 +1138,7 @@ namespace RpgGame.Editor
         /// </summary>
         private static void BuildJournalUi(InputActionAsset actions, CaseRunner runner, CaseDialogue dialogue)
         {
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
-                        ?? throw new InvalidOperationException("Built-in LegacyRuntime font not found.");
+            Font font = UiFont();
             var canvasGo = new GameObject("JournalUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -1838,8 +1836,7 @@ namespace RpgGame.Editor
         /// <summary>Screen-space canvas with the hover label and the inspect/talk popup (placeholder look).</summary>
         private static InteractionUi BuildInteractionUi()
         {
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
-                        ?? throw new InvalidOperationException("Built-in LegacyRuntime font not found.");
+            Font font = UiFont();
 
             var canvasGo = new GameObject("InteractionUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -1886,6 +1883,11 @@ namespace RpgGame.Editor
             image.raycastTarget = raycastTarget;
             return (RectTransform)go.transform;
         }
+
+        /// <summary>The UI font (owner, PR #34): Noto Sans with its real bold and italic faces, never Unity's built-in font.</summary>
+        private static Font UiFont() =>
+            AssetDatabase.LoadAssetAtPath<Font>(UiStyle.FontAssetPath)
+            ?? throw new InvalidOperationException($"The UI font is missing: {UiStyle.FontAssetPath}");
 
         private static Text UiText(string name, Transform parent, Font font, FontStyle style, Color color)
         {

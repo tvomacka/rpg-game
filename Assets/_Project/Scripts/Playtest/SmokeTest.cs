@@ -103,7 +103,43 @@ namespace RpgGame.Playtest
             if (Debug.isDebugBuild) problems.Add("this is a development build, not a release build");
             if (FindAnyObjectByType<DebugPanel>() != null) problems.Add("the debug panel is active");
             if (PlaytestSession.Current != null) problems.Add("a playtest log was started without the tester's answer");
+            CheckFont(problems);
             return problems;
         }
+
+        /// <summary>
+        /// The UI font made it into the build with its real faces (owner, PR #34): every text uses Noto Sans, and bold is
+        /// drawn with the Bold face (wider than the Regular one; Unity's faked bold keeps the regular width).
+        /// </summary>
+        private static void CheckFont(List<string> problems)
+        {
+            Font font = null;
+            foreach (UnityEngine.UI.Text t in FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (t.font == null || t.font.name != UiStyle.FontName)
+                {
+                    problems.Add($"'{t.name}' uses {(t.font != null ? t.font.name : "no font")}, not {UiStyle.FontName}");
+                    return;
+                }
+                font = t.font;
+            }
+            if (font == null)
+            {
+                problems.Add("no UI text found");
+                return;
+            }
+
+            const string sample = "Příliš žluťoučký kůň";
+            float regular = Width(font, FontStyle.Normal, sample), bold = Width(font, FontStyle.Bold, sample);
+            if (bold <= regular) problems.Add($"bold text is faked (bold width {bold} <= regular {regular}): the Bold face is missing from the build");
+        }
+
+        private static float Width(Font font, FontStyle style, string text) =>
+            new TextGenerator().GetPreferredWidth(text, new TextGenerationSettings
+            {
+                font = font, fontSize = UiStyle.FontSize, fontStyle = style, scaleFactor = 1f, color = Color.white, lineSpacing = 1f,
+                horizontalOverflow = HorizontalWrapMode.Overflow, verticalOverflow = VerticalWrapMode.Overflow,
+                generationExtents = new Vector2(10000f, 1000f), updateBounds = true,
+            });
     }
 }

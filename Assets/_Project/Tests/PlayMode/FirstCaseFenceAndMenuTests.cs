@@ -250,6 +250,8 @@ namespace RpgGame.Tests.PlayMode
                     texts++;
                     Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"{canvas.name}/{t.transform.parent.name}/{t.name} isn't the shared size");
                     Assert.That(t.text, Does.Not.Contain("<size="), $"{t.name} changes its size in rich text");
+                    Assert.That(t.font != null ? t.font.name : null, Is.EqualTo(UiStyle.FontName),
+                        $"{canvas.name}/{t.transform.parent.name}/{t.name} doesn't use the UI font (owner, PR #34)");
                 }
             }
 
