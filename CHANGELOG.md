@@ -16,6 +16,8 @@ The first playtest build of the MVP, "The first case" (#31). A Windows 64-bit zi
 - Two investigation skills, Arcane Sense and Medicine, fixed for this build.
 - Closing the case at the gate: name who is responsible and how it was done; right, partial and wrong endings, and
   "Start again".
+- Starts as a borderless full-screen window at the display's native resolution (Alt+Enter: a window); the text
+  scales with the screen, so it reads the same at 1080p, 1440p and 4K.
 - A first screen with the version and the playtest log's disclaimer: the tester plays with the log on or off.
 - A local playtest log (when on): the times of notes added to the journal, object actions, conversations and
   questions, presentations, the final answer and the ending. Nothing is sent anywhere.

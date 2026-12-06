@@ -67,6 +67,34 @@ namespace RpgGame.Tests.EditMode
                 Is.EqualTo(@"%USERPROFILE%\AppData\LocalLow\vomicz\rpg-game\playtest-logs"));
         }
 
+        /// <summary>Owner, PR #34: the build starts as a borderless full-screen window at native resolution; Alt+Enter gives a window.</summary>
+        [Test]
+        public void TheBuild_StartsFullScreenAtNativeResolution()
+        {
+            Assert.That(PlayerSettings.fullScreenMode, Is.EqualTo(FullScreenMode.FullScreenWindow));
+            Assert.That(PlayerSettings.defaultIsNativeResolution, Is.True);
+            Assert.That(PlayerSettings.allowFullscreenSwitch, Is.True, "Alt+Enter must still switch to a window");
+            Assert.That(PlayerSettings.resizableWindow, Is.True, "The window (after Alt+Enter) can be resized");
+        }
+
+        /// <summary>
+        /// Text reads the same at any resolution: every canvas scales with the screen from one reference resolution
+        /// (checked per canvas in the PlayMode test EveryUiText_UsesTheSharedSize), so the one text size takes the same share
+        /// of a 1080p, 1440p or 4K screen.
+        /// </summary>
+        [TestCase(1920, 1080, 1f)]
+        [TestCase(2560, 1440, 1440f / 1080f)]
+        [TestCase(3840, 2160, 2f)]
+        public void TheSharedTextSize_ScalesWithTheScreen(int width, int height, float expected)
+        {
+            Vector2 r = UiStyle.ReferenceResolution;
+            float m = UiStyle.MatchWidthOrHeight; // CanvasScaler's Scale With Screen Size, "match" in log space
+            float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(width / r.x, 2f), Mathf.Log(height / r.y, 2f), m));
+            Assert.That(scale, Is.EqualTo(expected).Within(0.001f));
+            Assert.That(UiStyle.FontSize * scale / height, Is.EqualTo((float)UiStyle.FontSize / r.y).Within(0.0001f),
+                "The text's share of the screen height is the same at every resolution");
+        }
+
         /// <summary>The disclaimer says nothing is sent anywhere: no Unity cloud service may be on.</summary>
         [Test]
         public void NoUnityCloudServiceIsOn()

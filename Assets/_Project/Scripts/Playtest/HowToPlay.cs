@@ -27,7 +27,7 @@ namespace RpgGame.Playtest
                 "- Number keys pick an answer; Space or Enter goes on.\n" +
                 "- Esc closes a window or ends a conversation.\n" +
                 "- When you think you know what happened, leave by the gate you came in by and give your account.\n" +
-                "- Alt+Enter switches between full screen and a window; Alt+F4 quits.\n\n" +
+                "- The game starts full screen. Alt+Enter switches between full screen and a window; Alt+F4 quits.\n\n" +
                 "THE PLAYTEST LOG\n" +
                 PlaytestConsent.Body(PlaytestConsent.FolderForReadme(company, product)) + "\n";
             return body.Replace("\n", nl);

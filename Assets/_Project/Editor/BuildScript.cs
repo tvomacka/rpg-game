@@ -93,6 +93,7 @@ namespace RpgGame.Editor
             if (scenes.Length == 0) throw new InvalidOperationException("No scenes are enabled in the build settings.");
 
             SwitchOffUnityServices("before the build");
+            ApplyScreenDefaults();
             PlayerSettings.bundleVersion = fullVersion;
             try
             {
@@ -156,6 +157,19 @@ namespace RpgGame.Editor
                 Debug.LogWarning($"[BuildScript] Switched off {path} in UnityConnectSettings {when}: the playtest build sends nothing anywhere.");
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// Full screen by default (owner, PR #34): a borderless full-screen window at the display's native resolution;
+        /// Alt+Enter switches to a resizable window. <see cref="DisplayDefaults"/> makes the first launch of each version
+        /// ignore a window size saved by an earlier run.
+        /// </summary>
+        public static void ApplyScreenDefaults()
+        {
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution = true;
+            PlayerSettings.allowFullscreenSwitch = true;
+            PlayerSettings.resizableWindow = true;
         }
 
         private static string MissingModuleMessage()

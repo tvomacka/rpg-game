@@ -45,6 +45,14 @@ How a playable build is made, versioned and published (#31). The tester never ne
 Windows Build Support (Mono)** (IL2CPP instead if the project's Standalone scripting backend is ever switched to it),
 then run the build again.
 
+## Screen
+
+The build starts as a borderless full-screen window at the display's native resolution; Alt+Enter switches to a
+resizable window (`BuildScript.ApplyScreenDefaults`). Unity remembers the window per company and product in
+`HKCU\Software\vomicz\rpg-game`; so that an old small window never sticks, the first launch of each version goes full
+screen again (`DisplayDefaults`), unless `-screen-*` arguments are given. Every UI canvas scales with the screen from
+1920×1080 with one text size (`UiStyle`), so text takes the same share of the screen at any resolution.
+
 ## The playtest log
 
 When the tester chooses **Play with the log on**, the game writes a text file per run to
