@@ -35,6 +35,19 @@ param(
 
 function Write-Log { param([string]$m) Write-Host "[run-unity] $m" }
 
+# For -Build: the commit and the tracked files' state before Unity starts. Unity rewrites some settings files while it
+# runs (URP assets, ProjectSettings), which must neither mark the build ".dirty" nor be left behind (#31).
+function Get-ModifiedTrackedFiles {
+    @(git -C $ProjectPath status --porcelain --untracked-files=no 2>$null | ForEach-Object { $_.Substring(3).Trim('"') })
+}
+$startCommit = $null
+$startModified = @()
+if ($Build) {
+    $startCommit = (git -C $ProjectPath rev-parse --short HEAD 2>$null)
+    $startModified = Get-ModifiedTrackedFiles
+    if ($startCommit -and $startModified.Count -gt 0) { $startCommit = "$startCommit.dirty" }
+}
+
 # Read ProjectVersion to get editor version
 $projectVersionFile = Join-Path $ProjectPath 'ProjectSettings\ProjectVersion.txt'
 $editorVersion = $null
@@ -172,7 +185,16 @@ function Invoke-Build {
     $zip = Join-Path $buildsDir "$name.zip"
     $logFile = Join-Path $TestResultsDir 'unity-build.log'
     Write-Log "Building $name (release). Log -> $logFile"
-    $rc = Invoke-Unity -UnityArgs ((Get-BaseArgs $logFile) + @('-executeMethod', 'RpgGame.Editor.BuildScript.BuildWindowsFromCommandLine')) -Timeout $BuildTimeoutSeconds
+    $buildArgs = @('-executeMethod', 'RpgGame.Editor.BuildScript.BuildWindowsFromCommandLine')
+    if ($startCommit) { $buildArgs += @('-buildCommit', $startCommit) }
+    $rc = Invoke-Unity -UnityArgs ((Get-BaseArgs $logFile) + $buildArgs) -Timeout $BuildTimeoutSeconds
+
+    # Settings files Unity rewrote during this run (they were unchanged before it): put them back.
+    $touched = Get-ModifiedTrackedFiles | Where-Object { $startModified -notcontains $_ -and $_ -match '^(Assets/Settings|ProjectSettings)/' }
+    foreach ($f in $touched) {
+        git -C $ProjectPath checkout -- $f
+        Write-Log "Discarded Unity's rewrite of $f"
+    }
     $exe = Join-Path $buildDir 'rpg-game.exe'
     if ($rc -ne 0 -or -not (Test-Path $exe)) {
         Write-Host "ERROR: the build failed (Unity exit code $rc). See $logFile" -ForegroundColor Red

@@ -76,8 +76,14 @@ namespace RpgGame.Editor
                 throw new InvalidOperationException(MissingModuleMessage());
 
             string version = ReadVersion();
-            string commit = Git("rev-parse --short HEAD");
-            if (commit != null && !string.IsNullOrEmpty(Git("status --porcelain --untracked-files=no"))) commit += ".dirty";
+            // run-unity.ps1 passes the commit as it was before Unity started: Unity itself rewrites settings files
+            // (URP assets, ProjectSettings) while it runs, which would make every build look ".dirty".
+            string commit = CommandLineValue(CommitArg);
+            if (string.IsNullOrEmpty(commit))
+            {
+                commit = Git("rev-parse --short HEAD");
+                if (commit != null && !string.IsNullOrEmpty(Git("status --porcelain --untracked-files=no"))) commit += ".dirty";
+            }
             string fullVersion = GameVersion.WithBuild(version, commit);
 
             string outDir = Path.Combine(RepoRoot, BuildsFolder, BuildName(version));
@@ -158,6 +164,17 @@ namespace RpgGame.Editor
             string module = backend == ScriptingImplementation.IL2CPP ? "Windows Build Support (IL2CPP)" : "Windows Build Support (Mono)";
             return $"{module} is not installed for Unity {Application.unityVersion}, so a Windows build can't be made. " +
                    $"Add it in Unity Hub > Installs > {Application.unityVersion} > (gear) Add modules > {module}, then run the build again.";
+        }
+
+        /// <summary>"-buildCommit abc1234" (or "abc1234.dirty"): the build metadata, from run-unity.ps1.</summary>
+        public const string CommitArg = "-buildCommit";
+
+        private static string CommandLineValue(string name)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+            return null;
         }
 
         /// <summary>Runs git in the repository; its trimmed output, or null if git isn't there or fails.</summary>
