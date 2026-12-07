@@ -96,7 +96,7 @@ namespace RpgGame.Tests.PlayMode
                 Vector3 centre = new(bounds.center.x, 0f, bounds.center.z);
                 // Furniture may stand against a wall (the desk, PR #34): slide along it to where both sides are open floor.
                 Vector3 along = normal == Vector3.right ? Vector3.forward : Vector3.right;
-                float half = Mathf.Max(size.x, size.z) / 2f - 0.6f;
+                float half = Mathf.Max(size.x, size.z) / 2f - 0.1f;
                 for (float s = 0f; s <= half; s = s <= 0f ? -s + 0.25f : -s)
                     if (OpenFloor(centre + along * s - normal) && OpenFloor(centre + along * s + normal)) { centre += along * s; break; }
                 Vector3 a = OnNavMesh(centre - normal);
