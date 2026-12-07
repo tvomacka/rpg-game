@@ -148,23 +148,30 @@ namespace RpgGame.Tests.PlayMode
             _case.State.OnClueFound += c => { if (c == boots) found++; };
             _case.State.OnClueUpdated += c => { if (c == boots) updated++; };
 
-            _debugSkills.Toggle(Skill.ArcaneSense); // untrained: looking him over shows only what anyone sees
+            _debugSkills.Toggle(Skill.ArcaneSense); // untrained: the plain look, showing only what anyone sees
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
+            Assert.That(_ui.OptionTexts, Has.Some.EqualTo("(Look him over.)"));
+            Assert.That(_ui.OptionTexts, Has.None.Contains("[Arcane Sense]"));
             yield return Choose("Look him over");
             yield return UntilOptions();
             Assert.That(_ui.Transcript, Has.None.Contains("[Arcane Sense]"));
             Assert.That(_journal.LineText("chalk_dust_boots"), Is.EqualTo(ClueText.BaseText(boots, _case.Definition)));
-            Assert.That(_ui.OptionTexts, Has.None.Contains("[Arcane Sense]"));
 
-            _debugSkills.Toggle(Skill.ArcaneSense); // trained: the option to look closer appears
+            // Trained: a skill look replaces the plain look (owner, PR #34). One option, "[Arcane Sense] (Look him over.)",
+            // showing what anyone sees followed by the finding.
+            _debugSkills.Toggle(Skill.ArcaneSense);
             yield return Choose("That's all for now");
             yield return UntilEnded();
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
             Assert.That(_ui.OptionTexts, Has.None.Contains("chalk"), "Chalk named before the circle was found");
-            yield return Choose("[Arcane Sense]");
+            Assert.That(_ui.OptionTexts, Has.None.EqualTo("(Look him over.)"), "The plain look is offered next to the skill look");
+            Assert.That(_ui.OptionTexts.Count(o => o.Contains("Look him over")), Is.EqualTo(1));
+            yield return Choose("[Arcane Sense] (Look him over.)");
             yield return UntilLine(() => _ui.LineText == finding);
+            Assert.That(_ui.Transcript.IndexOf(_ui.Transcript.Last(l => l.Contains("boots are another matter"))),
+                Is.LessThan(_ui.Transcript.LastIndexOf(finding)), "The look's text, then the finding");
             string journal = _journal.LineText("chalk_dust_boots");
             Assert.That(journal, Is.EqualTo(ClueText.BaseText(boots, _case.Definition) + "\n" + finding));
             yield return UntilOptions();
@@ -304,28 +311,30 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>
         /// A newly unlocked option is added after the others, never by re-lighting one. Since #24 only a skill together
-        /// with a clue unlocks one: Arcane Sense (trained by default) once the dust on his boots is noted.
+        /// with a clue unlocks one: Medicine with Mira once she has spoken of her lost minutes (her [Arcane Sense] option is
+        /// there from the start, and the new one goes after it).
         /// </summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator ANewlyUnlockedQuestion_AppearsAsANewOption_BeforeTheClosingOne()
         {
-            yield return Talk("NPC_Hollen");
+            yield return Talk("NPC_Mira");
             yield return UntilOptions();
-            yield return Choose("Where were you");
+            yield return Choose("What happened the evening");
             yield return UntilOptions();
             var before = _ui.OptionTexts.ToList();
             var askedBefore = _ui.OptionAsked.ToList();
             yield return Choose("That's all for now");
             yield return UntilEnded();
 
-            // Noted without its skill finding (as looking him over while untrained does), so looking closer is offered.
-            _case.State.TryGrant(_case.Definition.FindClue("chalk_dust_boots"), _case.Skills);
-            yield return Talk("NPC_Hollen");
+            // Noted without its skill finding (Medicine is untrained in these tests), then Medicine: looking her over is offered.
+            _case.State.TryGrant(_case.Definition.FindClue("mira_lost_time"), _case.Skills);
+            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank);
+            yield return Talk("NPC_Mira");
             yield return UntilOptions();
             var after = _ui.OptionTexts.ToList();
             Assert.That(after.Count, Is.EqualTo(before.Count + 1));
             Assert.That(after.Take(before.Count - 1), Is.EqualTo(before.Take(before.Count - 1)), "Known options moved");
-            Assert.That(after[before.Count - 1], Does.StartWith("[Arcane Sense]"), "The new option goes after the others");
+            Assert.That(after[before.Count - 1], Does.StartWith("[Medicine]"), "The new option goes after the others");
             Assert.That(after.Last(), Is.EqualTo("That's all for now."));
             Assert.That(_ui.OptionAsked[before.Count - 1], Is.False, "A new question isn't asked");
             Assert.That(_ui.OptionAsked.Take(before.Count - 1), Is.EqualTo(askedBefore.Take(before.Count - 1)), "An asked one was re-lit");

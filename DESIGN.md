@@ -33,6 +33,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 - **Gradual build-up:** nothing important is handed over at the first touch; ordinary things add nothing to the journal on their own.
 - **Facts live once:** facts live once in data and are filled into texts; times are written in words.
 - **Skill findings add only what the skill reveals,** never a repeat of what anyone can see.
+- **A skill look replaces the plain look:** where there is a plain look at something and a skill way of looking at it, only one option shows: the skill one while trained, otherwise the plain one. It shows the plain look followed by the finding (objects and people alike); actions that do something else stay separate.
 - **No pixel-hunting:** surfaces holding small things list them, with ordinary things among them.
 - **No fake exits or doors:** anything that looks usable either works or says in character why not.
 - **The interface never leaks information:** asked options are dimmed, never removed or re-lit.
@@ -267,6 +268,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-03 | Closing a case (#7): the player names a culprit and builds the method from independent parts (how it fired, school, target, what killed him). Every option is there from the start and none is unlocked by clues, so the panel never gives the answer away. Only the ending states what happened. |
 | 2026-12-03 | The journal is topic-based (#29): one entry per subject with a neutral title (a person, place or object), gaining lines as the investigation goes on: observations, statements (who said it), skill findings and contradictions (two statements side by side, no verdict). One notification per event. Presenting presents a topic, and a reaction may depend on which lines it has. |
 | 2026-12-04 | Playtest builds (#31): a Windows zip, no Unity needed; semantic versioning pre-1.0 (0.1.0 first) from a `VERSION` file; a local playtest log the tester turns on or off on the first screen, never sent anywhere. |
+| 2026-12-07 | Design principle added (owner, PR #34): a skill look replaces the plain look (the desk's bottle with Medicine, Hollen's look-over with Arcane Sense). |
 | 2026-12-06 | "Design principles" section added after the pillars: the owner's standing rules (consistency, observations only, neutral titles, gradual build-up, facts live once, skill findings add only what the skill reveals, no pixel-hunting, no fake exits, the interface never leaks information). |
 | 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Close the case and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
 

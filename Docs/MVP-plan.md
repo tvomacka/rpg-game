@@ -29,7 +29,7 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 | Faint chalk circle under the rug; a few grey hairs in its lines | Study | **"Lift the rug"**, the only way: unlocked by presenting "The rug" or "The dust on Hollen's boots" to the rug (#30) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
 | *Optional:* the circle carries two layers, a strong fresh trace and a faint one about a day old | Study (the circle) | **Arcane Sense** on the circle | The circle was drawn on site the night before the death, the same night Mira lost a few minutes. Not needed for the right ending |
 | Aldric's heart tonic (a bottle of drops) on his desk | Study (desk) | Inspect | Aldric had a weak heart; the healer was half right |
-| *Optional:* the drops are the right strength, and what's gone matches the nightly dose | Study (desk) | **[Medicine] Examine the drops**, an action on the bottle (#30) | He wasn't poisoned with his own medicine; the player rules it out |
+| *Optional:* the drops are the right strength, and what's gone matches the nightly dose | Study (desk) | **[Medicine] Examine the bottle**, the desk's skill look at the bottle: offered instead of "Look at the bottle" while trained, it shows that look and then the finding (#30, PR #34) | He wasn't poisoned with his own medicine; the player rules it out |
 | Aldric's hairbrush on the study side table, picked clean of hair | Study (side table) | Inspect | Where the hair came from; who has access? (Mira cleans there) |
 | Mira: nauseous, has a gap of a few minutes the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
 | *Optional:* a faint aftertrace about Mira, its age from the kitchen trace's data | Kitchen, dialogue | **[Arcane Sense]** option with her (#30) | It is as old as the kitchen trace: the same night |
@@ -119,7 +119,7 @@ Each milestone is one PR, playable in the editor when merged.
   "tailor's chalk" vs the dust).
 - **Replaced:** the clue-gated questions (Mira: the drops, the hairbrush, the circle, the shelf; Hollen: the loan note,
   the chalk dust). Hollen's "Did you know about his heart?" stays as an ordinary question from the start; his answer isn't journaled (owner, PR #25). Ordinary questions stay; an option may still need a clue together with a skill
-  (Medicine on Mira, Arcane Sense on the dust).
+  (Medicine on Mira, Arcane Sense on the dust). *(Since PR #34 Arcane Sense on the dust is no separate option: "[Arcane Sense] (Look him over.)" replaces "(Look him over.)" while trained and adds the finding to the look.)*
 - Tests: EditMode — every authored pair names an entry and a person that exist, fallbacks per person, side-by-side
   entries quote data facts only and conclude nothing, no question unlocked by a clue alone. PlayMode — the Present
   button and a drop both start a reaction, a pair records its contradiction once, fallbacks and patience, the removed
@@ -155,7 +155,7 @@ Each milestone is one PR, playable in the editor when merged.
 - **No pixel-hunting** (owner, PR #33): a surface holding small things is a container. Its Look describes it neutrally
   and lists what's on it (recording nothing); each thing is then an action of its own ("Look at the bottle"), ordinary
   things included so the list doesn't single out the clue, and they record nothing. Containers (at most four things each, and one holding a clue always lists an ordinary thing too; owner, PR #34): the desk (ledger,
-  inkstand, bottle, quill), the bookshelf above it (books, letters, candle stub), the side table (hairbrush, handkerchief, prayer book), the kitchen
+  inkstand and quill as one thing, bottle), the bookshelf above it (books, letters, candle stub), the side table (hairbrush, handkerchief, prayer book), the kitchen
   shelf (bread, herbs, salt crock, jars), the windowsill by the desk (herbs, water jug) and the far windowsill (herbs,
   wooden bird). The heart drops are a model on the desk, reached only through it ("Look at the bottle", "[Medicine]
   Examine the bottle"); a small thing gets a generous click area of its own only if no container reaches it.
@@ -237,8 +237,8 @@ Each milestone is one PR, playable in the editor when merged.
 - **Owner feedback on the zip (PR #34):** full screen at native resolution; one bundled font (Noto Sans, real bold and
   italic); a **Quit Game** button next to the Journal button ("Quit the game?" → Quit / Cancel; records "Game closed");
   **Medicine trained from the start**, like Arcane Sense; done object actions dimmed without "(asked)"; **at most four
-  things per container**: the desk keeps the ledger, inkstand, bottle and quill, and the letters and candle stub moved
-  to the bookshelf above it (with a row of books). No clue moved: every clue in the table above is where it was.
+  things per container**: the desk keeps the ledger, the inkstand and quill (one thing to look at) and the bottle, and the letters and candle stub moved
+  to the bookshelf above it (with a row of books). No clue moved: every clue in the table above is where it was. **A skill look replaces the plain look** (DESIGN.md principles): with Medicine the desk offers "[Medicine] Examine the bottle" instead of "Look at the bottle" (the look's text, then the finding), and with Arcane Sense Hollen's "(Look him over.)" becomes "[Arcane Sense] (Look him over.)" (his separate "look closer at the dust" option is gone). The desk's menu is Look, Look at the ledger, Look at the inkstand and quill, [Medicine] Examine the bottle, Step away. Mira's [Medicine] look now comes after her [Arcane Sense] option, so it never moves an option that was there first.
 - Tests: EditMode `PlaytestBuildTests` (version file, log format and opt-out, disclaimer, HOW-TO-PLAY without spoilers);
   PlayMode `PlaytestConsentTests` (hidden in the editor; version, disclaimer and paused keys when shown; off writes
   nothing, on records notes, the final answer and the ending); the smoke test on every build.

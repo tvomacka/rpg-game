@@ -381,8 +381,10 @@ namespace RpgGame.Interaction
 
         private void Do(Interactable target, ObjectAction action)
         {
-            string body = _case != null ? _case.Inspect(action.Text, action.Clues) : action.Text;
+            (string text, ClueDefinition[] clues) = ObjectActions.Result(target.Definition, action); // a skill look: plain look + finding
+            string body = _case != null ? _case.Inspect(text, clues) : text;
             Objects.MarkDone(target.Definition, action.Id);
+            if (ObjectActions.IsSkillLook(action)) Objects.MarkDone(target.Definition, action.LooksAt); // the plain look was done too
             Describe(target, body);
             Notify(target, action.Id);
             RefreshMenuButtons();

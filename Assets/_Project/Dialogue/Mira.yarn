@@ -35,10 +35,12 @@ title: Mira_Ask
     <<jump Mira_Health>>
 -> You look pale. Are you well?
     <<jump Mira_Unwell>>
--> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and (not has_finding("mira_lost_time") or $examined_mira)>>
-    <<jump Mira_Examine>>
 -> \[Arcane Sense\] (Let your senses settle on her.) <<if skill("Arcane Sense") and (not has_clue("mira_aftertrace") or $sensed_mira)>>
     <<jump Mira_Sense>>
+// Unlocked later (Medicine once she has spoken of the lost minutes), so it goes after the options already there:
+// a new option never moves the others.
+-> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and (not has_finding("mira_lost_time") or $examined_mira)>>
+    <<jump Mira_Examine>>
 // never shown: the way in when the player presents a journal entry (#24)
 -> (Present an entry from the journal.) #present
     <<jump Mira_Present>>

@@ -249,6 +249,7 @@ namespace RpgGame.Tests.EditMode
             ObjectAction examine = desk.FindAction("examine_bottle");
             Assert.That(examine.Skill.HasCheck && examine.Skill.Skill == Skill.Medicine, Is.True);
             Assert.That(examine.IsHidden, Is.False);
+            Assert.That(examine.LooksAt, Is.EqualTo("bottle"), "It is the skill way of looking at the bottle (owner, PR #34)");
             ClueDefinition strength = examine.Clues.Single();
             Assert.That(strength.Id, Is.EqualTo("drops_strength"));
             Assert.That(strength.FoundOnlyIfCheckPasses && strength.Check.Skill == Skill.Medicine, Is.True);
@@ -267,7 +268,7 @@ namespace RpgGame.Tests.EditMode
             var draw = new System.Text.RegularExpressions.Regex(@"(?i)\b(dry|dried|brittle|cracked|crumbl\w*|stiff)\b");
             var meaning = new System.Text.RegularExpressions.Regex(@"(?i)\b(draw|trace|magic\w*|working|circle|because|must)\b");
             // The desk, and the bookshelf just above it (owner, PR #34: the letters and the candle moved there).
-            foreach ((string name, string id) in new[] { ("Study_Desk", "ledger"), ("Study_Desk", "quill"),
+            foreach ((string name, string id) in new[] { ("Study_Desk", "ledger"),
                          ("Study_Bookshelf", "books"), ("Study_Bookshelf", "letters"), ("Study_Bookshelf", "candle") })
             {
                 ObjectAction a = Definitions().Single(d => d.name == name).FindAction(id);
@@ -280,6 +281,41 @@ namespace RpgGame.Tests.EditMode
             foreach (string name in new[] { "Study_FarSill", "Study_SideTable" })
                 foreach (ObjectAction a in Definitions().Single(d => d.name == name).Actions.Where(x => x.Clues.Length == 0))
                     Assert.That(draw.IsMatch(a.Text), Is.False, $"{name}/{a.Id} shows the draw, though it is away from the circle");
+        }
+
+        /// <summary>
+        /// Owner (PR #34): a skill look replaces the plain look. Every object action with a skill check is a way of looking
+        /// at a thing the object already offers a plain look at; while the skill passes only the skill one is offered, in
+        /// the plain one's place, and its result is the plain look's text and clues followed by its own (the finding).
+        /// </summary>
+        [Test]
+        public void ASkillLook_ReplacesThePlainLook_AndShowsItFollowedByTheFinding()
+        {
+            int skillLooks = 0;
+            foreach (InteractableDefinition d in Definitions())
+                foreach (ObjectAction a in d.Actions.Where(x => x.Skill.HasCheck))
+                {
+                    skillLooks++;
+                    ObjectAction plain = d.FindAction(a.LooksAt);
+                    Assert.That(plain, Is.Not.Null, $"{d.name}/{a.Id} is a skill action that isn't a way of looking at anything");
+                    Assert.That(plain.Skill.HasCheck, Is.False, $"{d.name}/{a.Id} replaces another skill action");
+                    Assert.That(string.IsNullOrEmpty(a.Text), Is.True, $"{d.name}/{a.Id} has a text of its own: its result is the plain look's text");
+
+                    var actions = new ObjectActions();
+                    actions.MarkDone(d, ObjectActions.LookId);
+                    List<ObjectAction> trained = actions.Available(d, new PlayerSkills(PlayerSkills.TrainedRank, PlayerSkills.TrainedRank));
+                    List<ObjectAction> untrained = actions.Available(d, new PlayerSkills(0, 0));
+                    Assert.That(trained, Does.Contain(a).And.Not.Contain(plain), $"{d.name}: trained, only the skill look");
+                    Assert.That(untrained, Does.Contain(plain).And.Not.Contain(a), $"{d.name}: untrained, only the plain look");
+                    Assert.That(trained.IndexOf(a), Is.EqualTo(untrained.IndexOf(plain)), $"{d.name}: the skill look takes the plain look's place");
+
+                    (string text, ClueDefinition[] clues) = ObjectActions.Result(d, a);
+                    Assert.That(text, Is.EqualTo(plain.Text));
+                    Assert.That(clues, Is.EquivalentTo(plain.Clues.Concat(a.Clues).Distinct()));
+                    foreach (ClueDefinition c in a.Clues)
+                        Assert.That(ClueFacts.Resolve(plain.Text, Case, plain.Clues), Does.Not.Contain(c.Text), $"{d.name}/{a.Id}: the finding repeats the look");
+                }
+            Assert.That(skillLooks, Is.GreaterThanOrEqualTo(1));
         }
 
         /// <summary>

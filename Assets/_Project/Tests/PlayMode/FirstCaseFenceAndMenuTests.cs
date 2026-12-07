@@ -108,7 +108,7 @@ namespace RpgGame.Tests.PlayMode
 
         private IEnumerator OpenDesk()
         {
-            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank); // the longest menu: Look, four things, [Medicine]
+            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank); // the desk: Look, the ledger, the inkstand and quill, [Medicine] (in the bottle's place)
             _case.Notice(_case.Definition.FindClue("stopped_clock"));        // something in the journal: the hint shows too
             Assert.That(_interactor.Interact(Find("Study_Desk")), Is.True);
             float deadline = Time.time + 20f;
@@ -132,7 +132,7 @@ namespace RpgGame.Tests.PlayMode
             string deskLook = _ui.PopupBody;
             Assert.That(deskLook, Does.Contain("ledger"));
 
-            foreach (string action in new[] { "Look at the ledger", "Look at the bottle", "Look at the quill" })
+            foreach (string action in new[] { "Look at the ledger", "[Medicine] Examine the bottle", "Look at the inkstand and quill" })
             {
                 Assert.That(_interactor.ChooseAction(action), Is.True, action);
                 yield return null;
@@ -168,7 +168,7 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator TheObjectWindow_IsReadableAndOnScreen_AtSmallSizes([ValueSource(nameof(Sizes))] Vector2Int size)
         {
             yield return OpenDesk();
-            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(7), "Look, four things (owner, PR #34: at most four), [Medicine] and Step away: " + string.Join(" | ", _ui.ActionLabels));
+            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(5), "Look, ledger, inkstand and quill, [Medicine] bottle and Step away (owner, PR #34): " + string.Join(" | ", _ui.ActionLabels));
             Assert.That(_ui.PopupHint, Is.Not.Empty);
 
             // A window of the given size, without rendering (batch runs have no graphics): the canvas laid out in world

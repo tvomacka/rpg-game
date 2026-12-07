@@ -234,7 +234,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_interactor.ChooseAction("Look at the ledger"), Is.True);
             yield return null;
             List<string> before = _ui.ActionLabels.ToList();
-            int look = before.IndexOf("Look"), ledger = before.IndexOf("Look at the ledger"), quill = before.IndexOf("Look at the quill");
+            int look = before.IndexOf("Look"), ledger = before.IndexOf("Look at the ledger"), quill = before.IndexOf("Look at the inkstand and quill");
             Assert.That(_ui.ActionAsked[look] && _ui.ActionAsked[ledger], Is.True, "Done actions aren't marked");
             Assert.That(_ui.ActionAsked[quill], Is.False, "An action not done yet is marked");
             Assert.That(_ui.ActionAsked[before.Count - 1], Is.False, "Step away is marked");
@@ -294,22 +294,21 @@ namespace RpgGame.Tests.PlayMode
             yield return Click("Study_Desk");
             Assert.That(_ui.PopupBody, Does.Contain("ledger").And.Contain("bottle").And.Contain("quill"));
             Assert.That(_case.State.FoundClues, Is.Empty, "The desk's Look recorded something");
-            // At most four things per container (owner, PR #34); Medicine is trained from the start, so its action shows.
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Look at the ledger", "Look at the inkstand", "Look at the bottle",
-                "[Medicine] Examine the bottle", "Look at the quill", "Step away" }));
+            // Owner (PR #34): the inkstand and the quill are one thing; Medicine is trained from the start, so the skill look
+            // at the bottle is offered in place of the plain one. Five options in all.
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Look at the ledger", "Look at the inkstand and quill",
+                "[Medicine] Examine the bottle", "Step away" }));
 
-            foreach (string ordinary in new[] { "ledger", "quill" })
-            {
-                Assert.That(_interactor.ChooseAction("Look at the " + ordinary), Is.True);
-                yield return null;
-                Assert.That(_case.State.FoundClues, Is.Empty, $"The {ordinary} added something to the journal");
-                Assert.That(_ui.PopupBody, Is.Not.Empty);
-            }
+            Assert.That(_interactor.ChooseAction("Look at the ledger"), Is.True);
+            yield return null;
+            Assert.That(_case.State.FoundClues, Is.Empty, "The ledger added something to the journal");
+            Assert.That(_ui.PopupBody, Is.Not.Empty);
 
-            Assert.That(_interactor.ChooseAction("Look at the bottle"), Is.True);
-            Assert.That(_case.State.HasClue("heart_tonic"), Is.True);
-            Assert.That(_interactor.ChooseAction("Look at the inkstand"), Is.True);
+            Assert.That(_interactor.ChooseAction("[Medicine] Examine the bottle"), Is.True);
+            Assert.That(_case.State.HasClue("heart_tonic") && _case.State.HasClue("drops_strength"), Is.True, "The skill look records the plain look's line too");
+            Assert.That(_interactor.ChooseAction("Look at the inkstand and quill"), Is.True);
             Assert.That(_case.State.HasClue("tarnished_inkstand"), Is.True);
+            Assert.That(_ui.PopupBody, Does.Contain("inkstand").And.Contain("quill"));
 
             yield return Click("Study_Desk");
             Assert.That(_interactor.IsMenuShown, Is.True, "Clicking the desk again should open its menu");
@@ -323,8 +322,8 @@ namespace RpgGame.Tests.PlayMode
             _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank); // trained from the start since PR #34
             var expected = new (string Container, string Item, string Clue)[]
             {
-                ("Study_Desk", "Look at the inkstand", "tarnished_inkstand"),
-                ("Study_Desk", "Look at the bottle", "heart_tonic"),
+                ("Study_Desk", "Look at the inkstand and quill", "tarnished_inkstand"),
+                ("Study_Desk", "[Medicine] Examine the bottle", "heart_tonic"), // the skill look includes the plain look
                 ("Study_Desk", "[Medicine] Examine the bottle", "drops_strength"),
                 ("Study_SideTable", "Look at the hairbrush", "picked_hairbrush"),
                 ("Study_Plants", "Look at the herbs", "withered_herbs"),
@@ -400,16 +399,23 @@ namespace RpgGame.Tests.PlayMode
             _case.Skills.SetRank(Skill.Medicine, 0); // trained from the start since PR #34: start without it here
             yield return Inspect("Study_Desk");
             Assert.That(_interactor.MenuLabels, Has.None.Contains("[Medicine]"), "A [Medicine] action without the skill");
+            Assert.That(_interactor.MenuLabels, Does.Contain("Look at the bottle"), "Untrained: the plain look");
 
+            // Trained: the skill look replaces the plain look (owner, PR #34), in its place, and shows it followed by the finding.
+            int place = _interactor.MenuLabels.IndexOf("Look at the bottle");
             _debugSkills.Toggle(Skill.Medicine);
             yield return Click("Study_Desk");
             Assert.That(_interactor.MenuLabels, Does.Contain(action));
+            Assert.That(_interactor.MenuLabels, Has.None.EqualTo("Look at the bottle"), "The plain look is offered next to the skill look");
+            Assert.That(_interactor.MenuLabels.IndexOf(action), Is.EqualTo(place), "The skill look takes the plain look's place");
             Assert.That(_interactor.ChooseAction(action), Is.True);
             yield return null;
             ClueDefinition strength = _case.Definition.FindClue("drops_strength");
             string finding = ClueText.Finding(strength, _case.Definition);
+            string look = ClueFacts.Resolve(Find("Study_Desk").Definition.FindAction("bottle").Text, _case.Definition, new[] { _case.Definition.FindClue("heart_tonic") });
             Assert.That(finding, Does.StartWith("[Medicine] "));
-            Assert.That(_ui.PopupBody, Does.EndWith(finding));
+            Assert.That(_ui.PopupBody, Does.StartWith(look).And.EndWith(finding), "The plain look's text, then the finding");
+            Assert.That(look, Does.Not.Contain(finding.Substring("[Medicine] ".Length)), "The finding repeats the look");
             Assert.That(_case.Definition.TopicOf(strength).Id, Is.EqualTo("aldric_heart"));
             Assert.That(_journal.LineText("drops_strength"), Is.EqualTo(finding));
             Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: Aldric's heart"));

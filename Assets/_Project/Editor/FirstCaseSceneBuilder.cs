@@ -382,19 +382,22 @@ namespace RpgGame.Editor
             // included so the list doesn't single out the clue (ordinary ones add nothing to the journal).
             Interactable desk = MakeInteractable("Study_Desk", props, new Vector3(-3f, 0f, 2.05f),
                 WithActions(Definition("Study_Desk", "Desk", InteractionKind.Inspect,
-                    "Aldric's writing desk. On it lie a heavy ledger, a brass inkstand, a small brown bottle and a quill."),
+                    "Aldric's writing desk. On it lie a heavy ledger, a small brown bottle, and a brass inkstand with a quill."),
                     Item("ledger", "Look at the ledger", "A heavy ledger, open at the last page of accounts, written in a small, neat hand. Its pages are dry and stiff at the corners."),
-                    Item("inkstand", "Look at the inkstand", "The brass inkstand has gone dark with tarnish.", Clue("tarnished_inkstand")),
+                    // Owner (PR #34): the inkstand and the quill are one thing to look at, so the desk offers fewer options.
+                    Item("inkstand_quill", "Look at the inkstand and quill",
+                        "The brass inkstand has gone dark with tarnish. Beside it lies a goose quill, its nib worn and stained with ink; " +
+                        "the feather is brittle and sheds at a touch.", Clue("tarnished_inkstand")),
                     Item("bottle", "Look at the bottle",
                         "A small brown bottle with a healer's label: \"{label}\" {Amount} of it is gone.", Clue("heart_tonic")),
+                    // A skill look replaces the plain look (owner, PR #34): with Medicine it is offered instead of "Look at the
+                    // bottle", and shows that look followed by the finding.
                     new ObjectAction
                     {
-                        Id = "examine_bottle", Label = "Examine the bottle", AfterLook = true,
+                        Id = "examine_bottle", Label = "Examine the bottle", AfterLook = true, LooksAt = "bottle",
                         Skill = new SkillCheck(RpgGame.Investigation.Skill.Medicine),
-                        Text = "You hold the bottle to the light, smell the drops and touch one to your tongue.",
                         Clues = new[] { Clue("drops_strength") },
-                    },
-                    Item("quill", "Look at the quill", "A goose quill, its nib worn and stained with ink. The feather is brittle and sheds at a touch.")),
+                    }),
                 interactionPoint: new Vector3(-3f, 0f, 0.8f));
 
             // Owner (PR #34): at most four things per container. The letters and the candle stub moved from the desk to the
