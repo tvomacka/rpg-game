@@ -89,7 +89,7 @@ namespace RpgGame.Tests.PlayMode
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
             Assert.That(_ui.IsPopupOpen, Is.True, "Clicking the gate did nothing");
             Assert.That(_ui.PopupTitle, Is.EqualTo("Gate"));
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Close the case and give your account", "Step away" }));
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Close the case and give your account", "Step away" }), "No Look option: opening looks (owner, PR #34)");
             Assert.That(_interactor.ChooseAction("Look"), Is.True);
             Assert.That(_ui.PopupBody, Is.EqualTo("The lane back to town. When I've seen enough, this is where I leave and give my account."));
             Assert.That(_case.State.FoundClues, Is.Empty);
@@ -168,7 +168,7 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator TheObjectWindow_IsReadableAndOnScreen_AtSmallSizes([ValueSource(nameof(Sizes))] Vector2Int size)
         {
             yield return OpenDesk();
-            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(5), "Look, ledger, inkstand and quill, [Medicine] bottle and Step away (owner, PR #34): " + string.Join(" | ", _ui.ActionLabels));
+            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(4), "Ledger, inkstand and quill, [Medicine] bottle and Step away (owner, PR #34: no Look option): " + string.Join(" | ", _ui.ActionLabels));
             Assert.That(_ui.PopupHint, Is.Not.Empty);
 
             // A window of the given size, without rendering (batch runs have no graphics): the canvas laid out in world

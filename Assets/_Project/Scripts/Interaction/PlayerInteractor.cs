@@ -9,11 +9,9 @@ namespace RpgGame.Interaction
 {
     /// <summary>
     /// Click an interactable → walk to its interaction point → talk to a person, or use an object (#30):
-    /// <list type="bullet">
-    /// <item>Left click: if "Look" is all the object offers, look straight away; if it offers more (an unlocked action such
-    /// as "Lift the rug", a [Skill] action), show its action menu.</item>
-    /// <item>Right click (<see cref="Interact(Interactable, bool)"/> with <c>openMenu</c>): always the full menu.</item>
-    /// </list>
+    /// Left and right click do the same (owner, PR #34): the object is looked at straight away, every time its window
+    /// opens, and the window lists what else it offers (things on a surface, an unlocked action such as "Lift the rug", a
+    /// skill look) and "Step away". There is no "Look" option: it would always be done already.
     /// The object used becomes the <b>current Present target</b> (<see cref="IPresentTarget"/>), as the person talked to
     /// is: a journal topic presented now goes to it. An authored pair unlocks a hidden action, anything else shows
     /// "Nothing comes of it.". It stays current until the player walks away or clicks something else; Esc only closes
@@ -44,7 +42,7 @@ namespace RpgGame.Interaction
         private NpcFacing _talkPartner; // faces the player while the talk popup is open
         private Interactable _current; // the object last used: the current Present target; null when none
         private bool _pendingOpensMenu; // the pending interaction was a right click: show the full menu
-        private readonly List<ObjectAction> _menuActions = new(); // the menu's actions after "Look", in order
+        private readonly List<ObjectAction> _menuActions = new(); // the window's actions, in order (no "Look": opening looks)
 
         public bool HasPending => _pending != null && _pending.HasPending;
         /// <summary>A conversation is on. World clicks are ignored until it ends (Esc ends it).</summary>
@@ -73,19 +71,21 @@ namespace RpgGame.Interaction
         /// <summary>The current object (see <see cref="CurrentObject"/>).</summary>
         public Interactable MenuTarget => _current;
 
-        /// <summary>The action menu's buttons are on screen (more than Look, or a right click).</summary>
+        /// <summary>The object window is open, listing the object's actions (if any) and "Step away".</summary>
         public bool IsMenuShown => IsPopupOpen && _menuShown;
 
-        private bool _menuShown; // the window lists the object's actions (more than Look, or a right click); Step away is always there
+        private bool _menuShown; // the window lists the object's actions; Step away is always there
 
-        /// <summary>What the current object offers, as labelled, "Look" first; empty when there is no current object.</summary>
+        /// <summary>
+        /// What the current object offers, as labelled; empty when there is no current object or it offers nothing but its
+        /// look. No "Look" option (owner, PR #34): opening the window already looks, so it would always be done.
+        /// </summary>
         public List<string> MenuLabels
         {
             get
             {
                 var labels = new List<string>();
                 if (_current == null) return labels;
-                labels.Add(ObjectActions.LookLabel);
                 foreach (ObjectAction a in _menuActions) labels.Add(ObjectActions.Label(a));
                 return labels;
             }
@@ -115,8 +115,9 @@ namespace RpgGame.Interaction
         private void OnDisable() => _cancel?.Disable();
 
         /// <summary>
-        /// Start walking to <paramref name="target"/>; replaces any pending interaction. <paramref name="openMenu"/> (a
-        /// right click): an object shows its full action menu instead of being looked at straight away.
+        /// Start walking to <paramref name="target"/>; replaces any pending interaction. Left and right click do the same
+        /// since PR #34 (owner): the object is looked at and its window lists what else it offers. <paramref name="openMenu"/>
+        /// is kept for the right click's input path.
         /// </summary>
         public bool Interact(Interactable target, bool openMenu = false)
         {
@@ -258,8 +259,10 @@ namespace RpgGame.Interaction
         // ---------- The action menu (#30) ----------
 
         /// <summary>
-        /// Arrived at an object (owner, PR #33): it becomes the current Present target. Look straight away if that is all
-        /// it offers, unless <paramref name="openMenu"/> (a right click); otherwise show its action menu.
+        /// Arrived at an object: it becomes the current Present target, and it is looked at straight away, every time the
+        /// window opens (owner, PR #34: there is no "Look" option; left and right click are the same). The window shows the
+        /// object's current look (with any skill finding, and its changed text after an action such as lifting the rug),
+        /// then lists what else it offers and "Step away".
         /// </summary>
         private void UseObject(Interactable target, bool openMenu)
         {
@@ -268,12 +271,12 @@ namespace RpgGame.Interaction
             bool journalHasSomething = _case != null && _case.State != null && _case.State.FoundTopics().Count > 0;
             string hint = Objects.TryShowPresentHint(journalHasSomething) ? _settings.PresentHint : null;
             RefreshMenuActions();
-            bool menu = openMenu || _menuActions.Count > 0;
             ObjectLog.BeginConversation(Key(target)); // a break after what was shown on an earlier visit
             if (hint != null) ObjectLog.AddLine(Key(target), string.Empty, hint, InteractionUi.HintId); // the investigator's thought
-            _menuShown = menu;
+            _menuShown = true;
             if (_ui != null) _ui.ShowMenu(target.DisplayName, ObjectLog.History(Key(target)), WindowLabels(), WindowAsked(), ChooseFromWindow);
-            if (!menu) Look(target);
+            RpgGame.Playtest.PlaytestSession.Record("Object", $"{target.DisplayName}: {ObjectActions.LookLabel}");
+            Look(target);
         }
 
         /// <summary>The current object's popup, if Esc closed it: presenting or acting brings it back.</summary>
@@ -320,10 +323,7 @@ namespace RpgGame.Interaction
             var asked = new List<bool>();
             InteractableDefinition def = _current != null ? _current.Definition : null;
             if (_menuShown)
-            {
-                asked.Add(Objects.IsDone(def, ObjectActions.LookId));
                 foreach (ObjectAction a in _menuActions) asked.Add(Objects.IsDone(def, a.Id));
-            }
 
             asked.Add(false); // Step away
             return asked;
@@ -338,27 +338,38 @@ namespace RpgGame.Interaction
         /// <summary>"Step away": closes the window and ends the object being the current Present target (Esc only closes it).</summary>
         public void StepAway() => ClearCurrent();
 
-        /// <summary>Does the current object's action at <paramref name="index"/> ("Look" is 0). False if there's no such action.</summary>
+        /// <summary>Does the current object's action at <paramref name="index"/> (the first listed is 0). False if there's no such action.</summary>
         public bool ChooseAction(int index)
         {
             if (_current == null) return false;
             RefreshMenuActions();
-            if (index < 0 || index > _menuActions.Count) return false;
+            if (index < 0 || index >= _menuActions.Count) return false;
             EnsurePopup();
             ObjectLog.AddChoice(Key(_current), MenuLabels[index]); // "You: Look at the ledger", as in a conversation
             RpgGame.Playtest.PlaytestSession.Record("Object", $"{_current.DisplayName}: {MenuLabels[index]}");
-            if (index == 0) Look(_current);
-            else Do(_current, _menuActions[index - 1]);
+            Do(_current, _menuActions[index]);
             return true;
         }
 
-        /// <summary>Does the first menu action whose label contains <paramref name="label"/> ("Look", "Lift the rug").</summary>
+        /// <summary>
+        /// Does the first menu action whose label contains <paramref name="label"/> ("Lift the rug"). Exactly "Look" looks at
+        /// the current object again, as reopening its window does (there is no "Look" option).
+        /// </summary>
         public bool ChooseAction(string label)
         {
             if (label == RpgGame.Dialogue.OptionStyle.CloseLabel)
             {
                 if (_current == null) return false;
                 StepAway();
+                return true;
+            }
+
+            if (label == ObjectActions.LookLabel)
+            {
+                if (_current == null) return false;
+                EnsurePopup();
+                RpgGame.Playtest.PlaytestSession.Record("Object", $"{_current.DisplayName}: {ObjectActions.LookLabel}");
+                Look(_current);
                 return true;
             }
 

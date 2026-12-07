@@ -19,8 +19,8 @@ namespace RpgGame.Playtest
                 "Windows may warn that the program is from an unknown publisher: choose \"More info\", then \"Run anyway\".\n\n" +
                 "CONTROLS\n" +
                 "- Left click the ground to walk there.\n" +
-                "- Left click a person to talk, or an object to look at it (or see what you can do with it).\n" +
-                "- Right click an object to see everything you can do with it.\n" +
+                "- Left click a person to talk to them.\n" +
+                "- Left or right click an object to look at it; its window lists what else you can do with it.\n" +
                 "- Mouse wheel: zoom in and out.\n" +
                 "- J or the Journal button: your journal (Notes, and Conversations).\n" +
                 "- While talking to someone or using an object, show them something from your journal: its Present button, or drag it onto the window.\n" +

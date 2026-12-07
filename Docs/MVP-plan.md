@@ -24,7 +24,7 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 | **Tarnished inkstand:** the brass inkstand on the desk has tarnished | Study (desk) | Inspect | Metal close to the centre of the draw tarnishes |
 | **Healthy herbs (far window):** the herbs on the far windowsill are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found. Seen before that, they are remembered silently and added ("Journal updated") the moment the first abnormal trace is found | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
 | Wall clock beside the desk stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
-| The rug lies slightly askew, with a trace of fine white powder at its edge (the same powder fact as the boots and the circle) | Study | "Look" at the rug (#30) | Someone has had it up since it was laid straight |
+| The rug lies slightly askew, with a trace of fine white powder at its edge (the same powder fact as the boots and the circle) | Study | Look at the rug: open its window (#30) | Someone has had it up since it was laid straight |
 | Mira: she beat the rug last week and laid it straight | Kitchen, dialogue | Present "The rug" to her (#30) | So it was moved after she laid it straight |
 | Faint chalk circle under the rug; a few grey hairs in its lines | Study | **"Lift the rug"**, the only way: unlocked by presenting "The rug" or "The dust on Hollen's boots" to the rug (#30) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
 | *Optional:* the circle carries two layers, a strong fresh trace and a faint one about a day old | Study (the circle) | **Arcane Sense** on the circle | The circle was drawn on site the night before the death, the same night Mira lost a few minutes. Not needed for the right ending |
@@ -146,10 +146,12 @@ Each milestone is one PR, playable in the editor when merged.
 - Tests: EditMode `TopicJournalTests` (grouping, neutral titles, no retyped facts, one topic and one notification per
   action, the boot-dust presentation); PlayMode the boot-dust presentation, line-dependent reactions, markers.
 **#30 — Object actions, presenting to objects, more skill use ([#30](https://github.com/tvomacka/rpg-game/issues/30))**
-- Objects have **actions**: "Look" plus whatever the object offers (`InteractableDefinition.Actions`). **Left click**: if
-  Look is all it offers, the player walks there and looks straight away; if it offers more (an unlocked action, a
-  [Skill] action, the things on a surface), the action menu shows. **Right click** always shows the full menu (owner,
-  PR #33). Talking to people is unchanged.
+- Objects have **actions** (`InteractableDefinition.Actions`). **Opening an object's window looks at it**, every time,
+  left or right click alike (owner, PR #34; until then a left click looked only when Look was all there was, and a right
+  click showed a menu with "Look" first). The window shows the object's current look (with any skill finding, and its
+  changed text after an action such as lifting the rug), then lists what else it offers (an unlocked action, a skill
+  look, the things on a surface) and "Step away". There is no "Look" option: it would always be done already. Talking
+  to people is unchanged.
 - The object used is the **current Present target**, like the person talked to; the journal shows it ("Presenting to:
   Rug"). It stops being current when the player walks away or clicks something else.
 - **No pixel-hunting** (owner, PR #33): a surface holding small things is a container. Its Look describes it neutrally
@@ -180,7 +182,7 @@ Each milestone is one PR, playable in the editor when merged.
   Present button and drag and drop as with people (`IPresentTarget`). An authored pair unlocks a hidden action for good;
   anything else shows "Nothing comes of it.", with no cost and nothing recorded. The journal's "(shown)" marks follow the
   open object.
-- **The rug:** "Look" records "The rug" (askew, powder at its edge). Presenting "The rug" or "The dust on Hollen's boots"
+- **The rug:** looking at it (opening its window) records "The rug" (askew, powder at its edge). Presenting "The rug" or "The dust on Hollen's boots"
   unlocks **"Lift the rug"**, the only way to the chalk circle, whose lines join "The rug". Mira answers "The rug" (she
   beat it and laid it straight); with the circle in it she answers the circle as before.
 - Presenting to objects is taught once, the first time an object's popup opens with something in the journal: one line in
