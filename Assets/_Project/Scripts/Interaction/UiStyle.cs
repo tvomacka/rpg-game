@@ -39,6 +39,15 @@ namespace RpgGame
         public const string FontAssetPath = "Assets/_Project/Art/Fonts/NotoSans/NotoSans-Regular.ttf";
         public const string FontName = "NotoSans-Regular";
 
+        /// <summary>
+        /// Every window's background (object, dialogue, journal, Close the case, the confirmations, the ending's text, Quit
+        /// Game, the first screen): fully opaque, so nothing in the world or the HUD shows through text (owner, PR #34).
+        /// </summary>
+        public static readonly Color PanelColor = new(0.08f, 0.07f, 0.06f, 1f);
+
+        /// <summary>A screen that covers everything (the first screen, the ending, Quit Game's question): opaque.</summary>
+        public static readonly Color ScreenColor = new(0.04f, 0.035f, 0.03f, 1f);
+
         public static readonly Vector2 ReferenceResolution = new(1920f, 1080f);
         public const float MatchWidthOrHeight = 0.5f;
 

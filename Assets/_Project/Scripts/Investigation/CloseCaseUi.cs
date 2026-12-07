@@ -32,6 +32,8 @@ namespace RpgGame.Investigation
         [Header("Panel")]
         [SerializeField] private GameObject _panel;
         [SerializeField] private RectTransform _rows;
+        [Tooltip("The panel's window: hidden while \"Are you sure?\" shows, so one window is visible at a time.")]
+        [SerializeField] private GameObject _window;
         [Tooltip("Inactive template: a question's prompt, then its option buttons.")]
         [SerializeField] private GameObject _rowTemplate;
         [SerializeField] private Button _closeCaseButton;
@@ -56,6 +58,7 @@ namespace RpgGame.Investigation
 
         private readonly Dictionary<string, List<Button>> _buttons = new(); // "" = culprits, else question id
         private bool _reopenJournal;
+        private System.Action _onCancel; // brings back the window the panel was opened from (the gate's)
 
         public CaseAnswer Answer { get; private set; }
         public bool IsOpen => _panel != null && _panel.activeSelf;
@@ -80,6 +83,7 @@ namespace RpgGame.Investigation
 
         private void Awake()
         {
+            if (_window == null && _rows != null) _window = _rows.parent.gameObject; // scenes built before PR #34
             foreach (GameObject go in new[] { _panel, _confirm, _ending, _rowTemplate })
                 if (go != null) go.SetActive(false);
             if (_case == null || _case.Definition == null)
@@ -174,9 +178,17 @@ namespace RpgGame.Investigation
         public static bool LooksPicked(Button b) => b != null && b.targetGraphic.color == Picked;
 
         /// <summary>Opens the panel. A conversation in progress ends; the journal steps aside and comes back on Cancel.</summary>
-        public void Open()
+        public void Open() => Open(null);
+
+        /// <summary>
+        /// Opens the panel from another window (the gate's, owner PR #34: one window at a time): that window was hidden by
+        /// the caller, and <paramref name="onCancel"/> brings it back on "Not yet". Closing the case drops it.
+        /// </summary>
+        public void Open(System.Action onCancel)
         {
             if (_panel == null || ClosedWith != null) return;
+            _onCancel = onCancel;
+            if (_window != null) _window.SetActive(true);
             if (_dialogue != null && _dialogue.IsRunning) _dialogue.End();
             _reopenJournal = _journal != null && _journal.IsOpen;
             if (_reopenJournal) _journal.Close();
@@ -193,6 +205,9 @@ namespace RpgGame.Investigation
             if (_confirm != null) _confirm.SetActive(false);
             if (_reopenJournal && _journal != null) _journal.Open();
             _reopenJournal = false;
+            System.Action back = _onCancel;
+            _onCancel = null;
+            back?.Invoke();
         }
 
         /// <summary>"Close the case": it's final, so it asks once more.</summary>
@@ -200,18 +215,24 @@ namespace RpgGame.Investigation
         {
             if (!IsOpen || Answer == null || !Answer.IsComplete) return;
             if (_confirm != null) _confirm.SetActive(true);
+            if (_window != null) _window.SetActive(false); // one window at a time (owner, PR #34)
         }
 
         public void Decline()
         {
             if (_confirm != null) _confirm.SetActive(false);
+            if (_window != null) _window.SetActive(true);
         }
+
+        /// <summary>The panel's window is on screen (not hidden behind "Are you sure?").</summary>
+        public bool IsWindowShown => IsOpen && (_window == null || _window.activeSelf);
 
         /// <summary>"Yes": the case is closed with the answer's ending, shown full screen.</summary>
         public void Confirm()
         {
             if (!IsConfirming || Answer?.Ending is not { } ending) return;
             ClosedWith = ending;
+            _onCancel = null; // the case is closed: there is no window to go back to
             _confirm.SetActive(false);
             _panel.SetActive(false);
             if (_journal != null) _journal.Close();

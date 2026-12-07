@@ -1197,7 +1197,7 @@ namespace RpgGame.Editor
             SetRef(toggle, "_medicineLabel", medicineLabel);
 
             // "New clue" notification, top centre. Never blocks clicks.
-            RectTransform toast = UiPanel("Notification", canvasGo.transform, new Color(0.12f, 0.1f, 0.05f, 0.92f), raycastTarget: false);
+            RectTransform toast = UiPanel("Notification", canvasGo.transform, new Color(0.12f, 0.1f, 0.05f, 1f), raycastTarget: false);
             toast.anchorMin = toast.anchorMax = toast.pivot = new Vector2(0.5f, 1f);
             toast.anchoredPosition = new Vector2(0f, -32f);
             var toastLayout = toast.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -1209,7 +1209,7 @@ namespace RpgGame.Editor
             toastText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             // The journal: left side, full height. Narrow enough to clear the inspect popup at the bottom centre.
-            RectTransform panel = UiPanel("JournalPanel", canvasGo.transform, new Color(0.08f, 0.07f, 0.06f, 0.95f), raycastTarget: true);
+            RectTransform panel = UiPanel("JournalPanel", canvasGo.transform, UiStyle.PanelColor, raycastTarget: true);
             panel.anchorMin = new Vector2(0f, 0f);
             panel.anchorMax = new Vector2(0f, 1f);
             panel.pivot = new Vector2(0f, 0.5f);
@@ -1362,7 +1362,7 @@ namespace RpgGame.Editor
             canvas.sortingOrder = 25; // over the Close the case panel (20), under the playtest first screen (30)
             UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>());
 
-            RectTransform confirm = FullScreen("Confirm", canvasGo.transform, new Color(0f, 0f, 0f, 0.55f));
+            RectTransform confirm = FullScreen("Confirm", canvasGo.transform, UiStyle.ScreenColor); // covers every window: one at a time
             RectTransform box = CentredWindow("Box", confirm, 760f, UiStyle.Pad(36, 36, 28, 28), 20f);
             box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             Text question = UiText("Question", box, font, FontStyle.Bold, new Color(1f, 0.85f, 0.45f));
@@ -1377,7 +1377,7 @@ namespace RpgGame.Editor
             answersLayout.childForceExpandHeight = false;
             (Button cancel, _) = UiButton("Cancel", answers.transform, QuitGameUi.CancelLabel, font);
             (Button quit, _) = UiButton("Quit", answers.transform, QuitGameUi.QuitLabel, font);
-            quit.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 0.98f);
+            quit.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 1f);
             cancel.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(54f);
             quit.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(54f);
             confirm.gameObject.SetActive(false);
@@ -1408,7 +1408,7 @@ namespace RpgGame.Editor
             var dim = new Color(0.7f, 0.68f, 0.64f);
 
             // Like the ending: the whole screen, the window in the middle.
-            RectTransform screen = FullScreen("ConsentScreen", canvasGo.transform, new Color(0.04f, 0.035f, 0.03f, 0.97f));
+            RectTransform screen = FullScreen("ConsentScreen", canvasGo.transform, UiStyle.ScreenColor);
             RectTransform window = CentredWindow("Window", screen, 1200f, UiStyle.Pad(40, 40, 30, 30), 18f);
             Text title = UiText("Title", window, font, FontStyle.Bold, gold);
             title.text = PlaytestConsent.Title;
@@ -1504,7 +1504,7 @@ namespace RpgGame.Editor
             actionsLayout.childAlignment = TextAnchor.MiddleRight;
             (Button cancel, _) = UiButton("Cancel", actions.transform, "Not yet", font);
             (Button closeCase, _) = UiButton("CloseTheCase", actions.transform, "Close the case", font);
-            closeCase.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 0.98f);
+            closeCase.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 1f);
             foreach (Button b in new[] { cancel, closeCase })
             {
                 var size = b.gameObject.AddComponent<LayoutElement>();
@@ -1528,15 +1528,15 @@ namespace RpgGame.Editor
             answersLayout.childForceExpandHeight = false;
             (Button no, _) = UiButton("No", answers.transform, "No, go back", font);
             (Button yes, _) = UiButton("Yes", answers.transform, "Yes, close it", font);
-            yes.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 0.98f);
+            yes.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 1f);
             no.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(54f);
             yes.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(54f);
             confirm.gameObject.SetActive(false);
 
             // The ending: the whole screen, the scene's last word, then a restart.
-            RectTransform ending = FullScreen("Ending", canvasGo.transform, new Color(0.04f, 0.035f, 0.03f, 0.97f));
+            RectTransform ending = FullScreen("Ending", canvasGo.transform, UiStyle.ScreenColor);
             RectTransform endingWindow = CentredWindow("Window", ending, 1100f, UiStyle.Pad(40, 40, 30, 30), 24f);
-            endingWindow.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+            // The ending's window: the same opaque panel as every window (owner, PR #34).
             Text endingTitle = UiText("Title", endingWindow, font, FontStyle.Bold, gold);
             endingTitle.alignment = TextAnchor.MiddleCenter;
             Text endingText = UiText("Text", endingWindow, font, FontStyle.Normal, paper);
@@ -1559,6 +1559,7 @@ namespace RpgGame.Editor
             SetRef(ui, "_dialogue", dialogue);
             SetRef(ui, "_panel", backdrop.gameObject);
             SetRef(ui, "_rows", rows);
+            SetRef(ui, "_window", window.gameObject); // hidden while "Are you sure?" shows
             SetRef(ui, "_rowTemplate", row);
             SetRef(ui, "_closeCaseButton", closeCase);
             SetRef(ui, "_cancelButton", cancel);
@@ -1612,7 +1613,7 @@ namespace RpgGame.Editor
         /// <summary>A window in the middle of its parent: fixed width, as tall as its content, children stacked.</summary>
         private static RectTransform CentredWindow(string name, Transform parent, float width, RectOffset padding, float spacing)
         {
-            RectTransform w = UiPanel(name, parent, new Color(0.08f, 0.07f, 0.06f, 0.97f), raycastTarget: true);
+            RectTransform w = UiPanel(name, parent, UiStyle.PanelColor, raycastTarget: true);
             w.anchorMin = w.anchorMax = w.pivot = new Vector2(0.5f, 0.5f);
             w.sizeDelta = new Vector2(width, 0f);
             var layout = w.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -1646,9 +1647,9 @@ namespace RpgGame.Editor
 
             (Button open, Text openLabel) = UiButton("DebugButton", root, "Debug (F4)", font);
             open.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(40f);
-            open.GetComponent<Image>().color = new Color(0.3f, 0.1f, 0.08f, 0.9f);
+            open.GetComponent<Image>().color = new Color(0.3f, 0.1f, 0.08f, 1f);
 
-            RectTransform body = UiPanel("Body", root, new Color(0.15f, 0.05f, 0.05f, 0.85f), raycastTarget: true);
+            RectTransform body = UiPanel("Body", root, new Color(0.15f, 0.05f, 0.05f, 1f), raycastTarget: true);
             var bodyLayout = body.gameObject.AddComponent<VerticalLayoutGroup>();
             bodyLayout.padding = UiStyle.Pad(10, 10, 8, 10);
             bodyLayout.spacing = UiStyle.Px(10f);
@@ -1778,7 +1779,7 @@ namespace RpgGame.Editor
         private static ConversationWindow BuildConversationWindow(Transform canvas, Font font, bool withTitle, bool withContinue)
         {
             var w = new ConversationWindow();
-            RectTransform panel = UiPanel("Panel", canvas, new Color(0.08f, 0.07f, 0.06f, 0.94f), raycastTarget: true);
+            RectTransform panel = UiPanel("Panel", canvas, UiStyle.PanelColor, raycastTarget: true);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
             panel.anchoredPosition = new Vector2(140f, 40f);
             panel.sizeDelta = new Vector2(1000f, 640f); // fixed: the history scrolls inside it
@@ -1805,7 +1806,7 @@ namespace RpgGame.Editor
             w.Options = options;
 
             // Option template: a full-width button whose label wraps and sets its height.
-            RectTransform option = UiPanel("OptionTemplate", options, new Color(0.2f, 0.16f, 0.1f, 0.95f), raycastTarget: true);
+            RectTransform option = UiPanel("OptionTemplate", options, new Color(0.2f, 0.16f, 0.1f, 1f), raycastTarget: true);
             var optionButton = option.gameObject.AddComponent<Button>();
             optionButton.targetGraphic = option.GetComponent<Image>();
             var optionColors = optionButton.colors;
@@ -1830,7 +1831,7 @@ namespace RpgGame.Editor
             // Presenting (#24): a way to the journal; the whole window takes dropped entries.
             (Button journalButton, _) = UiButton("PresentFromJournal", panel, "Present something from the journal (J)", font);
             journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(38f);
-            journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 0.95f);
+            journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 1f);
             w.PresentButton = journalButton;
             return w;
         }
@@ -1856,7 +1857,7 @@ namespace RpgGame.Editor
             entryLayout.childForceExpandHeight = false;
             Text text = UiText("Text", entry.transform, font, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
             text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            RectTransform marker = UiPanel("Marker", entry.transform, new Color(0.3f, 0.25f, 0.12f, 0.9f), raycastTarget: true);
+            RectTransform marker = UiPanel("Marker", entry.transform, new Color(0.3f, 0.25f, 0.12f, 1f), raycastTarget: true);
             var markerButton = marker.gameObject.AddComponent<Button>();
             markerButton.targetGraphic = marker.GetComponent<Image>();
             var markerSize = marker.gameObject.AddComponent<LayoutElement>();
@@ -1884,7 +1885,7 @@ namespace RpgGame.Editor
 
         private static (Button, Text) UiButton(string name, Transform parent, string label, Font font)
         {
-            RectTransform rect = UiPanel(name, parent, new Color(0.25f, 0.2f, 0.12f, 0.95f), raycastTarget: true);
+            RectTransform rect = UiPanel(name, parent, new Color(0.25f, 0.2f, 0.12f, 1f), raycastTarget: true);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = rect.GetComponent<Image>();
             Text text = UiText("Label", rect, font, FontStyle.Bold, new Color(1f, 0.92f, 0.7f));
@@ -1907,7 +1908,7 @@ namespace RpgGame.Editor
             UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>()); // scales with the screen, like every UI canvas
 
             // Hover label: sized to its text, pivot at the bottom so it sits above the object. Never blocks clicks.
-            RectTransform label = UiPanel("HoverLabel", canvasGo.transform, new Color(0.08f, 0.08f, 0.1f, 0.85f), raycastTarget: false);
+            RectTransform label = UiPanel("HoverLabel", canvasGo.transform, new Color(0.08f, 0.08f, 0.1f, 1f), raycastTarget: false);
             label.pivot = new Vector2(0.5f, 0f);
             label.anchorMin = label.anchorMax = Vector2.zero;
             var labelLayout = label.gameObject.AddComponent<HorizontalLayoutGroup>();

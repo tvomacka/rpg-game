@@ -335,6 +335,15 @@ namespace RpgGame.Interaction
             else ChooseAction(index);
         }
 
+        /// <summary>
+        /// Hides the object window while another window opened from it is up (the gate's Close the case panel, owner PR #34:
+        /// one window at a time). The object stays the current one; <see cref="ShowWindow"/> brings the window back.
+        /// </summary>
+        public void HideWindow() => ClosePopup();
+
+        /// <summary>Brings back the current object's window after <see cref="HideWindow"/> (nothing if the player walked away).</summary>
+        public void ShowWindow() => EnsurePopup();
+
         /// <summary>"Step away": closes the window and ends the object being the current Present target (Esc only closes it).</summary>
         public void StepAway() => ClearCurrent();
 

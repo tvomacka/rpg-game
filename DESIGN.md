@@ -36,6 +36,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 - **A skill look replaces the plain look:** where there is a plain look at something and a skill way of looking at it, only one option shows: the skill one while trained, otherwise the plain one. It shows the plain look followed by the finding (objects and people alike); actions that do something else stay separate.
 - **No pixel-hunting:** surfaces holding small things list them, with ordinary things among them.
 - **No fake exits or doors:** anything that looks usable either works or says in character why not.
+- **One window at a time:** a window opened from another (the gate's window, Close the case, "Are you sure?", the ending) hides the one underneath, or closes it when there is no way back; cancelling brings it back. Every window has the same fully opaque background, so nothing in the world or the HUD shows through text, and clicks never reach the world behind it.
 - **The interface never leaks information:** asked options are dimmed, never removed or re-lit.
 
 ## 3. Rules of magic

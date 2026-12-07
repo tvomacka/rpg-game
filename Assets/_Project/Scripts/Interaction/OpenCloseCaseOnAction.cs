@@ -18,8 +18,22 @@ namespace RpgGame.Interaction
         {
             if (actionId != _actionId) return;
             var panel = FindAnyObjectByType<Investigation.CloseCaseUi>(FindObjectsInactive.Include);
-            if (panel != null) panel.Open();
-            else Debug.LogError("No Close the case panel in the scene.", this);
+            if (panel == null)
+            {
+                Debug.LogError("No Close the case panel in the scene.", this);
+                return;
+            }
+
+            // One window at a time (owner, PR #34): the gate's window steps aside, and "Not yet" brings it back.
+            var interactor = FindAnyObjectByType<PlayerInteractor>();
+            System.Action back = null;
+            if (interactor != null)
+            {
+                interactor.HideWindow();
+                back = interactor.ShowWindow;
+            }
+
+            panel.Open(back);
         }
     }
 }

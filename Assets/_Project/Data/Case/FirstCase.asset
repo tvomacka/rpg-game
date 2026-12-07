@@ -144,9 +144,9 @@ MonoBehaviour:
     Prompt: "What killed him?"
     Options:
     - Id: working_alone
-      Label: "The working alone"
+      Label: "The spell alone"
     - Id: weakness
-      Label: "The working, through a weakness he had"
+      Label: "The spell, through a weakness he had"
     - Id: natural
       Label: "Natural causes"
   Endings:

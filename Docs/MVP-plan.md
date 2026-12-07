@@ -203,8 +203,8 @@ Each milestone is one PR, playable in the editor when merged.
 - **The panel must not give the answer away** (owner, #7). No list of whole methods: the method is built from four
   independent parts, each with all its options from the start, never unlocked by clues:
   *how it fired* (someone was there and cast it / set to go off on its own / no magic), *school* (Life, Mind, Matter,
-  Sight, none), *who it was aimed at* (Aldric / whoever set it off / no one), *what killed him* (the working alone /
-  the working through a weakness / natural causes). Culprits: Hollen, Mira, nobody, someone I haven't met. Neither
+  Sight, none), *who it was aimed at* (Aldric / whoever set it off / no one), *what killed him* (the spell alone /
+  the spell, through a weakness he had / natural causes; plain words since PR #34, owner). Culprits: Hollen, Mira, nobody, someone I haven't met. Neither
   list changes as the case goes on.
 - Ending lookup: ordered rules in the case data (`EndingRules`), first match wins → ending text screen → restart (reloads the scene).
   - **Right:** Hollen + triggered + Life + aimed at Aldric + through a weakness.
