@@ -51,10 +51,11 @@ namespace RpgGame.Editor
 
         /// <summary>Centre of the chalk circle under the rug. The circle clues' trace data uses the same point.</summary>
         // Owner (PR #34): the drained sill (back, by the desk) must be plainly nearer the circle than the untouched one (front,
-        // south-west): the desk, the rug and the circle sit under the back window, about 1.9 m from its sill and 5.1 m from
-        // the front sill. Moving them means moving the traces' DiagramPosition in the clue data too.
-        public static readonly Vector3 ChalkCircleCentre = new(-1.5f, 0f, 1.1f);
+        // east of the front door): the desk, the rug and the circle sit under the back window, about 1.8 m from its sill and
+        // 4.3 m from the front sill, which lies across the screen from the default camera, so the gap shows. Moving them means moving the traces' DiagramPosition in the clue data too.
+        public static readonly Vector3 ChalkCircleCentre = new(-1.5f, 0f, 1.25f);
         private static readonly Vector3 DeskPosition = new(-1.4f, 0f, 2.2f);
+        private const float FrontSillX = -0.85f; // the study's front wall, between the front door and the partition
         private const float ChalkCircleRadius = 0.5f;
         /// <summary>The fact on the stopped-clock clue that the clock face shows ("9:40"); the clue texts insert the same value.</summary>
         private const string StoppedAtFact = "stopped_at";
@@ -450,19 +451,19 @@ namespace RpgGame.Editor
                 interactionPoint: new Vector3(windowX + 0.3f, 0f, 1.0f)); // the desk stands under the window
             PlantRow(plants.transform);
 
-            // The front sill (the gate's side), on top of the low south wall at the study's far corner from the circle: the
+            // The front sill (the gate's side), on top of the low south wall between the front door and the kitchen: the
             // player compares. Named by where it is in the house, never by what it means (owner, PR #34).
             Interactable frontSill = MakeInteractable("Study_FrontSill", props,
-                new Vector3(-4.6f, PlaceholderArtBuilder.LowWallHeight, -HouseDepth / 2f),
+                new Vector3(FrontSillX, PlaceholderArtBuilder.LowWallHeight, -HouseDepth / 2f),
                 WithActions(Definition("Study_FrontSill", "Front windowsill", InteractionKind.Inspect,
                     "The windowsill in the front wall of the study, looking out on the yard. On it stand a row of potted herbs and a small carved wooden bird."),
                     Item("herbs", "Look at the herbs", "The potted herbs are green and healthy.", Clue("healthy_herbs")),
                     Item("bird", "Look at the wooden bird", "A small bird carved from pale wood, worn smooth by handling.")),
-                interactionPoint: new Vector3(-4.4f, 0f, -2.1f));
+                interactionPoint: new Vector3(FrontSillX, 0f, -2.1f));
             PlantRow(frontSill.transform);
             // Owner (PR #20): it can also be looked at from the yard, through the window. An explicit second point, not a
             // fallback: the player uses whichever of the two is the shorter walk.
-            AddExtraInteractionPoint(frontSill, "InteractionPoint_Outside", new Vector3(-4.6f, 0f, -3.9f));
+            AddExtraInteractionPoint(frontSill, "InteractionPoint_Outside", new Vector3(FrontSillX, 0f, -3.9f));
 
             Interactable sideTable = MakeInteractable("Study_SideTable", props, new Vector3(-4.35f, 0f, -0.6f),
                 WithActions(Definition("Study_SideTable", "Side table", InteractionKind.Inspect,

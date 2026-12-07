@@ -27,7 +27,7 @@ MonoBehaviour:
   IsMagical: 1
   Trace:
     WorkingId: circle_fired
-    DiagramPosition: {x: -1.5, y: 0.0, z: 1.1}
+    DiagramPosition: {x: -1.5, y: 0.0, z: 1.25}
     Tier: 3
     AgeHours: 12.5
     School: 0
