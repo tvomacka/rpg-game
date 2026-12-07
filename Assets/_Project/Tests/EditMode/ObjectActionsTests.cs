@@ -305,8 +305,8 @@ namespace RpgGame.Tests.EditMode
                     actions.MarkDone(d, ObjectActions.LookId);
                     List<ObjectAction> trained = actions.Available(d, new PlayerSkills(PlayerSkills.TrainedRank, PlayerSkills.TrainedRank));
                     List<ObjectAction> untrained = actions.Available(d, new PlayerSkills(0, 0));
-                    Assert.That(trained, Does.Contain(a).And.Not.Contain(plain), $"{d.name}: trained, only the skill look");
-                    Assert.That(untrained, Does.Contain(plain).And.Not.Contain(a), $"{d.name}: untrained, only the plain look");
+                    Assert.That(trained, Has.Member(a).And.No.Member(plain), $"{d.name}: trained, only the skill look");
+                    Assert.That(untrained, Has.Member(plain).And.No.Member(a), $"{d.name}: untrained, only the plain look");
                     Assert.That(trained.IndexOf(a), Is.EqualTo(untrained.IndexOf(plain)), $"{d.name}: the skill look takes the plain look's place");
 
                     (string text, ClueDefinition[] clues) = ObjectActions.Result(d, a);

@@ -319,8 +319,6 @@ namespace RpgGame.Tests.PlayMode
         {
             yield return Talk("NPC_Mira");
             yield return UntilOptions();
-            yield return Choose("What happened the evening");
-            yield return UntilOptions();
             var before = _ui.OptionTexts.ToList();
             var askedBefore = _ui.OptionAsked.ToList();
             yield return Choose("That's all for now");

@@ -142,7 +142,7 @@ namespace RpgGame.Tests.PlayMode
             }
 
             IReadOnlyList<string> lines = _ui.History.Lines;
-            int desk = IndexOf(lines, deskLook), ledger = IndexOf(lines, "A heavy ledger"), quill = IndexOf(lines, "A goose quill");
+            int desk = IndexOf(lines, deskLook), ledger = IndexOf(lines, "A heavy ledger"), quill = IndexOf(lines, "The brass inkstand"); // the inkstand and quill, looked at last
             Assert.That(desk, Is.GreaterThanOrEqualTo(0), "The desk's description is gone from the history");
             Assert.That(ledger, Is.GreaterThan(desk), "The ledger's description isn't after the desk's");
             Assert.That(quill, Is.GreaterThan(ledger), "The newest description isn't at the bottom");
