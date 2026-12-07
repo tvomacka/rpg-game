@@ -185,7 +185,8 @@ namespace RpgGame.Tests.EditMode
                     string who = $"{d.name}/{a.Id}";
                     Assert.That(a.Id, Is.Not.Empty.And.Not.EqualTo(ObjectActions.LookId), who);
                     Assert.That(a.Label, Is.Not.Empty, who);
-                    Assert.That(a.Text, Is.Not.Empty, who);
+                    if (ObjectActions.IsSkillLook(a)) Assert.That(d.FindAction(a.LooksAt), Is.Not.Null, $"{who}: looks at no action '{a.LooksAt}'"); // its text is the plain look's
+                    else Assert.That(a.Text, Is.Not.Empty, who);
                     foreach (ClueDefinition clue in a.Clues) Assert.That(c.Clues, Does.Contain(clue), who);
                     foreach (string topic in a.UnlockedBy) Assert.That(c.FindTopic(topic), Is.Not.Null, $"{who}: no topic '{topic}'");
                     if (a.IsHidden) Assert.That(a.UnlockText, Is.Not.Empty, $"{who}: unlocked with no line");
