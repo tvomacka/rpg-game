@@ -49,6 +49,30 @@ namespace RpgGame.Playtest
             yield return ToOptions(ui);
         }
 
+        /// <summary>"-smoketest-walk -2.5,0.3": answer the first screen (log off) and walk the player to that x,z.</summary>
+        public const string WalkFlag = "-smoketest-walk";
+
+        private static IEnumerator Walk(string at, List<string> problems)
+        {
+            var consent = FindAnyObjectByType<PlaytestConsentUi>();
+            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            string[] xz = at.Split(',');
+            var mover = FindAnyObjectByType<Movement.PlayerMover>();
+            if (xz.Length != 2 || mover == null ||
+                !float.TryParse(xz[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x) ||
+                !float.TryParse(xz[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float z) ||
+                !mover.MoveTo(new Vector3(x, 0f, z)))
+            {
+                problems.Add($"couldn't walk to '{at}'");
+                yield break;
+            }
+
+            yield return null; // the path is valid from the next frame
+            float until = Time.realtimeSinceStartup + 30f;
+            while (!mover.HasArrived && Time.realtimeSinceStartup < until) yield return null;
+            for (int i = 0; i < 60; i++) yield return null; // the camera follows and the roof hides
+        }
+
         /// <summary>"-smoketest-use Study_Desk": walk to that object and open its window (its full menu), then do the
         /// "-smoketest-choose" actions in order ("Look|Examine the bottle").</summary>
         public const string UseFlag = "-smoketest-use";
@@ -143,6 +167,8 @@ namespace RpgGame.Playtest
             string shot = Value(ScreenshotFlag);
             string talk = Value(TalkFlag);
             if (!string.IsNullOrEmpty(talk)) yield return Talk(talk, Value(ChooseFlag), problems);
+            string walk = Value(WalkFlag);
+            if (!string.IsNullOrEmpty(walk)) yield return Walk(walk, problems);
             string use = Value(UseFlag);
             if (!string.IsNullOrEmpty(use)) yield return Use(use, Value(ChooseFlag), problems);
             if (!string.IsNullOrEmpty(shot))

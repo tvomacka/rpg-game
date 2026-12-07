@@ -20,9 +20,9 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 | Clue | Where | How you find it | What it means (by the rules) |
 |---|---|---|---|
-| **Withered herbs (desk window):** the potted herbs on the windowsill by the desk are withered | Study | Inspect | A trace. Together with the inkstand, the clock and the far window, the player works out that the draw was centred near the desk |
+| **Withered herbs (back windowsill):** the potted herbs on the back windowsill, above the desk, are withered | Study | Inspect | A trace. Together with the inkstand, the clock and the front windowsill, the player works out that the draw was centred near the desk |
 | **Tarnished inkstand:** the brass inkstand on the desk has tarnished | Study (desk) | Inspect | Metal close to the centre of the draw tarnishes |
-| **Healthy herbs (far window):** the herbs on the far windowsill are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found. Seen before that, they are remembered silently and added ("Journal updated") the moment the first abnormal trace is found | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
+| **Healthy herbs (front windowsill):** the herbs on the front windowsill (the gate's side, the study's south-west corner) are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found. Seen before that, they are remembered silently and added ("Journal updated") the moment the first abnormal trace is found | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
 | Wall clock beside the desk stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
 | The rug lies slightly askew, with a trace of fine white powder at its edge (the same powder fact as the boots and the circle) | Study | Look at the rug: open its window (#30) | Someone has had it up since it was laid straight |
 | Mira: she beat the rug last week and laid it straight | Kitchen, dialogue | Present "The rug" to her (#30) | So it was moved after she laid it straight |
@@ -83,7 +83,7 @@ Each milestone is one PR, playable in the editor when merged.
   (owner): a tester can't switch them on in a release build, so the demo shows every skill finding.
 - Inspecting an object can grant a clue; skill-gated clues show extra text only when the check passes
   (Arcane Sense on the stopped clock: "seized by a draw, not broken"; optional: Arcane Sense on the circle reads its two layers).
-- Inspectable clues in the house and yard: the withered herbs on the desk window, the tarnished inkstand and the healthy herbs on the far window (separate clues; the healthy herbs only once an abnormal trace is found),
+- Inspectable clues in the house and yard: the withered herbs on the back windowsill, the tarnished inkstand and the healthy herbs on the front windowsill (separate clues; the healthy herbs only once an abnormal trace is found),
   stopped clock (9:40 pm), chalk circle with hairs under the rug (optional two-layer trace), Aldric's heart tonic on the desk, picked-clean hairbrush, mouldy kitchen shelf, brazier papers (ledger page + loan note).
 - Scene props the reworked case needs in `FirstCase` (placeholder art is fine): a second study windowsill with healthy
   plants (the comparison), a brass inkstand and a bottle of heart drops on the desk, a side table with Aldric's hairbrush,
@@ -129,8 +129,8 @@ Each milestone is one PR, playable in the editor when merged.
 - The journal lists **topics**, one per subject, each gaining **lines** as the investigation goes on. Every clue above is
   a line of exactly one topic (`CaseDefinition.Topics`); clues keep their facts, skill checks and trace data, so the
   later trace simulation still produces clues.
-- Topics (neutral titles: a person, place or object): The herbs by the desk window (withered herbs) · The herbs by the
-  far window (healthy herbs) · The inkstand on the desk · The wall clock (+ Arcane Sense) · The rug (askew with powder at
+- Topics (neutral titles: a person, place or object): The herbs on the back windowsill (withered herbs) · The herbs on the
+  front windowsill (healthy herbs) · The inkstand on the desk · The wall clock (+ Arcane Sense) · The rug (askew with powder at
   its edge, Mira's word on it, chalk circle, optional two-layer reading) · Aldric's heart (heart tonic + [Medicine] on the
   drops, Mira's word, Hollen's word + [Medicine] on him, side by side) · Aldric's hairbrush · The
   kitchen shelf · Mira: the night before last (+ Medicine, + [Arcane Sense] aftertrace) · Hollen's evening (alibi) · The dust on Hollen's boots (the dust
@@ -158,13 +158,13 @@ Each milestone is one PR, playable in the editor when merged.
   and lists what's on it (recording nothing); each thing is then an action of its own ("Look at the bottle"), ordinary
   things included so the list doesn't single out the clue, and they record nothing. Containers (at most four things each, and one holding a clue always lists an ordinary thing too; owner, PR #34): the desk (ledger,
   inkstand and quill as one thing, bottle), the bookshelf above it (books, letters, candle stub), the side table (hairbrush, handkerchief, prayer book), the kitchen
-  shelf (bread, herbs, salt crock, jars), the windowsill by the desk (herbs, water jug) and the far windowsill (herbs,
+  shelf (bread, herbs, salt crock, jars), the back windowsill (herbs, water jug) and the front windowsill (herbs,
   wooden bird). The heart drops are a model on the desk, reached only through it ("Look at the bottle", "[Medicine]
   Examine the bottle"); a small thing gets a generous click area of its own only if no container reaches it.
 - The ordinary things on the desk and on the bookshelf above it, close to the circle, show the draw (rule 8, dead organic
   matter): the ledger's pages dry and stiff, the quill brittle, the books' spines cracked, the candle's wax cracked, the
   letters' edges brittle. Observations only, recorded
-  nowhere. Ordinary things away from the circle (the side table, the far sill) are normal.
+  nowhere. Ordinary things away from the circle (the side table, the front windowsill) are normal.
 - **Using an object works like talking** (owner, PR #33). The object window is the dialogue window, built by the same
   code: fixed in size and place, with the object's name, a scrollable history of everything shown about it ("You: Look
   at the ledger" and its description; newest at the bottom, the dialogue's scroll rules), the actions as the options
@@ -218,7 +218,7 @@ Each milestone is one PR, playable in the editor when merged.
   screen, restart with a fresh case state.
 
 **M6 — Make it readable, then playtest**
-- Visual traces: the withered herbs on the desk window, the tarnished inkstand and the healthy herbs on the far window, stopped wall clock
+- Visual traces: the withered herbs on the back windowsill, the tarnished inkstand and the healthy herbs on the front windowsill, stopped wall clock
   beside the desk, faint chalk circle under the rug, heart tonic on the desk, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
 - Intro text (the sister's request; she is a text intro, not an NPC), clear hover labels, journal hint when nothing is left.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.

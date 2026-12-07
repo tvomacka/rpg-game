@@ -39,7 +39,7 @@ namespace RpgGame.Tests.PlayMode
         {
             string[] expected =
             {
-                "Study_Plants", "Study_FarSill", "Study_Clock", "Study_Desk", "Study_SideTable", "Study_Rug",
+                "Study_BackSill", "Study_FrontSill", "Study_Clock", "Study_Desk", "Study_SideTable", "Study_Rug",
                 "Kitchen_Shelf", "Yard_Brazier", "Yard_Gate", "NPC_Mira", "NPC_Hollen",
             };
             foreach (string name in expected)

@@ -223,9 +223,9 @@ namespace RpgGame.Tests.EditMode
         {
             Assert.That(_case.FindClue("desk_trace"), Is.Null, "The merged clue is gone");
             // #29: each is its own topic, titled by the place or object
-            Assert.That(_case.TopicOf(_case.FindClue("withered_herbs")).Title, Is.EqualTo("The herbs by the desk window"));
+            Assert.That(_case.TopicOf(_case.FindClue("withered_herbs")).Title, Is.EqualTo("The herbs on the back windowsill"));
             Assert.That(_case.TopicOf(_case.FindClue("tarnished_inkstand")).Title, Is.EqualTo("The inkstand on the desk"));
-            Assert.That(_case.TopicOf(_case.FindClue("healthy_herbs")).Title, Is.EqualTo("The herbs by the far window"));
+            Assert.That(_case.TopicOf(_case.FindClue("healthy_herbs")).Title, Is.EqualTo("The herbs on the front windowsill"));
             Assert.That(new[] { "withered_herbs", "tarnished_inkstand", "healthy_herbs" }.Select(id => _case.TopicOf(id)), Is.Unique);
             foreach (JournalTopic t in _case.Topics)
                 Assert.That(t.Title, Does.Not.Contain("around").And.Not.Contain("trace"), $"'{t.Id}' title interprets");
@@ -239,7 +239,7 @@ namespace RpgGame.Tests.EditMode
 
             var owners = new System.Collections.Generic.Dictionary<string, string>
             {
-                ["Study_Plants"] = "withered_herbs", ["Study_Desk"] = "tarnished_inkstand", ["Study_FarSill"] = "healthy_herbs",
+                ["Study_BackSill"] = "withered_herbs", ["Study_Desk"] = "tarnished_inkstand", ["Study_FrontSill"] = "healthy_herbs",
             };
             foreach (var kv in owners)
             {

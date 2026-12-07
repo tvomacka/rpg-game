@@ -39,12 +39,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f0794fd9fc3142c5a690ccd6196e96a4, type: 2}
   - {fileID: 11400000, guid: 358c21ed530947c5a6a42518d83bd72e, type: 2}
   Topics:
-  - Id: herbs_desk_window
-    Title: "The herbs by the desk window"
+  - Id: herbs_back_window
+    Title: "The herbs on the back windowsill"
     Lines:
     - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
-  - Id: herbs_far_window
-    Title: "The herbs by the far window"
+  - Id: herbs_front_window
+    Title: "The herbs on the front windowsill"
     Lines:
     - {fileID: 11400000, guid: cdcbb0a289354bf0bb6d949df953c64f, type: 2}
   - Id: inkstand

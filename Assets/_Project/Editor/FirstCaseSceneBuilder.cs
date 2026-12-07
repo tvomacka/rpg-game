@@ -50,7 +50,11 @@ namespace RpgGame.Editor
         public const string YarnProjectPath = "Assets/_Project/Dialogue/FirstCase.yarnproject";
 
         /// <summary>Centre of the chalk circle under the rug. The circle clues' trace data uses the same point.</summary>
-        public static readonly Vector3 ChalkCircleCentre = new(-2.6f, 0f, 0.4f);
+        // Owner (PR #34): the drained sill (back, by the desk) must be plainly nearer the circle than the untouched one (front,
+        // south-west): the desk, the rug and the circle sit under the back window, about 1.9 m from its sill and 5.1 m from
+        // the front sill. Moving them means moving the traces' DiagramPosition in the clue data too.
+        public static readonly Vector3 ChalkCircleCentre = new(-1.5f, 0f, 1.1f);
+        private static readonly Vector3 DeskPosition = new(-1.4f, 0f, 2.2f);
         private const float ChalkCircleRadius = 0.5f;
         /// <summary>The fact on the stopped-clock clue that the clock face shows ("9:40"); the clue texts insert the same value.</summary>
         private const string StoppedAtFact = "stopped_at";
@@ -206,7 +210,7 @@ namespace RpgGame.Editor
             Transform props = NotWalkableGroup("Props", level.transform);
 
             // Study (x ∈ [-5, 0], z ∈ [-3, 3]).
-            Place("Prop_Chair", props, new Vector3(-4.35f, 0f, 2.05f), yaw: 90f);
+            Place("Prop_Chair", props, new Vector3(DeskPosition.x - 1.35f, 0f, 2.05f), yaw: 90f); // at the desk's west end
             // The wall shelf above the desk is an interactable since PR #34 ("Bookshelf"): see BuildInteractables.
 
             // Kitchen (x ∈ [0, 5], z ∈ [-3, 3]).
@@ -380,7 +384,7 @@ namespace RpgGame.Editor
             // Owner (PR #33): no pixel-hunting. A surface holding small things is a container: its Look describes it
             // neutrally and lists what's on it, and each thing is an action of its own after that, ordinary things
             // included so the list doesn't single out the clue (ordinary ones add nothing to the journal).
-            Interactable desk = MakeInteractable("Study_Desk", props, new Vector3(-3f, 0f, 2.05f),
+            Interactable desk = MakeInteractable("Study_Desk", props, DeskPosition,
                 WithActions(Definition("Study_Desk", "Desk", InteractionKind.Inspect,
                     "Aldric's writing desk. On it lie a heavy ledger, a small brown bottle, and a brass inkstand with a quill."),
                     Item("ledger", "Look at the ledger", "A heavy ledger, open at the last page of accounts, written in a small, neat hand. Its pages are dry and stiff at the corners."),
@@ -398,18 +402,18 @@ namespace RpgGame.Editor
                         Skill = new SkillCheck(RpgGame.Investigation.Skill.Medicine),
                         Clues = new[] { Clue("drops_strength") },
                     }),
-                interactionPoint: new Vector3(-3f, 0f, 0.8f));
+                interactionPoint: DeskPosition + new Vector3(0f, 0f, -1.25f));
 
             // Owner (PR #34): at most four things per container. The letters and the candle stub moved from the desk to the
-            // wall shelf just above it, close to the circle too, so they still show the draw.
-            Interactable bookshelf = MakeInteractable("Study_Bookshelf", props, new Vector3(-3f, 1.3f, NorthInner - 0.375f),
+            // wall shelf beside it (the back window is above the desk), close to the circle too, so they still show the draw.
+            Interactable bookshelf = MakeInteractable("Study_Bookshelf", props, new Vector3(-4.1f, 1.3f, NorthInner - 0.375f),
                 WithActions(Definition("Study_Bookshelf", "Bookshelf", InteractionKind.Inspect,
-                    "A wall shelf above the desk. On it stand a row of books, a stack of letters and a candle stub."),
+                    "A wall shelf beside the desk. On it stand a row of books, a stack of letters and a candle stub."),
                     Item("books", "Look at the books", "Account books and a few volumes on cloth and dyes. Their leather spines are dry and cracked."),
                     Item("letters", "Look at the letters", "A small stack of business letters about orders and deliveries of cloth. Their edges are dry and brittle."),
                     Item("candle", "Look at the candle stub", "A tallow candle burnt down to a stub in a clay holder. The wax has cracked across the top.")),
-                interactionPoint: new Vector3(-3.6f, 0f, 0.85f));
-            Place("Prop_Bookshelf", bookshelf.transform, Vector3.zero); // wall-mounted above the desk
+                interactionPoint: new Vector3(-3.9f, 0f, 1.0f));
+            Place("Prop_Bookshelf", bookshelf.transform, Vector3.zero); // wall-mounted beside the desk
             GameObject deskModel = Place("Prop_Desk", desk.transform, Vector3.zero);
             deskModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f); // the kit's long table is 2.25 m: too big for the study
             float deskTop = PlaceholderArtBuilder.RendererBounds(deskModel).max.y;
@@ -425,39 +429,40 @@ namespace RpgGame.Editor
             // interactable of their own (owner, PR #33). Clicking the bottle clicks the desk.
             GameObject bottle = Place("Prop_HeartDrops", desk.transform, Vector3.zero);
             bottle.name = "HeartDrops";
-            bottle.transform.position = new Vector3(-2.35f, deskTop, 1.75f);
+            bottle.transform.position = new Vector3(DeskPosition.x + 0.65f, deskTop, DeskPosition.z - 0.3f);
 
-            Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-4.3f, 0f, NorthInner),
+            Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-2.95f, 0f, NorthInner), // between the shelf and the window
                 Definition("Study_Clock", "Wall clock", InteractionKind.Inspect,
                     "A plain wall clock in a brass case, hung beside the desk. Its hands have stopped at {time:stopped_at}.",
                     Clue("stopped_clock")),
-                interactionPoint: new Vector3(-4.3f, 0f, 0.9f));
+                interactionPoint: new Vector3(-3.0f, 0f, 1.0f));
             GameObject clockModel = Place("Prop_WallClock", clock.transform, Vector3.zero); // hangs 1.8 m up, face toward −z
             BuildClockFace(clock.transform, PlaceholderArtBuilder.RendererBounds(clockModel), mats, StoppedAt(Clue("stopped_clock")));
 
             // The window is the second of four pieces in the north wall: centred at x = −5.2 + 1.5 × 2.6.
             float windowX = -HouseWidth / 2f - WallThickness / 2f + 1.5f * (HouseWidth + WallThickness) / 4f;
-            Interactable plants = MakeInteractable("Study_Plants", props, new Vector3(windowX, WindowSillHeight(), HouseDepth / 2f),
-                WithActions(Definition("Study_Plants", "Windowsill", InteractionKind.Inspect,
-                    "The windowsill by the desk. On it stand a row of potted herbs and a clay water jug."),
+            Interactable plants = MakeInteractable("Study_BackSill", props, new Vector3(windowX, WindowSillHeight(), HouseDepth / 2f),
+                WithActions(Definition("Study_BackSill", "Back windowsill", InteractionKind.Inspect,
+                    "The windowsill in the back wall of the study. On it stand a row of potted herbs and a clay water jug."),
                     Item("herbs", "Look at the herbs",
                         "The potted herbs are withered and brown, and their leaves crumble at a touch.", Clue("withered_herbs")),
                     Item("jug", "Look at the water jug", "A clay jug, half full of water for the plants.")),
-                interactionPoint: new Vector3(windowX, 0f, 1.7f));
+                interactionPoint: new Vector3(windowX + 0.3f, 0f, 1.0f)); // the desk stands under the window
             PlantRow(plants.transform);
 
-            // A second sill, across the study from the desk, on top of the low south wall: the player compares.
-            Interactable farSill = MakeInteractable("Study_FarSill", props,
+            // The front sill (the gate's side), on top of the low south wall at the study's far corner from the circle: the
+            // player compares. Named by where it is in the house, never by what it means (owner, PR #34).
+            Interactable frontSill = MakeInteractable("Study_FrontSill", props,
                 new Vector3(-4.6f, PlaceholderArtBuilder.LowWallHeight, -HouseDepth / 2f),
-                WithActions(Definition("Study_FarSill", "Far windowsill", InteractionKind.Inspect,
-                    "The windowsill across the study from the desk. On it stand a row of potted herbs and a small carved wooden bird."),
+                WithActions(Definition("Study_FrontSill", "Front windowsill", InteractionKind.Inspect,
+                    "The windowsill in the front wall of the study, looking out on the yard. On it stand a row of potted herbs and a small carved wooden bird."),
                     Item("herbs", "Look at the herbs", "The potted herbs are green and healthy.", Clue("healthy_herbs")),
                     Item("bird", "Look at the wooden bird", "A small bird carved from pale wood, worn smooth by handling.")),
                 interactionPoint: new Vector3(-4.4f, 0f, -2.1f));
-            PlantRow(farSill.transform);
+            PlantRow(frontSill.transform);
             // Owner (PR #20): it can also be looked at from the yard, through the window. An explicit second point, not a
             // fallback: the player uses whichever of the two is the shorter walk.
-            AddExtraInteractionPoint(farSill, "InteractionPoint_Outside", new Vector3(-4.6f, 0f, -3.9f));
+            AddExtraInteractionPoint(frontSill, "InteractionPoint_Outside", new Vector3(-4.6f, 0f, -3.9f));
 
             Interactable sideTable = MakeInteractable("Study_SideTable", props, new Vector3(-4.35f, 0f, -0.6f),
                 WithActions(Definition("Study_SideTable", "Side table", InteractionKind.Inspect,
@@ -476,7 +481,7 @@ namespace RpgGame.Editor
             // or "The dust on Hollen's boots" to it unlocks "Lift the rug", which folds it back (towards the door) and
             // reveals the circle: the only way to find it.
             var walkableProps = new GameObject("WalkableInteractables").transform; // outside Level: not baked
-            Interactable rug = MakeInteractable("Study_Rug", walkableProps, new Vector3(-2.7f, 0f, 0.35f),
+            Interactable rug = MakeInteractable("Study_Rug", walkableProps, ChalkCircleCentre + new Vector3(-0.1f, 0f, -0.05f), // over the circle, slightly askew
                 WithActions(Definition("Study_Rug", "Rug", InteractionKind.Inspect,
                     "A thick woven rug in front of the desk. It lies slightly askew, and at its edge there is a trace of {powder}.",
                     Clue("rug_askew")),
@@ -490,7 +495,7 @@ namespace RpgGame.Editor
                                         "chalk circle in {powder}.",
                         Clues = new[] { Clue("chalk_circle") },
                     }),
-                interactionPoint: new Vector3(-2.7f, 0f, -1f));
+                interactionPoint: ChalkCircleCentre + new Vector3(0f, 0f, -1.6f));
             GameObject rugModel = Place("Prop_Rug", rug.transform, new Vector3(0f, 0.01f, 0f));
             rugModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
 
@@ -499,7 +504,7 @@ namespace RpgGame.Editor
                     "A circle of careful chalk lines on the floorboards, with signs drawn between its two rings. " +
                     "A few grey hairs are pressed into the chalk.",
                     Clue("chalk_circle"), Clue("circle_two_layers")),
-                interactionPoint: new Vector3(-2.6f, 0f, -0.6f));
+                interactionPoint: ChalkCircleCentre + new Vector3(0f, 0f, -1.0f));
             BuildChalkCircle(circle.transform, mats);
             circle.gameObject.SetActive(false);
 

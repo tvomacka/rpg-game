@@ -10,20 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6bb1b81b3506a9c4995ee6bcd0a11d55, type: 3}
-  m_Name: Study_Plants
+  m_Name: Study_FrontSill
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
-  DisplayName: Windowsill
+  DisplayName: Front windowsill
   Action: 0
-  InspectText: The windowsill by the desk. On it stand a row of potted herbs and
-    a clay water jug.
+  InspectText: The windowsill in the front wall of the study, looking out on the yard. On it stand a row of potted herbs and a small carved wooden bird.
   Clues: []
   Actions:
   - Id: herbs
     Label: Look at the herbs
-    Text: The potted herbs are withered and brown, and their leaves crumble at a
-      touch.
+    Text: The potted herbs are green and healthy.
     Clues:
-    - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
+    - {fileID: 11400000, guid: cdcbb0a289354bf0bb6d949df953c64f, type: 2}
     UnlockedBy: []
     UnlockText: 
     Skill:
@@ -33,9 +31,9 @@ MonoBehaviour:
     Once: 0
     AfterLook: 1
     LookTextAfter: 
-  - Id: jug
-    Label: Look at the water jug
-    Text: A clay jug, half full of water for the plants.
+  - Id: bird
+    Label: Look at the wooden bird
+    Text: A small bird carved from pale wood, worn smooth by handling.
     Clues: []
     UnlockedBy: []
     UnlockText: 

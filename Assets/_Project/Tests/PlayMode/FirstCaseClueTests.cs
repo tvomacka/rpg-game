@@ -309,8 +309,8 @@ namespace RpgGame.Tests.PlayMode
                 ("Study_Desk", "[Medicine] Examine the bottle", "heart_tonic"), // the skill look includes the plain look
                 ("Study_Desk", "[Medicine] Examine the bottle", "drops_strength"),
                 ("Study_SideTable", "Look at the hairbrush", "picked_hairbrush"),
-                ("Study_Plants", "Look at the herbs", "withered_herbs"),
-                ("Study_FarSill", "Look at the herbs", "healthy_herbs"),
+                ("Study_BackSill", "Look at the herbs", "withered_herbs"),
+                ("Study_FrontSill", "Look at the herbs", "healthy_herbs"),
                 ("Kitchen_Shelf", "Look at the bread", "mouldy_shelf"),
             };
             foreach ((string container, string item, string clue) in expected)
@@ -468,23 +468,23 @@ namespace RpgGame.Tests.PlayMode
         }
 
         /// <summary>
-        /// Owner (PR #20): the far sill can be looked at from the yard, through the window. Clicked from the yard, the
+        /// Owner (PR #20): the front windowsill can be looked at from the yard, through the window. Clicked from the yard, the
         /// player uses the explicit outside point, never enters, and sees the same healthy herbs, which on their own
         /// still make no journal entry.
         /// </summary>
         [UnityTest, Timeout(40000)]
-        public IEnumerator ClickingTheFarSillFromTheYard_InspectsItThroughTheWindow_WithoutEntering()
+        public IEnumerator ClickingTheFrontSillFromTheYard_InspectsItThroughTheWindow_WithoutEntering()
         {
             var input = Object.FindAnyObjectByType<RpgGame.Movement.ClickToMoveInput>();
             var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
-            Interactable sill = Find("Study_FarSill");
+            Interactable sill = Find("Study_FrontSill");
             Transform outside = OutsidePoint(sill);
             ClueDefinition healthy = _case.Definition.FindClue("healthy_herbs");
             Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard), "The player should start in the yard");
 
             Vector3 screen = Camera.main.WorldToScreenPoint(sill.GetComponentInChildren<Collider>().bounds.center);
             Assert.That(input.HandleClick(screen).Rejection, Is.EqualTo(RpgGame.Movement.ClickRejection.HandledByInteractable),
-                "The click didn't reach the far sill");
+                "The click didn't reach the front windowsill");
             Assert.That(FirstCaseMovementTests.FlatDistance(_interactor.PendingDestination, outside.position), Is.LessThan(0.5f),
                 "From the yard the player should use the point under the window");
 
@@ -495,7 +495,7 @@ namespace RpgGame.Tests.PlayMode
                 yield return null;
             }
 
-            Assert.That(_ui.IsPopupOpen, Is.True, "The far sill was never inspected");
+            Assert.That(_ui.IsPopupOpen, Is.True, "The front windowsill was never inspected");
             Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard));
             Assert.That(FirstCaseMovementTests.FlatDistance(mover.transform.position, outside.position), Is.LessThan(0.6f));
             Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True, "#30: Look, from the action menu");
@@ -507,10 +507,10 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>From inside the study the inside point is the shorter walk, so that one is used.</summary>
         [UnityTest, Timeout(40000)]
-        public IEnumerator InspectingTheFarSillFromTheStudy_UsesTheInsidePoint()
+        public IEnumerator InspectingTheFrontSillFromTheStudy_UsesTheInsidePoint()
         {
             var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
-            Interactable sill = Find("Study_FarSill");
+            Interactable sill = Find("Study_FrontSill");
             Assert.That(mover.Agent.Warp(FirstCaseMovementTests.StudyPoint), Is.True);
             yield return null;
 
@@ -530,14 +530,14 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>
         /// Nothing is used through a wall: every explicit point is on the NavMesh where it was placed, and in the object's
-        /// own room. The only exception is the far sill's point under its window, which the owner asked for.
+        /// own room. The only exception is the front windowsill's point under its window, which the owner asked for.
         /// </summary>
         [Test]
         public void EveryInteractionPoint_ResolvesToItself_InAnAllowedRoom()
         {
             var resolver = new InteractionPointResolver(new RpgGame.Movement.UnityNavMeshSampler(), 0.5f, 2.5f);
             Vector3 start = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>().transform.position;
-            var throughAWindow = new Dictionary<string, Room> { ["Study_FarSill"] = Room.Yard };
+            var throughAWindow = new Dictionary<string, Room> { ["Study_FrontSill"] = Room.Yard };
             var seenExceptions = new HashSet<string>();
 
             foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -566,7 +566,7 @@ namespace RpgGame.Tests.PlayMode
                 }
             }
 
-            Assert.That(seenExceptions, Is.EquivalentTo(throughAWindow.Keys), "The far sill should have its window point");
+            Assert.That(seenExceptions, Is.EquivalentTo(throughAWindow.Keys), "The front windowsill should have its window point");
         }
 
         /// <summary>
@@ -578,32 +578,32 @@ namespace RpgGame.Tests.PlayMode
         {
             ClueDefinition healthy = _case.Definition.FindClue("healthy_herbs");
 
-            yield return LookAt("Study_FarSill", "Look at the herbs");
-            Assert.That(_ui.PopupBody, Is.EqualTo(Find("Study_FarSill").Definition.FindAction("herbs").Text), "The popup still shows");
+            yield return LookAt("Study_FrontSill", "Look at the herbs");
+            Assert.That(_ui.PopupBody, Is.EqualTo(Find("Study_FrontSill").Definition.FindAction("herbs").Text), "The popup still shows");
             Assert.That(_case.State.HasClue(healthy), Is.False, "Recorded before anything abnormal was found");
             Assert.That(_journal.Entries, Is.Empty);
             Assert.That(_journal.IsNotificationVisible, Is.False, "Remembered silently");
 
-            yield return LookAt("Study_Plants", "Look at the herbs");
+            yield return LookAt("Study_BackSill", "Look at the herbs");
             Assert.That(_case.State.HasClue("withered_herbs"), Is.True);
             Assert.That(_case.State.HasClue(healthy), Is.True, "Not added when the first abnormal trace was found");
             Assert.That(_journal.NotificationText,
-                Is.EqualTo("Journal updated: The herbs by the desk window · The herbs by the far window"));
+                Is.EqualTo("Journal updated: The herbs on the back windowsill · The herbs on the front windowsill"));
             Assert.That(_journal.LineText("healthy_herbs"), Is.EqualTo(healthy.Text));
             Assert.That(_journal.NotificationCount, Is.EqualTo(1), "Two windows, one inspection: one notification");
-            Assert.That(_journal.Entries.Select(e => e.TopicId), Is.EqualTo(new[] { "herbs_desk_window", "herbs_far_window" }));
+            Assert.That(_journal.Entries.Select(e => e.TopicId), Is.EqualTo(new[] { "herbs_back_window", "herbs_front_window" }));
             foreach (JournalEntryView e in _journal.Entries)
                 Assert.That(e.Body, Does.Not.Contain("strongest").And.Not.Contain("fades"), "A clue states the gradient");
         }
 
-        /// <summary>Abnormal trace first: looking at the far window afterwards records the herbs as their own topic, in a notification of its own.</summary>
+        /// <summary>Abnormal trace first: looking at the front windowsill afterwards records the herbs as their own topic, in a notification of its own.</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator FarWindowHerbsSeenAfterAnAbnormalTrace_AreANewClue()
         {
-            yield return LookAt("Study_Plants", "Look at the herbs");
-            yield return LookAt("Study_FarSill", "Look at the herbs");
+            yield return LookAt("Study_BackSill", "Look at the herbs");
+            yield return LookAt("Study_FrontSill", "Look at the herbs");
             Assert.That(_case.State.HasClue("healthy_herbs"), Is.True);
-            Assert.That(_journal.NotificationText, Does.Contain("The herbs by the far window"));
+            Assert.That(_journal.NotificationText, Does.Contain("The herbs on the front windowsill"));
             Assert.That(_journal.NotificationCount, Is.EqualTo(2), "Two inspections, two notifications");
         }
 
@@ -648,18 +648,23 @@ namespace RpgGame.Tests.PlayMode
             }
         }
 
-        /// <summary>The draw is centred on the circle: what it affected is nearer than the untouched far sill.</summary>
+        /// <summary>The draw is centred on the circle: what it affected is nearer than the untouched front windowsill.</summary>
         [Test]
-        public void TheAffectedObjects_AreCloserToTheCircleThanTheFarSill()
+        public void TheAffectedObjects_AreCloserToTheCircleThanTheFrontSill()
         {
             Vector3 centre = _case.Definition.FindClue("withered_herbs").Trace.DiagramPosition;
-            float farSill = FirstCaseMovementTests.FlatDistance(Find("Study_FarSill").transform.position, centre);
+            float frontSill = FirstCaseMovementTests.FlatDistance(Find("Study_FrontSill").transform.position, centre);
+            float backSill = FirstCaseMovementTests.FlatDistance(Find("Study_BackSill").transform.position, centre);
+            Assert.That(FirstCaseMovementTests.FlatDistance(Find("Study_ChalkCircle", includeInactive: true).transform.position, centre),
+                Is.LessThan(0.05f), "The traces' diagram position isn't the circle in the scene");
+            // Owner (PR #34): the drained back sill plainly within the draw, the untouched front sill plainly outside it.
+            Assert.That(frontSill, Is.GreaterThanOrEqualTo(2f * backSill), $"Front sill {frontSill:0.00} m, back sill {backSill:0.00} m from the circle");
             foreach (string id in new[] { "withered_herbs", "tarnished_inkstand", "stopped_clock" })
             foreach (string o in _case.Definition.FindClue(id).Trace.AffectedObjects)
             {
                 GameObject go = GameObject.Find(o) ?? FindTransform(o).gameObject;
-                Assert.That(FirstCaseMovementTests.FlatDistance(go.transform.position, centre), Is.LessThan(farSill),
-                    $"'{o}' is affected but further from the circle than the untouched far sill");
+                Assert.That(FirstCaseMovementTests.FlatDistance(go.transform.position, centre), Is.LessThan(frontSill),
+                    $"'{o}' is affected but further from the circle than the untouched front windowsill");
             }
         }
 

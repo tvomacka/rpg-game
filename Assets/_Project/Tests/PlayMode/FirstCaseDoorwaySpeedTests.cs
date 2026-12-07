@@ -47,7 +47,7 @@ namespace RpgGame.Tests.PlayMode
         private static readonly DoorwayWalk[] Walks =
         {
             new("FrontDoor_Straight_In", new Vector3(-2.5f, 0f, -7f), new Vector3(-2.5f, 0f, 1.2f), FrontDoor),
-            new("FrontDoor_Diagonal_In", new Vector3(-6.5f, 0f, -6f), new Vector3(-0.8f, 0f, 1.5f), FrontDoor),
+            new("FrontDoor_Diagonal_In", new Vector3(-6.5f, 0f, -6f), new Vector3(-0.9f, 0f, 0.6f), FrontDoor),
             new("FrontDoor_Diagonal_Out", new Vector3(-4f, 0f, 0.5f), new Vector3(1f, 0f, -6.5f), FrontDoor),
             new("StudyToKitchen_Straight", new Vector3(-3f, 0f, 0f), FirstCaseMovementTests.KitchenPoint, InnerDoorway),
             new("StudyToKitchen_Diagonal", new Vector3(-1.5f, 0f, -2.4f), new Vector3(1.5f, 0f, 2.3f), InnerDoorway),

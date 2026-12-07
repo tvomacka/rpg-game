@@ -23,8 +23,8 @@ namespace RpgGame.Tests.EditMode
         /// <summary>The agreed grouping (listed in the PR): topic id → title and its lines (former clues).</summary>
         private static readonly (string Id, string Title, string[] Lines)[] Topics =
         {
-            ("herbs_desk_window", "The herbs by the desk window", new[] { "withered_herbs" }),
-            ("herbs_far_window", "The herbs by the far window", new[] { "healthy_herbs" }),
+            ("herbs_back_window", "The herbs on the back windowsill", new[] { "withered_herbs" }),
+            ("herbs_front_window", "The herbs on the front windowsill", new[] { "healthy_herbs" }),
             ("inkstand", "The inkstand on the desk", new[] { "tarnished_inkstand" }),
             ("wall_clock", "The wall clock", new[] { "stopped_clock" }),
             ("rug", "The rug", new[] { "rug_askew", "mira_rug_beaten", "chalk_circle", "circle_two_layers" }),
@@ -151,7 +151,7 @@ namespace RpgGame.Tests.EditMode
             state.Notice(_case.FindClue("healthy_herbs"), skills);
             Assert.That(state.FoundTopics(), Is.Empty, "Healthy herbs alone are just plants");
             state.Notice(_case.FindClue("withered_herbs"), skills);
-            Assert.That(state.FoundTopics().Select(t => t.Id), Is.EqualTo(new[] { "herbs_desk_window", "herbs_far_window" }));
+            Assert.That(state.FoundTopics().Select(t => t.Id), Is.EqualTo(new[] { "herbs_back_window", "herbs_front_window" }));
 
             state.Notice(_case.FindClue("chalk_dust_boots"), skills);
             List<JournalLine> lines = ClueText.Lines(dust, state);
@@ -227,7 +227,7 @@ namespace RpgGame.Tests.EditMode
             state.Notice(_case.FindClue("withered_herbs"), null);
             Assert.That(notes.Flush(), Is.True);
             Assert.That(notes.Count, Is.EqualTo(1));
-            Assert.That(notes.Text, Is.EqualTo("Journal updated: The herbs by the desk window · The herbs by the far window"));
+            Assert.That(notes.Text, Is.EqualTo("Journal updated: The herbs on the back windowsill · The herbs on the front windowsill"));
         }
 
         /// <summary>

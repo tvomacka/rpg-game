@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Clue_HealthyHerbs
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: healthy_herbs
-  Text: "On the far windowsill, the potted herbs are green and healthy."
+  Text: "On the front windowsill, the potted herbs are green and healthy."
   Facts: []
   RecordedOnlyAfterAnyOf:
   - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}

@@ -131,7 +131,7 @@ namespace RpgGame.Tests.EditMode
             var containers = new Dictionary<string, string>
             {
                 ["Study_Desk"] = "Desk", ["Study_SideTable"] = "Side table", ["Kitchen_Shelf"] = "Kitchen shelf",
-                ["Study_Plants"] = "Windowsill", ["Study_FarSill"] = "Far windowsill",
+                ["Study_BackSill"] = "Back windowsill", ["Study_FrontSill"] = "Front windowsill",
             };
             foreach (InteractableDefinition d in Definitions().Where(x => containers.ContainsKey(x.name)))
             {
@@ -260,7 +260,7 @@ namespace RpgGame.Tests.EditMode
 
         /// <summary>
         /// Owner (PR #33): the ordinary things on the desk, close to the circle, show the draw (rule 8: dead organic matter
-        /// dries out), as observations only; ordinary things away from it (the far sill, the side table) are normal.
+        /// dries out), as observations only; ordinary things away from it (the front windowsill, the side table) are normal.
         /// None of them records anything.
         /// </summary>
         [Test]
@@ -279,7 +279,7 @@ namespace RpgGame.Tests.EditMode
                 Assert.That(meaning.IsMatch(a.Text), Is.False, $"{name}/{id} hints at what it means");
             }
 
-            foreach (string name in new[] { "Study_FarSill", "Study_SideTable" })
+            foreach (string name in new[] { "Study_FrontSill", "Study_SideTable" })
                 foreach (ObjectAction a in Definitions().Single(d => d.name == name).Actions.Where(x => x.Clues.Length == 0))
                     Assert.That(draw.IsMatch(a.Text), Is.False, $"{name}/{a.Id} shows the draw, though it is away from the circle");
         }

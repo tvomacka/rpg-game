@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RpgGame::RpgGame.Interaction.InteractableDefinition
   DisplayName: Bookshelf
   Action: 0
-  InspectText: A wall shelf above the desk. On it stand a row of books, a stack of
-    letters and a candle stub.
+  InspectText: A wall shelf beside the desk. On it stand a row of books, a stack of letters and a candle stub.
   Clues: []
   Actions:
   - Id: books
