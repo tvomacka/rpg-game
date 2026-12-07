@@ -1,0 +1,104 @@
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using RpgGame.Dialogue;
+using RpgGame.Interaction;
+using RpgGame.Investigation;
+using RpgGame.Playtest;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace RpgGame.Tests.PlayMode
+{
+    /// <summary>
+    /// The UI at the shared text size (owner, PR #34: 20 px at 1080p, down from 24): on every screen (the first screen, the
+    /// HUD and journal, Quit Game, Close the case, a conversation, the debug panel), every fixed-size button's label fits
+    /// on one line inside its button: nothing clipped, nothing wrapped. Option buttons grow with their text by design and
+    /// are checked by <c>FirstCaseFenceAndMenuTests</c>.
+    /// </summary>
+    public class UiFitTests
+    {
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            PlaytestSession.ResetForTests();
+            PlaytestConsentUi.ShowInEditor = true;
+            yield return FirstCaseMovementTests.LoadScene();
+            yield return null; // the first screen shows
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            PlaytestConsentUi.ShowInEditor = false;
+            PlaytestSession.ResetForTests();
+        }
+
+        [UnityTest, Timeout(90000)]
+        public IEnumerator EveryButtonLabel_FitsOnOneLine_OnEveryScreen()
+        {
+            var failures = new List<string>();
+            int buttons = 0;
+
+            void Check(string screen)
+            {
+                Canvas.ForceUpdateCanvases();
+                foreach (Button b in Object.FindObjectsByType<Button>(FindObjectsSortMode.None))
+                {
+                    if (!b.isActiveAndEnabled || b.GetComponent<HorizontalLayoutGroup>() != null) continue; // options: they grow
+                    Text t = b.GetComponentInChildren<Text>();
+                    if (t == null || string.IsNullOrEmpty(t.text)) continue;
+                    buttons++;
+                    Rect r = t.rectTransform.rect;
+                    var gen = new TextGenerator();
+                    gen.Populate(t.text, t.GetGenerationSettings(r.size));
+                    string who = $"{screen}: \"{t.text}\" ({b.name}, {r.width:0}×{r.height:0})";
+                    if (gen.lineCount > 1) failures.Add($"{who} wraps onto {gen.lineCount} lines");
+                    if (t.preferredWidth > r.width + 1f) failures.Add($"{who} is wider than its button ({t.preferredWidth:0})");
+                    if (t.preferredHeight > r.height + 1f) failures.Add($"{who} is taller than its button ({t.preferredHeight:0})");
+                }
+            }
+
+            var consent = Object.FindAnyObjectByType<PlaytestConsentUi>();
+            Assert.That(consent.IsShown, Is.True);
+            Check("first screen");
+            consent.Choose(false);
+
+            var journal = Object.FindAnyObjectByType<JournalUi>(FindObjectsInactive.Include);
+            var runner = Object.FindAnyObjectByType<CaseRunner>();
+            runner.Notice(runner.Definition.FindClue("stopped_clock"));
+            journal.Open();
+            yield return null;
+            Check("HUD and journal");
+            journal.Close();
+
+            var quit = Object.FindAnyObjectByType<QuitGameUi>(FindObjectsInactive.Include);
+            quit.Ask();
+            yield return null;
+            Check("Quit Game");
+            quit.Cancel();
+
+            var close = Object.FindAnyObjectByType<CloseCaseUi>(FindObjectsInactive.Include);
+            close.Open();
+            yield return null;
+            Check("Close the case");
+            close.Cancel();
+
+            var debug = Object.FindAnyObjectByType<DebugPanel>(FindObjectsInactive.Include);
+            debug.SetOpen(true);
+            yield return null;
+            Check("debug panel");
+            debug.SetOpen(false);
+
+            var dialogue = Object.FindAnyObjectByType<CaseDialogue>();
+            var ui = Object.FindAnyObjectByType<DialogueUi>(FindObjectsInactive.Include);
+            Assert.That(dialogue.Begin("Hollen"), Is.True);
+            for (int i = 0; i < 300 && !ui.IsWaitingOnLine; i++) yield return null;
+            Check("conversation (a line)");
+
+            Assert.That(buttons, Is.GreaterThan(15), "Suspiciously few buttons checked");
+            Assert.That(failures, Is.Empty, string.Join("\n", failures));
+        }
+    }
+}

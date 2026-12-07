@@ -76,6 +76,16 @@ namespace RpgGame.Tests.EditMode
             }
         }
 
+        /// <summary>Owner (PR #34): about 15 % smaller than 24, never under 18 px at 1080p; paddings and heights follow.</summary>
+        [Test]
+        public void TheSharedSize_Is20AtTheReferenceResolution_AndNeverUnder18()
+        {
+            Assert.That(UiStyle.FontSize, Is.EqualTo(20));
+            Assert.That(UiStyle.FontSize, Is.GreaterThanOrEqualTo(18), "Owner: never under 18 px at 1080p");
+            Assert.That(UiStyle.Px(UiStyle.LayoutFontSize), Is.EqualTo(UiStyle.FontSize), "Paddings and heights scale with the text");
+            Assert.That(UiStyle.Px(54f), Is.EqualTo(45f));
+        }
+
         [Test]
         public void TheOflLicence_IsNextToTheFont()
         {

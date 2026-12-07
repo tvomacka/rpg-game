@@ -49,6 +49,41 @@ namespace RpgGame.Playtest
             yield return ToOptions(ui);
         }
 
+        /// <summary>"-smoketest-use Study_Desk": walk to that object and open its window (its full menu), then do the
+        /// "-smoketest-choose" actions in order ("Look|Examine the bottle").</summary>
+        public const string UseFlag = "-smoketest-use";
+
+        private static IEnumerator Use(string objectName, string choose, List<string> problems)
+        {
+            var consent = FindAnyObjectByType<PlaytestConsentUi>();
+            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            var interactor = FindAnyObjectByType<Interaction.PlayerInteractor>();
+            Interaction.Interactable target = null;
+            foreach (Interaction.Interactable i in FindObjectsByType<Interaction.Interactable>(FindObjectsSortMode.None))
+                if (i.name == objectName) target = i;
+            if (interactor == null || target == null || !interactor.Interact(target, openMenu: true))
+            {
+                problems.Add($"couldn't use '{objectName}'");
+                yield break;
+            }
+
+            float until = Time.realtimeSinceStartup + 30f;
+            while (!interactor.IsPopupOpen && Time.realtimeSinceStartup < until) yield return null;
+            if (!interactor.IsPopupOpen)
+            {
+                problems.Add($"'{objectName}' didn't open its window");
+                yield break;
+            }
+
+            foreach (string label in (choose ?? string.Empty).Split('|'))
+            {
+                if (string.IsNullOrWhiteSpace(label)) continue;
+                if (!interactor.ChooseAction(label.Trim())) problems.Add($"'{objectName}' has no action '{label}'");
+                for (int i = 0; i < 5; i++) yield return null;
+            }
+            for (int i = 0; i < 10; i++) yield return null; // the history settles and scrolls to the newest line
+        }
+
         private static IEnumerator ToOptions(Dialogue.DialogueUi ui)
         {
             for (int i = 0; i < 200 && !ui.IsWaitingOnOptions; i++)
@@ -108,6 +143,8 @@ namespace RpgGame.Playtest
             string shot = Value(ScreenshotFlag);
             string talk = Value(TalkFlag);
             if (!string.IsNullOrEmpty(talk)) yield return Talk(talk, Value(ChooseFlag), problems);
+            string use = Value(UseFlag);
+            if (!string.IsNullOrEmpty(use)) yield return Use(use, Value(ChooseFlag), problems);
             if (!string.IsNullOrEmpty(shot))
             {
                 ScreenCapture.CaptureScreenshot(shot);

@@ -16,8 +16,24 @@ namespace RpgGame
     /// </summary>
     public static class UiStyle
     {
-        /// <summary>Every UI text's size, at the reference resolution.</summary>
-        public const int FontSize = 24;
+        /// <summary>
+        /// Every UI text's size, at the reference resolution (1920×1080). 20 since PR #34 (owner: about 15 % smaller than
+        /// the 24 it was, and never under 18 at 1080p).
+        /// </summary>
+        public const int FontSize = 20;
+
+        /// <summary>The size the UI's paddings, gaps and button heights were laid out for.</summary>
+        public const int LayoutFontSize = 24;
+
+        /// <summary>
+        /// A padding, gap or button height laid out for <see cref="LayoutFontSize"/>, scaled to <see cref="FontSize"/>, so
+        /// buttons and windows keep their proportions to the text when the size changes (whole pixels).
+        /// </summary>
+        public static float Px(float atLayoutSize) => Mathf.Round(atLayoutSize * FontSize / LayoutFontSize);
+
+        /// <summary>A padding laid out for <see cref="LayoutFontSize"/>, scaled like <see cref="Px"/>.</summary>
+        public static RectOffset Pad(int left, int right, int top, int bottom) =>
+            new((int)Px(left), (int)Px(right), (int)Px(top), (int)Px(bottom));
 
         /// <summary>The UI font's Regular face; its other faces come with it (see the class summary).</summary>
         public const string FontAssetPath = "Assets/_Project/Art/Fonts/NotoSans/NotoSans-Regular.ttf";

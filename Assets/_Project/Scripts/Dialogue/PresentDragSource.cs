@@ -95,7 +95,7 @@ namespace RpgGame.Dialogue
             image.color = new Color(0.25f, 0.2f, 0.12f, 0.92f);
             image.raycastTarget = false;
             var layout = go.GetComponent<HorizontalLayoutGroup>();
-            layout.padding = new RectOffset(12, 12, 6, 6);
+            layout.padding = UiStyle.Pad(12, 12, 6, 6); // scales with the shared text size
             layout.childControlWidth = layout.childControlHeight = true;
             var fit = go.GetComponent<ContentSizeFitter>();
             fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;

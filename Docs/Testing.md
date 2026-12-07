@@ -62,7 +62,7 @@ to `TestResults\smoke.log` and quits with exit code 0 (or 1). Only then is the f
 
 To see what the built game shows at full screen (it also works while the desktop is locked), run it with graphics:
 `rpg-game.exe -smoketest -smoketest-screenshot C:\path\shot.png -logFile smoke.log`: the same checks, then a screenshot
-from inside the game (its first screen, at the size and full-screen mode it started in), then it quits. Add `-smoketest-talk Hollen -smoketest-choose "Look him over"` to answer the first screen with the log off and show that conversation instead (bold names, italic narration: `035-Dialogue.png`).
+from inside the game (its first screen, at the size and full-screen mode it started in), then it quits. Add `-smoketest-talk Hollen -smoketest-choose "Look him over"` to answer the first screen with the log off and show that conversation instead (bold names, italic narration: `035-Dialogue.png`). `-smoketest-use Study_Desk -smoketest-choose "Look|Examine the bottle"` walks to an object, opens its window and does those actions in order (`036-ObjectWindow.png`). Text size (PR #34): `UiStyle.FontSize` is 20 at 1080p (was 24); paddings, gaps and button heights are laid out for 24 and scaled by `UiStyle.Px`/`UiStyle.Pad`, and `UiFitTests` (PlayMode) checks on every screen that every fixed-size button label fits on one line.
 
 **First screen and playtest log:** `PlaytestConsentUi` shows only in a built game (not in the editor, not in batch mode,
 not after "Start again"). To see it in the editor, set `PlaytestConsentUi.ShowInEditor = true` before the scene starts
