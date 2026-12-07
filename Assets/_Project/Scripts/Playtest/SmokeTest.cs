@@ -45,7 +45,7 @@ namespace RpgGame.Playtest
 
             yield return ToOptions(ui);
             if (string.IsNullOrEmpty(choose)) yield break;
-            if (!ui.Choose(choose)) problems.Add($"no option '{choose}'");
+            if (!ui.Choose(choose)) problems.Add($"no option '{choose}'"); yield return null; // the choice is taken on the next frame
             yield return ToOptions(ui);
         }
 
