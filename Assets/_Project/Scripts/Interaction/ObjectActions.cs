@@ -35,7 +35,8 @@ namespace RpgGame.Interaction
         /// <summary>
         /// The actions the menu offers besides "Look", in their authored order: plain ones, hidden ones once unlocked,
         /// skill ones while the skill passes, things on a surface once it was looked at; a once-only action that was done
-        /// is gone.
+        /// is gone. A skill look replaces its plain look (owner, PR #34): while the skill passes, the skill version is offered
+        /// in the plain one's place and the plain one isn't; otherwise only the plain one is.
         /// </summary>
         public List<ObjectAction> Available(InteractableDefinition def, PlayerSkills skills)
         {
@@ -43,15 +44,43 @@ namespace RpgGame.Interaction
             if (def?.Actions == null) return list;
             foreach (ObjectAction a in def.Actions)
             {
-                if (a == null || string.IsNullOrEmpty(a.Id)) continue;
+                if (a == null || string.IsNullOrEmpty(a.Id) || IsSkillLook(a)) continue; // offered in its plain look's place
                 if (a.Once && IsDone(def, a.Id)) continue;
                 if (a.AfterLook && !IsDone(def, LookId)) continue;
                 if (a.IsHidden && !IsUnlocked(def, a.Id)) continue;
-                if (a.Skill.HasCheck && (skills == null || !skills.Passes(a.Skill))) continue;
-                list.Add(a);
+                if (!Passes(a, skills)) continue;
+                list.Add(SkillLookFor(def, a, skills) ?? a);
             }
 
             return list;
+        }
+
+        public static bool IsSkillLook(ObjectAction a) => a != null && !string.IsNullOrEmpty(a.LooksAt);
+
+        private static bool Passes(ObjectAction a, PlayerSkills skills) =>
+            !a.Skill.HasCheck || (skills != null && skills.Passes(a.Skill));
+
+        /// <summary>The skill look that replaces <paramref name="plain"/> right now (its skill passes); null if none.</summary>
+        public static ObjectAction SkillLookFor(InteractableDefinition def, ObjectAction plain, PlayerSkills skills)
+        {
+            if (def?.Actions == null || plain == null) return null;
+            foreach (ObjectAction a in def.Actions)
+                if (IsSkillLook(a) && a.LooksAt == plain.Id && Passes(a, skills)) return a;
+            return null;
+        }
+
+        /// <summary>
+        /// What doing <paramref name="action"/> shows and records: its own text and clues; for a skill look, the plain look's
+        /// text and clues followed by its own clues, whose skill finding the result then shows (never a repeat of the text).
+        /// </summary>
+        public static (string Text, ClueDefinition[] Clues) Result(InteractableDefinition def, ObjectAction action)
+        {
+            ObjectAction plain = IsSkillLook(action) ? def?.FindAction(action.LooksAt) : null;
+            if (plain == null) return (action.Text, action.Clues ?? new ClueDefinition[0]);
+            var clues = new List<ClueDefinition>(plain.Clues ?? new ClueDefinition[0]);
+            foreach (ClueDefinition c in action.Clues ?? new ClueDefinition[0])
+                if (!clues.Contains(c)) clues.Add(c);
+            return (plain.Text, clues.ToArray());
         }
 
         /// <summary>The button label: a skill action is marked "[Medicine] …", like a [Skill] dialogue option.</summary>

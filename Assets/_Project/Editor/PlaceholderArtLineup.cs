@@ -108,7 +108,7 @@ namespace RpgGame.Editor
         {
             var all = new Bounds(Vector3.zero, Vector3.zero);
             float z = 0f;
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = AssetDatabase.LoadAssetAtPath<Font>(UiStyle.FontAssetPath); // the UI font (Noto Sans), not the built-in one
 
             foreach (string[] row in Rows)
             {

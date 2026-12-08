@@ -112,7 +112,7 @@ namespace RpgGame.Tests.PlayMode
                 byName[it.name] = it;
 
             // Found earlier (no walking needed for the shot): the trace, the drops, the rug and the circle under it.
-            foreach (string name in new[] { "Study_Plants", "Study_Desk", "Study_FarSill", "Study_Rug", "Study_ChalkCircle" })
+            foreach (string name in new[] { "Study_BackSill", "Study_Desk", "Study_FrontSill", "Study_Rug", "Study_ChalkCircle" })
             {
                 Interactable it = byName[name];
                 runner.Inspect(it.Definition.InspectText, it.Definition.Clues);
@@ -499,6 +499,33 @@ namespace RpgGame.Tests.PlayMode
             close.Confirm();
             yield return null;
             yield return Capture(cam, "M5-Ending.png", width: 1920, height: 1080);
+        }
+
+        /// <summary>#31: the playtest build's first screen (version and the playtest log's disclaimer), 1920×1080.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator CapturePlaytestFirstScreenInPlayMode()
+        {
+            RequireGraphics();
+            RpgGame.Playtest.PlaytestSession.ResetForTests();
+            RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = true;
+            try
+            {
+                yield return FirstCaseMovementTests.LoadScene();
+                yield return null; // Start shows it
+                var consent = Object.FindAnyObjectByType<RpgGame.Playtest.PlaytestConsentUi>();
+                Camera cam = Camera.main;
+                var canvas = consent.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+                yield return null;
+                yield return Capture(cam, "031-FirstScreen.png", width: 1920, height: 1080);
+            }
+            finally
+            {
+                RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = false;
+                RpgGame.Playtest.PlaytestSession.ResetForTests();
+            }
         }
 
         // ---------- helpers ----------

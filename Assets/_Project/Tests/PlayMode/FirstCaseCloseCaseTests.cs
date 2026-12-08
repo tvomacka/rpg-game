@@ -53,6 +53,74 @@ namespace RpgGame.Tests.PlayMode
         private static readonly (string, string)[] RightMethod =
             { ("firing", "triggered"), ("school", "life"), ("target", "aldric"), ("cause", "weakness") };
 
+        /// <summary>
+        /// One window at a time (owner, PR #34): the gate's window, Close the case, "Are you sure?" and the ending. Each window
+        /// opened from another hides it; cancelling brings it back; after the ending nothing comes back.
+        /// </summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator OneWindowAtATime_FromTheGateToTheEnding()
+        {
+            CloseCaseUi ui = CloseCase();
+            yield return OpenGate();
+            Assert.That(_interactor.ChooseAction(GiveAccount), Is.True);
+            yield return null;
+            Assert.That(ui.IsOpen && ui.IsWindowShown, Is.True, "Close the case didn't open");
+            Assert.That(_interactor.IsPopupOpen, Is.False, "The gate's window shows under Close the case");
+
+            ui.Cancel();
+            yield return null;
+            Assert.That(_interactor.IsPopupOpen, Is.True, "\"Not yet\" didn't bring the gate's window back");
+
+            Assert.That(_interactor.ChooseAction(GiveAccount), Is.True);
+            yield return null;
+            Pick(ui, "hollen", RightMethod);
+            ui.AskToConfirm();
+            Assert.That(ui.IsConfirming, Is.True);
+            Assert.That(ui.IsWindowShown, Is.False, "Close the case shows under \"Are you sure?\"");
+            Assert.That(_interactor.IsPopupOpen, Is.False, "The gate's window shows under \"Are you sure?\"");
+            ui.Decline();
+            Assert.That(ui.IsWindowShown, Is.True, "\"No, go back\" didn't bring Close the case back");
+
+            ui.AskToConfirm();
+            ui.Confirm();
+            yield return null;
+            Assert.That(ui.IsEndingShown, Is.True);
+            Assert.That(ui.IsOpen || ui.IsConfirming, Is.False, "Close the case shows under the ending");
+            Assert.That(_interactor.IsPopupOpen, Is.False, "The gate's window shows under the ending");
+            yield return null;
+            Assert.That(_interactor.IsPopupOpen, Is.False, "The gate's window came back after the ending");
+        }
+
+        /// <summary>
+        /// Every window has the shared opaque background (owner, PR #34), so nothing in the world or the HUD shows through
+        /// text; the screens that cover everything (the ending, Quit Game, the first screen) are opaque too, and Quit Game's
+        /// is above every window but the first screen.
+        /// </summary>
+        [UnityTest, Timeout(30000)]
+        public IEnumerator EveryWindow_IsOpaque_AndQuitGameCoversEveryWindow()
+        {
+            yield return null;
+            var windows = new[] { "Window", "Box", "Panel", "Popup", "JournalPanel" };
+            int found = 0;
+            var canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(c => c.isRootCanvas).ToList();
+            foreach (Canvas canvas in canvases)
+            foreach (Image img in canvas.GetComponentsInChildren<Image>(true))
+            {
+                if (System.Array.IndexOf(windows, img.name) < 0) continue;
+                found++;
+                Assert.That(img.color, Is.EqualTo(UiStyle.PanelColor), $"{canvas.name}/{img.transform.parent.name}/{img.name} isn't the shared opaque window colour");
+            }
+            Assert.That(found, Is.GreaterThanOrEqualTo(8), "Object, dialogue, journal, Close the case, two confirmations, the ending, the first screen");
+
+            Canvas Named(string n) => canvases.Single(c => c.name == n);
+            foreach ((string canvas, string screen) in new[] { ("CloseCaseUI", "Ending"), ("QuitGameUI", "Confirm"), ("PlaytestConsentUI", "ConsentScreen") })
+                Assert.That(Named(canvas).transform.Find(screen).GetComponent<Image>().color, Is.EqualTo(UiStyle.ScreenColor), $"{canvas}/{screen} isn't opaque");
+
+            int quit = Named("QuitGameUI").sortingOrder;
+            foreach (Canvas c in canvases)
+                if (c.name != "QuitGameUI" && c.name != "PlaytestConsentUI")
+                    Assert.That(c.sortingOrder, Is.LessThan(quit), $"{c.name} would show over Quit Game");
+        }
         [UnityTest, Timeout(30000)]
         public IEnumerator ThePanel_OpensAtTheGate_AndConfirmingAsksOnceMore()
         {

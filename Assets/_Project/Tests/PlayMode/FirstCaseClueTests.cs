@@ -119,7 +119,7 @@ namespace RpgGame.Tests.PlayMode
             string powder = ClueFacts.Resolve("{powder}", _case.Definition);
             Assert.That(_ui.PopupBody, Does.Contain("askew").And.Contain(powder));
             Assert.That(_journal.LineText("rug_askew"), Does.Contain(powder), "The rug's line uses the same powder fact");
-            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "Lift the rug is there before anything was presented");
+            Assert.That(_interactor.MenuLabels, Is.Empty, "Lift the rug is there before anything was presented");
         }
 
         /// <summary>Presenting something irrelevant to the rug: the neutral line, nothing unlocked, no cost.</summary>
@@ -133,7 +133,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_interactor.CanPresent, Is.True, "Nothing can be presented to an open object");
             Assert.That(_journal.Present("wall_clock"), Is.True);
             Assert.That(_ui.PopupBody, Is.EqualTo("Nothing comes of it."));
-            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "An irrelevant topic unlocked something");
+            Assert.That(_interactor.MenuLabels, Is.Empty, "An irrelevant topic unlocked something");
             Assert.That(_interactor.ChooseAction("Lift"), Is.False);
             Assert.That(Find("Study_ChalkCircle", includeInactive: true).gameObject.activeInHierarchy, Is.False);
             yield return null;
@@ -141,51 +141,34 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_journal.Present("aldric_heart"), Is.False, "A topic not in the journal was presented");
         }
 
-        // ---------- One-click Look and the current Present target (owner, PR #33) ----------
+        // ---------- Opening an object looks at it; the current Present target ----------
 
-        /// <summary>Look is all the clock offers: one left click looks at it, with no menu.</summary>
-        [UnityTest, Timeout(30000)]
-        public IEnumerator ALeftClick_LooksStraightAway_WhenLookIsAllThereIs()
+        /// <summary>
+        /// Owner (PR #34): opening an object's window looks at it, every time, left or right click alike, and there is no
+        /// "Look" option (it would always be done). The window shows the object's look and lists what else it offers.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator OpeningAnObject_LooksAtIt_LeftOrRightClickAlike_AndOffersNoLookOption()
         {
+            string clockLook = ClueFacts.Resolve(Find("Study_Clock").Definition.InspectText, _case.Definition, Find("Study_Clock").Definition.Clues);
             yield return Click("Study_Clock");
-            Assert.That(_interactor.IsMenuShown, Is.False, "A menu with nothing but Look");
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Step away" }), "Only Step away, always there");
-            Assert.That(_ui.PopupBody, Does.StartWith(ClueFacts.Resolve(Find("Study_Clock").Definition.InspectText, _case.Definition,
-                Find("Study_Clock").Definition.Clues)));
-            Assert.That(_case.State.HasClue("stopped_clock"), Is.True, "Looked at, but nothing recorded");
-        }
-
-        /// <summary>Once the rug offers more than Look ("Lift the rug"), a left click shows the menu instead.</summary>
-        [UnityTest, Timeout(40000)]
-        public IEnumerator ALeftClick_ShowsTheMenu_WhenThereIsMoreThanLook()
-        {
-            yield return Inspect("Study_Rug");
-            Assert.That(_interactor.IsMenuShown, Is.False, "Look was all there was");
-            Assert.That(_journal.Present("rug"), Is.True);
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Lift the rug", "Step away" }), "Unlocking didn't bring the menu up");
-
-            yield return Click("Study_Rug");
             Assert.That(_interactor.IsMenuShown, Is.True);
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Lift the rug", "Step away" }));
-            Assert.That(_ui.PopupBody, Is.Empty, "Looked at by itself although there was more to do");
-        }
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Step away" }), "The clock offers nothing but its look: only Step away");
+            Assert.That(_ui.PopupBody, Does.StartWith(clockLook));
+            Assert.That(_case.State.HasClue("stopped_clock"), Is.True, "Looked at, but nothing recorded");
 
-        /// <summary>A right click always shows the full menu, even when Look is all there is.</summary>
-        [UnityTest, Timeout(30000)]
-        public IEnumerator ARightClick_AlwaysShowsTheMenu()
-        {
-            var input = Object.FindAnyObjectByType<RpgGame.Movement.ClickToMoveInput>();
-            Interactable clock = Find("Study_Clock");
-            Vector3 screen = Camera.main.WorldToScreenPoint(clock.GetComponentInChildren<Collider>().bounds.center);
-            Assert.That(input.HandleMenuClick(screen).Rejection, Is.EqualTo(RpgGame.Movement.ClickRejection.HandledByInteractable));
-            float deadline = Time.time + 15f;
-            while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
-            Assert.That(_interactor.IsMenuShown, Is.True, "Right click showed no menu");
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Step away" }));
-            Assert.That(_ui.PopupBody, Is.Empty);
-            Assert.That(_case.State.FoundClues, Is.Empty, "A right click looked by itself");
-        }
+            yield return Click("Study_Clock", rightClick: true);
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Step away" }), "A right click is the same as a left click");
+            Assert.That(_ui.PopupBody, Does.StartWith(clockLook), "Reopening shows the look again");
 
+            yield return Click("Study_Rug", rightClick: true);
+            Assert.That(_ui.ActionLabels, Has.None.EqualTo(ObjectActions.LookLabel));
+            Assert.That(_journal.Present("rug"), Is.True);
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Lift the rug", "Step away" }), "Unlocking didn't add its action");
+            yield return Click("Study_Rug");
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Lift the rug", "Step away" }));
+            Assert.That(_ui.PopupBody, Does.Contain("askew"), "Opening the window didn't look at the rug");
+        }
         /// <summary>
         /// The object used is the current Present target, shown in the journal; presenting from the journal reaches it.
         /// Walking away ends it.
@@ -224,7 +207,7 @@ namespace RpgGame.Tests.PlayMode
         // ---------- Done actions and Step away (owner, PR #33: like the dialogue's options) ----------
 
         /// <summary>
-        /// An action already done on an object is dimmed with "(asked)" like an asked question, stays clickable and keeps
+        /// An action already done on an object is dimmed like an asked question, without "(asked)" (owner, PR #34: nothing was asked), stays clickable and keeps
         /// its place; per object and per action (the desk's ledger being done says nothing about the side table's book).
         /// </summary>
         [UnityTest, Timeout(60000)]
@@ -234,14 +217,14 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_interactor.ChooseAction("Look at the ledger"), Is.True);
             yield return null;
             List<string> before = _ui.ActionLabels.ToList();
-            int look = before.IndexOf("Look"), ledger = before.IndexOf("Look at the ledger"), quill = before.IndexOf("Look at the quill");
-            Assert.That(_ui.ActionAsked[look] && _ui.ActionAsked[ledger], Is.True, "Done actions aren't marked");
+            int ledger = before.IndexOf("Look at the ledger"), quill = before.IndexOf("Look at the inkstand and quill");
+            Assert.That(_ui.ActionAsked[ledger], Is.True, "Done actions aren't marked");
             Assert.That(_ui.ActionAsked[quill], Is.False, "An action not done yet is marked");
             Assert.That(_ui.ActionAsked[before.Count - 1], Is.False, "Step away is marked");
 
             UnityEngine.UI.Text done = _ui.ActionButtons[ledger].GetComponentInChildren<UnityEngine.UI.Text>();
             UnityEngine.UI.Text fresh = _ui.ActionButtons[quill].GetComponentInChildren<UnityEngine.UI.Text>();
-            Assert.That(done.text, Does.Contain(RpgGame.Dialogue.OptionStyle.AskedMark));
+            Assert.That(done.text, Does.Not.Contain(RpgGame.Dialogue.OptionStyle.AskedMark), "Object actions are done, not asked (owner, PR #34)");
             Assert.That(done.color, Is.EqualTo(RpgGame.Dialogue.OptionStyle.AskedColor), "Not the dialogue's asked style");
             Assert.That(done.color.grayscale, Is.LessThan(fresh.color.grayscale), "Done isn't dimmer than new");
             Assert.That(_ui.ActionButtons[ledger].interactable, Is.True, "A done action must stay clickable");
@@ -284,7 +267,7 @@ namespace RpgGame.Tests.PlayMode
         /// <summary>
         /// The desk: its first Look lists what's on it and records nothing; then every thing on it is an action, the
         /// ordinary ones adding nothing to the journal, the bottle and the inkstand recording their lines. The next left
-        /// click opens the menu (there's more than Look now).
+        /// click opens the window again, with the desk's look at the top (owner, PR #34).
         /// </summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator TheDesk_ListsWhatsOnIt_AndEachThingIsAnAction()
@@ -294,40 +277,40 @@ namespace RpgGame.Tests.PlayMode
             yield return Click("Study_Desk");
             Assert.That(_ui.PopupBody, Does.Contain("ledger").And.Contain("bottle").And.Contain("quill"));
             Assert.That(_case.State.FoundClues, Is.Empty, "The desk's Look recorded something");
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Look at the ledger", "Look at the inkstand", "Look at the bottle",
-                "Look at the quill", "Look at the candle stub", "Look at the letters", "Step away" }));
+            // Owner (PR #34): the inkstand and the quill are one thing; Medicine is trained from the start, so the skill look
+            // at the bottle is offered in place of the plain one; no Look option (opening looks). Four options in all.
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look at the ledger", "Look at the inkstand and quill",
+                "[Medicine] Examine the bottle", "Step away" }));
 
-            foreach (string ordinary in new[] { "ledger", "quill", "candle stub", "letters" })
-            {
-                Assert.That(_interactor.ChooseAction("Look at the " + ordinary), Is.True);
-                yield return null;
-                Assert.That(_case.State.FoundClues, Is.Empty, $"The {ordinary} added something to the journal");
-                Assert.That(_ui.PopupBody, Is.Not.Empty);
-            }
+            Assert.That(_interactor.ChooseAction("Look at the ledger"), Is.True);
+            yield return null;
+            Assert.That(_case.State.FoundClues, Is.Empty, "The ledger added something to the journal");
+            Assert.That(_ui.PopupBody, Is.Not.Empty);
 
-            Assert.That(_interactor.ChooseAction("Look at the bottle"), Is.True);
-            Assert.That(_case.State.HasClue("heart_tonic"), Is.True);
-            Assert.That(_interactor.ChooseAction("Look at the inkstand"), Is.True);
+            Assert.That(_interactor.ChooseAction("[Medicine] Examine the bottle"), Is.True);
+            Assert.That(_case.State.HasClue("heart_tonic") && _case.State.HasClue("drops_strength"), Is.True, "The skill look records the plain look's line too");
+            Assert.That(_interactor.ChooseAction("Look at the inkstand and quill"), Is.True);
             Assert.That(_case.State.HasClue("tarnished_inkstand"), Is.True);
+            Assert.That(_ui.PopupBody, Does.Contain("inkstand").And.Contain("quill"));
 
             yield return Click("Study_Desk");
-            Assert.That(_interactor.IsMenuShown, Is.True, "Clicking the desk again should open its menu");
-            Assert.That(_ui.PopupBody, Is.Empty);
+            Assert.That(_interactor.IsMenuShown, Is.True, "Clicking the desk again should open its window");
+            Assert.That(_ui.PopupBody, Does.StartWith("Aldric's writing desk"), "Reopening shows the desk's look again");
         }
 
         /// <summary>Every clue on a surface is reachable from its menu, after one Look.</summary>
         [UnityTest, Timeout(120000)]
         public IEnumerator EverySmallClueItem_IsReachableFromItsContainersMenu()
         {
-            _debugSkills.Toggle(Skill.Medicine);
+            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank); // trained from the start since PR #34
             var expected = new (string Container, string Item, string Clue)[]
             {
-                ("Study_Desk", "Look at the inkstand", "tarnished_inkstand"),
-                ("Study_Desk", "Look at the bottle", "heart_tonic"),
+                ("Study_Desk", "Look at the inkstand and quill", "tarnished_inkstand"),
+                ("Study_Desk", "[Medicine] Examine the bottle", "heart_tonic"), // the skill look includes the plain look
                 ("Study_Desk", "[Medicine] Examine the bottle", "drops_strength"),
                 ("Study_SideTable", "Look at the hairbrush", "picked_hairbrush"),
-                ("Study_Plants", "Look at the herbs", "withered_herbs"),
-                ("Study_FarSill", "Look at the herbs", "healthy_herbs"),
+                ("Study_BackSill", "Look at the herbs", "withered_herbs"),
+                ("Study_FrontSill", "Look at the herbs", "healthy_herbs"),
                 ("Kitchen_Shelf", "Look at the bread", "mouldy_shelf"),
             };
             foreach ((string container, string item, string clue) in expected)
@@ -364,7 +347,7 @@ namespace RpgGame.Tests.PlayMode
             yield return OpenMenu("Study_Rug");
             Assert.That(_journal.Present("dust_boots"), Is.True);
             Assert.That(_ui.PopupBody, Is.Not.EqualTo("Nothing comes of it.").And.Not.Empty);
-            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look", "Lift the rug" }));
+            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Lift the rug" }));
             Assert.That(_journal.Entry("dust_boots").IsMarkedPresented, Is.True, "Not marked (shown) for the rug");
             Assert.That(_interactor.ChooseAction("Lift the rug"), Is.True);
             Assert.That(Find("Study_ChalkCircle", includeInactive: true).gameObject.activeInHierarchy, Is.True);
@@ -396,18 +379,26 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator MedicineOnTheHeartDrops_IsAnActionOnlyWhenTrained_AndItsFindingIsKept()
         {
             const string action = "[Medicine] Examine the bottle";
-            yield return Inspect("Study_Desk"); // Medicine is untrained by default
+            _case.Skills.SetRank(Skill.Medicine, 0); // trained from the start since PR #34: start without it here
+            yield return Inspect("Study_Desk");
             Assert.That(_interactor.MenuLabels, Has.None.Contains("[Medicine]"), "A [Medicine] action without the skill");
+            Assert.That(_interactor.MenuLabels, Does.Contain("Look at the bottle"), "Untrained: the plain look");
 
+            // Trained: the skill look replaces the plain look (owner, PR #34), in its place, and shows it followed by the finding.
+            int place = _interactor.MenuLabels.IndexOf("Look at the bottle");
             _debugSkills.Toggle(Skill.Medicine);
             yield return Click("Study_Desk");
             Assert.That(_interactor.MenuLabels, Does.Contain(action));
+            Assert.That(_interactor.MenuLabels, Has.None.EqualTo("Look at the bottle"), "The plain look is offered next to the skill look");
+            Assert.That(_interactor.MenuLabels.IndexOf(action), Is.EqualTo(place), "The skill look takes the plain look's place");
             Assert.That(_interactor.ChooseAction(action), Is.True);
             yield return null;
             ClueDefinition strength = _case.Definition.FindClue("drops_strength");
             string finding = ClueText.Finding(strength, _case.Definition);
+            string look = ClueFacts.Resolve(Find("Study_Desk").Definition.FindAction("bottle").Text, _case.Definition, new[] { _case.Definition.FindClue("heart_tonic") });
             Assert.That(finding, Does.StartWith("[Medicine] "));
-            Assert.That(_ui.PopupBody, Does.EndWith(finding));
+            Assert.That(_ui.PopupBody, Does.StartWith(look).And.EndWith(finding), "The plain look's text, then the finding");
+            Assert.That(look, Does.Not.Contain(finding.Substring("[Medicine] ".Length)), "The finding repeats the look");
             Assert.That(_case.Definition.TopicOf(strength).Id, Is.EqualTo("aldric_heart"));
             Assert.That(_journal.LineText("drops_strength"), Is.EqualTo(finding));
             Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: Aldric's heart"));
@@ -436,7 +427,7 @@ namespace RpgGame.Tests.PlayMode
             yield return RevealCircle();
 
             Assert.That(circle.gameObject.activeInHierarchy, Is.True, "Lifting the rug didn't reveal the circle");
-            Assert.That(_interactor.MenuLabels, Is.EqualTo(new[] { "Look" }), "The rug can be lifted only once");
+            Assert.That(_interactor.MenuLabels, Is.Empty, "The rug can be lifted only once");
 
             // Look follows the rug's state: folded back now, not askew (PR #33).
             Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True);
@@ -477,23 +468,23 @@ namespace RpgGame.Tests.PlayMode
         }
 
         /// <summary>
-        /// Owner (PR #20): the far sill can be looked at from the yard, through the window. Clicked from the yard, the
+        /// Owner (PR #20): the front windowsill can be looked at from the yard, through the window. Clicked from the yard, the
         /// player uses the explicit outside point, never enters, and sees the same healthy herbs, which on their own
         /// still make no journal entry.
         /// </summary>
         [UnityTest, Timeout(40000)]
-        public IEnumerator ClickingTheFarSillFromTheYard_InspectsItThroughTheWindow_WithoutEntering()
+        public IEnumerator ClickingTheFrontSillFromTheYard_InspectsItThroughTheWindow_WithoutEntering()
         {
             var input = Object.FindAnyObjectByType<RpgGame.Movement.ClickToMoveInput>();
             var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
-            Interactable sill = Find("Study_FarSill");
+            Interactable sill = Find("Study_FrontSill");
             Transform outside = OutsidePoint(sill);
             ClueDefinition healthy = _case.Definition.FindClue("healthy_herbs");
             Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard), "The player should start in the yard");
 
             Vector3 screen = Camera.main.WorldToScreenPoint(sill.GetComponentInChildren<Collider>().bounds.center);
             Assert.That(input.HandleClick(screen).Rejection, Is.EqualTo(RpgGame.Movement.ClickRejection.HandledByInteractable),
-                "The click didn't reach the far sill");
+                "The click didn't reach the front windowsill");
             Assert.That(FirstCaseMovementTests.FlatDistance(_interactor.PendingDestination, outside.position), Is.LessThan(0.5f),
                 "From the yard the player should use the point under the window");
 
@@ -504,7 +495,7 @@ namespace RpgGame.Tests.PlayMode
                 yield return null;
             }
 
-            Assert.That(_ui.IsPopupOpen, Is.True, "The far sill was never inspected");
+            Assert.That(_ui.IsPopupOpen, Is.True, "The front windowsill was never inspected");
             Assert.That(RoomOf(mover.transform.position), Is.EqualTo(Room.Yard));
             Assert.That(FirstCaseMovementTests.FlatDistance(mover.transform.position, outside.position), Is.LessThan(0.6f));
             Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True, "#30: Look, from the action menu");
@@ -516,10 +507,10 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>From inside the study the inside point is the shorter walk, so that one is used.</summary>
         [UnityTest, Timeout(40000)]
-        public IEnumerator InspectingTheFarSillFromTheStudy_UsesTheInsidePoint()
+        public IEnumerator InspectingTheFrontSillFromTheStudy_UsesTheInsidePoint()
         {
             var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
-            Interactable sill = Find("Study_FarSill");
+            Interactable sill = Find("Study_FrontSill");
             Assert.That(mover.Agent.Warp(FirstCaseMovementTests.StudyPoint), Is.True);
             yield return null;
 
@@ -539,14 +530,14 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>
         /// Nothing is used through a wall: every explicit point is on the NavMesh where it was placed, and in the object's
-        /// own room. The only exception is the far sill's point under its window, which the owner asked for.
+        /// own room. The only exception is the front windowsill's point under its window, which the owner asked for.
         /// </summary>
         [Test]
         public void EveryInteractionPoint_ResolvesToItself_InAnAllowedRoom()
         {
             var resolver = new InteractionPointResolver(new RpgGame.Movement.UnityNavMeshSampler(), 0.5f, 2.5f);
             Vector3 start = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>().transform.position;
-            var throughAWindow = new Dictionary<string, Room> { ["Study_FarSill"] = Room.Yard };
+            var throughAWindow = new Dictionary<string, Room> { ["Study_FrontSill"] = Room.Yard };
             var seenExceptions = new HashSet<string>();
 
             foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -575,7 +566,7 @@ namespace RpgGame.Tests.PlayMode
                 }
             }
 
-            Assert.That(seenExceptions, Is.EquivalentTo(throughAWindow.Keys), "The far sill should have its window point");
+            Assert.That(seenExceptions, Is.EquivalentTo(throughAWindow.Keys), "The front windowsill should have its window point");
         }
 
         /// <summary>
@@ -587,32 +578,32 @@ namespace RpgGame.Tests.PlayMode
         {
             ClueDefinition healthy = _case.Definition.FindClue("healthy_herbs");
 
-            yield return LookAt("Study_FarSill", "Look at the herbs");
-            Assert.That(_ui.PopupBody, Is.EqualTo(Find("Study_FarSill").Definition.FindAction("herbs").Text), "The popup still shows");
+            yield return LookAt("Study_FrontSill", "Look at the herbs");
+            Assert.That(_ui.PopupBody, Is.EqualTo(Find("Study_FrontSill").Definition.FindAction("herbs").Text), "The popup still shows");
             Assert.That(_case.State.HasClue(healthy), Is.False, "Recorded before anything abnormal was found");
             Assert.That(_journal.Entries, Is.Empty);
             Assert.That(_journal.IsNotificationVisible, Is.False, "Remembered silently");
 
-            yield return LookAt("Study_Plants", "Look at the herbs");
+            yield return LookAt("Study_BackSill", "Look at the herbs");
             Assert.That(_case.State.HasClue("withered_herbs"), Is.True);
             Assert.That(_case.State.HasClue(healthy), Is.True, "Not added when the first abnormal trace was found");
             Assert.That(_journal.NotificationText,
-                Is.EqualTo("Journal updated: The herbs by the desk window · The herbs by the far window"));
+                Is.EqualTo("Journal updated: The herbs on the back windowsill · The herbs on the front windowsill"));
             Assert.That(_journal.LineText("healthy_herbs"), Is.EqualTo(healthy.Text));
             Assert.That(_journal.NotificationCount, Is.EqualTo(1), "Two windows, one inspection: one notification");
-            Assert.That(_journal.Entries.Select(e => e.TopicId), Is.EqualTo(new[] { "herbs_desk_window", "herbs_far_window" }));
+            Assert.That(_journal.Entries.Select(e => e.TopicId), Is.EqualTo(new[] { "herbs_back_window", "herbs_front_window" }));
             foreach (JournalEntryView e in _journal.Entries)
                 Assert.That(e.Body, Does.Not.Contain("strongest").And.Not.Contain("fades"), "A clue states the gradient");
         }
 
-        /// <summary>Abnormal trace first: looking at the far window afterwards records the herbs as their own topic, in a notification of its own.</summary>
+        /// <summary>Abnormal trace first: looking at the front windowsill afterwards records the herbs as their own topic, in a notification of its own.</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator FarWindowHerbsSeenAfterAnAbnormalTrace_AreANewClue()
         {
-            yield return LookAt("Study_Plants", "Look at the herbs");
-            yield return LookAt("Study_FarSill", "Look at the herbs");
+            yield return LookAt("Study_BackSill", "Look at the herbs");
+            yield return LookAt("Study_FrontSill", "Look at the herbs");
             Assert.That(_case.State.HasClue("healthy_herbs"), Is.True);
-            Assert.That(_journal.NotificationText, Does.Contain("The herbs by the far window"));
+            Assert.That(_journal.NotificationText, Does.Contain("The herbs on the front windowsill"));
             Assert.That(_journal.NotificationCount, Is.EqualTo(2), "Two inspections, two notifications");
         }
 
@@ -657,18 +648,23 @@ namespace RpgGame.Tests.PlayMode
             }
         }
 
-        /// <summary>The draw is centred on the circle: what it affected is nearer than the untouched far sill.</summary>
+        /// <summary>The draw is centred on the circle: what it affected is nearer than the untouched front windowsill.</summary>
         [Test]
-        public void TheAffectedObjects_AreCloserToTheCircleThanTheFarSill()
+        public void TheAffectedObjects_AreCloserToTheCircleThanTheFrontSill()
         {
             Vector3 centre = _case.Definition.FindClue("withered_herbs").Trace.DiagramPosition;
-            float farSill = FirstCaseMovementTests.FlatDistance(Find("Study_FarSill").transform.position, centre);
+            float frontSill = FirstCaseMovementTests.FlatDistance(Find("Study_FrontSill").transform.position, centre);
+            float backSill = FirstCaseMovementTests.FlatDistance(Find("Study_BackSill").transform.position, centre);
+            Assert.That(FirstCaseMovementTests.FlatDistance(Find("Study_ChalkCircle", includeInactive: true).transform.position, centre),
+                Is.LessThan(0.05f), "The traces' diagram position isn't the circle in the scene");
+            // Owner (PR #34): the drained back sill plainly within the draw, the untouched front sill plainly outside it.
+            Assert.That(frontSill, Is.GreaterThanOrEqualTo(2f * backSill), $"Front sill {frontSill:0.00} m, back sill {backSill:0.00} m from the circle");
             foreach (string id in new[] { "withered_herbs", "tarnished_inkstand", "stopped_clock" })
             foreach (string o in _case.Definition.FindClue(id).Trace.AffectedObjects)
             {
                 GameObject go = GameObject.Find(o) ?? FindTransform(o).gameObject;
-                Assert.That(FirstCaseMovementTests.FlatDistance(go.transform.position, centre), Is.LessThan(farSill),
-                    $"'{o}' is affected but further from the circle than the untouched far sill");
+                Assert.That(FirstCaseMovementTests.FlatDistance(go.transform.position, centre), Is.LessThan(frontSill),
+                    $"'{o}' is affected but further from the circle than the untouched front windowsill");
             }
         }
 
@@ -696,15 +692,11 @@ namespace RpgGame.Tests.PlayMode
             : interactable.StartsWith("Kitchen_") || interactable == "NPC_Mira" ? Room.Kitchen
             : Room.Yard;
 
-        /// <summary>
-        /// Left-clicks the object and makes sure it was looked at: straight away if Look is all it offers (owner, PR #33),
-        /// otherwise by choosing Look from its menu.
-        /// </summary>
+        /// <summary>Left-clicks the object: opening its window looks at it (owner, PR #34).</summary>
         private IEnumerator Inspect(string name)
         {
             yield return Click(name);
-            if (_interactor.IsMenuShown && string.IsNullOrEmpty(_ui.PopupBody))
-                Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True, $"{name} has no Look");
+            Assert.That(_ui.PopupBody, Is.Not.Empty, $"Opening {name} didn't look at it");
             yield return null; // the journal's notification is shown at the end of the frame (#29: one per event)
         }
 
@@ -729,13 +721,13 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_interactor.CurrentObject, Is.SameAs(target), "The object used isn't the current Present target");
         }
 
-        /// <summary>Right click: the full action menu, Look first, nothing done yet.</summary>
+        /// <summary>Right click: the same as a left click since PR #34 (looked at, the window lists the rest).</summary>
         private IEnumerator OpenMenu(string name)
         {
             yield return Click(name, rightClick: true);
-            Assert.That(_interactor.IsMenuShown, Is.True, $"Right-clicking {name} showed no menu");
-            Assert.That(_ui.ActionLabels[0], Is.EqualTo(ObjectActions.LookLabel), "Look comes first");
-            Assert.That(_ui.PopupBody, Is.Empty, "A right click did something by itself");
+            Assert.That(_interactor.IsMenuShown, Is.True, $"Right-clicking {name} showed no window");
+            Assert.That(_ui.ActionLabels, Has.None.EqualTo(ObjectActions.LookLabel), "There is no Look option");
+            Assert.That(_ui.PopupBody, Is.Not.Empty, "Opening the window didn't look");
         }
 
         /// <summary>Look at the rug, present "The rug" to it, lift it.</summary>

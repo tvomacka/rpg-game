@@ -181,7 +181,7 @@ namespace RpgGame.Interaction
                 if (_actionTemplate == null || _actionParent == null) continue;
                 Button button = Instantiate(_actionTemplate, _actionParent);
                 button.name = $"Action{i + 1}";
-                OptionStyle.Apply(button.GetComponentInChildren<Text>(), i, labels[i], done);
+                OptionStyle.ApplyAction(button.GetComponentInChildren<Text>(), i, labels[i], done); // dimmed, no "(asked)" (owner, PR #34)
                 int index = i;
                 button.onClick.AddListener(() => onChoose?.Invoke(index));
                 button.gameObject.SetActive(true);

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Clue_WitheredHerbs
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.ClueDefinition
   Id: withered_herbs
-  Text: "On the windowsill by the desk, the potted herbs are withered and brown."
+  Text: "On the back windowsill, the potted herbs are withered and brown."
   Facts: []
   RecordedOnlyAfterAnyOf: []
   Optional: 0
@@ -26,9 +26,9 @@ MonoBehaviour:
   IsMagical: 1
   Trace:
     WorkingId: circle_fired
-    DiagramPosition: {x: -2.6, y: 0.0, z: 0.4}
+    DiagramPosition: {x: -1.5, y: 0.0, z: 1.25}
     Tier: 3
     AgeHours: 12.5
     School: 0
     AffectedObjects:
-    - Study_Plants
+    - Study_BackSill

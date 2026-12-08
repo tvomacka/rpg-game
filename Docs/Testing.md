@@ -41,6 +41,35 @@ Notes on how the script drives Unity (both were bugs before M1, and made every r
   `Start-Process` and waits for the exit code, up to `-TimeoutSeconds` (default 600).
 - Test runs must **not** pass `-quit`: Unity then quits before the test runner starts.
 
+## Playtest build (#31)
+
+```powershell
+.\run-unity.ps1 -Build                                        # build, smoke test, zip
+.\run-unity.ps1 -RunEditModeTests -RunPlayModeTests -Build    # tests first; builds only if they pass
+```
+
+`-Build` checks that Windows Build Support (Mono) is installed for the project's editor version (it stops with how to
+add it in Unity Hub if not), then runs `RpgGame.Editor.BuildScript.BuildWindowsFromCommandLine` (`Assets/_Project/Editor/BuildScript.cs`;
+also **RpgGame → Build Windows Release** in the editor). That makes a Windows 64-bit **release** build of FirstCase in
+a fresh folder `Builds\staging\<commit>-<time>\rpg-game-<VERSION>-win64\` (git-ignored; earlier staging folders are removed unless a running copy has them open, so playing a build never blocks the next one), with the version `<VERSION>+<short commit>` and `HOW-TO-PLAY.txt` next
+to the exe; log in `TestResults\unity-build.log` (`-BuildTimeoutSeconds`, default 3600).
+
+**Smoke test:** the script then starts the built exe with `-batchmode -nographics -smoketest` (`SmokeTest.cs`): it loads
+FirstCase, checks that the case, the player and the first screen are there, that it is a release build with no debug
+panel, that no playtest log was started and that nothing logged an error, writes `[Smoke] OK` (or `[Smoke] FAIL: why`)
+to `TestResults\smoke.log` and quits with exit code 0 (or 1). Only then is the folder zipped to
+`Builds\rpg-game-<VERSION>-win64.zip`. Publishing it is in [Releasing.md](Releasing.md).
+
+To see what the built game shows at full screen (it also works while the desktop is locked), run it with graphics:
+`rpg-game.exe -smoketest -smoketest-screenshot C:\path\shot.png -logFile smoke.log`: the same checks, then a screenshot
+from inside the game (its first screen, at the size and full-screen mode it started in), then it quits. Add `-smoketest-talk Hollen -smoketest-choose "Look him over"` to answer the first screen with the log off and show that conversation instead (bold names, italic narration: `035-Dialogue.png`). `-smoketest-use Study_Desk -smoketest-choose "Look|Examine the bottle"` walks to an object, opens its window and does those actions in order (`036-ObjectWindow.png`). `-smoketest-walk -3.2,-1.2` walks the player to that x,z first (the study with both windowsills: `037-Windowsills.png`). Text size (PR #34): `UiStyle.FontSize` is 20 at 1080p (was 24); paddings, gaps and button heights are laid out for 24 and scaled by `UiStyle.Px`/`UiStyle.Pad`, and `UiFitTests` (PlayMode) checks on every screen that every fixed-size button label fits on one line.
+
+**First screen and playtest log:** `PlaytestConsentUi` shows only in a built game (not in the editor, not in batch mode,
+not after "Start again"). To see it in the editor, set `PlaytestConsentUi.ShowInEditor = true` before the scene starts
+(the PlayMode `PlaytestConsentTests` do). The log is written only after **Play with the log on**; editor play never
+writes one. `PlaytestBuildTests` (EditMode) checks the version file, the log's format and opt-out, and that
+HOW-TO-PLAY.txt has the same disclaimer as the first screen and names nothing from the case.
+
 ## Rebuilding the FirstCase scene
 
 `Assets/_Project/Scenes/FirstCase.unity` (and its NavMesh, placeholder materials and
@@ -61,7 +90,7 @@ In the editor: **RpgGame → Rebuild FirstCase Scene**. From the command line:
 The **Debug (F4)** button under the Journal button (top right), or **F4**, opens and collapses the Debug panel, the way
 the Journal button and J do. It starts collapsed. It has one labelled section per thing it debugs:
 
-- **Skills**: Arcane Sense and Medicine, trained or untrained. Shortcuts **F1** and **F2**.
+- **Skills**: Arcane Sense and Medicine, trained or untrained (both start trained since PR #34). Shortcuts **F1** and **F2**.
 - **Ids**: the debug view of ids, **off by default**. Shortcut **F3**. When on, ids appear as a bracketed prefix at the
   same size as the text, in a dimmer green. The journal shows each topic's id before its title and each line's id
   before the line (a skill finding on an observation or statement is `<clue>.finding`), and its Present button shows
@@ -69,6 +98,8 @@ the Journal button and J do. It starts collapsed. It has one labelled section pe
   id; choices have one too, and presenting shows `present:<topic>`. Each "noted" link shows the topic and lines it
   opens ("(noted in journal) → mira_night_before_last/mira_lost_time"). To start a scene with it on, tick **Show Ids** on
   `DebugSkillToggle` (JournalUI › Debug).
+
+- **Version** (#31): the game's version (`VERSION`, plus `+<commit>` in a build; see [Releasing.md](Releasing.md)).
 
 - **Case** (M5): collapsed by default; **Show case state** expands it. It shows what is picked on the Close the case
   panel (culprit and each part of the method) and the ending it leads to ("→ ending: right (Right)"), and
@@ -100,6 +131,7 @@ is switched to Screen Space – Camera for the shot, because overlay UI doesn't 
 `CaptureRugInPlayMode` (#30) looks at the rug, then presents "The rug" to it with the journal open beside the menu ("Lift the rug" unlocked, the rug marked "shown"), writing `030-Rug.png` (1920×1080).
 `CaptureDeskMenuInPlayMode` (PR #33) looks at the desk with Medicine trained, showing the object window (its history and the full list of actions), writing `033-DeskMenu.png` (1280×720).
 `CaptureCloseCaseInPlayMode` opens the Close the case panel with the right answer picked, writing `M5-CloseCase.png`, then confirms it, writing `M5-Ending.png` (both 1920×1080).
+`CapturePlaytestFirstScreenInPlayMode` (#31) shows the playtest build's first screen (version and disclaimer), writing `031-FirstScreen.png` (1920×1080).
 Copy them to `Docs/screenshots/` (`FirstCase-play.png` is `M1-FirstCase.png` there). It needs a graphics
 device, so run it without `-nographics`:
 
@@ -146,6 +178,7 @@ are called, and no line types a fact (time, amount, label) or any digit by hand.
 `PresentingTests` (EditMode) checks presenting (#24): every `presented() == "…"` pair in a `<Person>_Present` node names a topic (#29)
 of the case and leads to that person's node, each person has fallbacks that end the talk, side-by-side entries quote only data
 facts and conclude nothing, and no question is unlocked by a clue alone. `FirstCasePresentTests.cs` (PlayMode) drives it in the scene.
-`ObjectActionsTests` (EditMode) checks object actions and presenting to objects (#30): hidden actions unlock only through their topics, skill actions show only while trained, the rug's circle is only reachable by "Lift the rug", surfaces with small things are containers with ordinary things too; `FirstCaseClueTests` (PlayMode) drives it in the scene: one-click Look, the menu when there's more, right click (`ClickToMoveInput.HandleMenuClick`), the current Present target and walking away, every clue on a surface reachable from its menu, done actions dimmed and still usable, and "Step away" always last, closing the window and clearing the Present target.
+`ObjectActionsTests` (EditMode) checks object actions and presenting to objects (#30): hidden actions unlock only through their topics, skill actions show only while trained, and a skill look replaces the plain look (`ASkillLook_ReplacesThePlainLook_AndShowsItFollowedByTheFinding`: in its place, its result the plain look's text and clues followed by the finding; the same in dialogue, where Hollen's look-over is "[Arcane Sense] (Look him over.)" while trained), the rug's circle is only reachable by "Lift the rug", surfaces with small things are containers with ordinary things too, at most four things each and never only clues (owner, PR #34: the desk has the ledger, the inkstand and quill (one thing) and the bottle; the bookshelf above it the books, letters and candle stub; the side table the hairbrush, handkerchief and prayer book; the kitchen shelf the bread, herbs, salt crock and jars; the sills their herbs with a water jug or a wooden bird); `FirstCaseClueTests` (PlayMode) drives it in the scene: opening an object looks at it, left or right click alike (`ClickToMoveInput.HandleMenuClick`), and its window has no "Look" option (owner, PR #34), the current Present target and walking away, every clue on a surface reachable from its menu, the drained objects nearer the circle than the untouched front windowsill and the front windowsill at least twice as far from it as the back windowsill (owner, PR #34: 4.3 m against 1.8 m), done actions dimmed and still usable, and "Step away" always last, closing the window and clearing the Present target.
+`QuitGameTests` (PlayMode, PR #34): the Quit Game button next to the Journal button asks "Quit the game?", Cancel goes back, Quit records "Game closed" once and quits (tests replace `QuitGameUi.QuitAction`).
 `FirstCaseFenceAndMenuTests` (PlayMode, PR #33): no NavMesh path out of the fenced yard, the closed gate's Look; the object window keeps its size and place between actions and keeps its history, and at 1280×720 and 800×600 it is on screen with every button inside it, none overlapping, every label fitting; and every UI text uses `UiStyle.FontSize` with every canvas scaled the same way.
 `TopicJournalTests` (EditMode) checks the topic-based journal (#29): every clue is a line of exactly one topic, titles are neutral, lines retype no facts, and no single action adds lines to two topics (bar the far-window herbs joining with the first abnormal trace) or shows two notifications.

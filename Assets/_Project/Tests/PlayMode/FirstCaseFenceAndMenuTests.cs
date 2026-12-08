@@ -89,7 +89,7 @@ namespace RpgGame.Tests.PlayMode
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
             Assert.That(_ui.IsPopupOpen, Is.True, "Clicking the gate did nothing");
             Assert.That(_ui.PopupTitle, Is.EqualTo("Gate"));
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Look", "Close the case and give your account", "Step away" }));
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Close the case and give your account", "Step away" }), "No Look option: opening looks (owner, PR #34)");
             Assert.That(_interactor.ChooseAction("Look"), Is.True);
             Assert.That(_ui.PopupBody, Is.EqualTo("The lane back to town. When I've seen enough, this is where I leave and give my account."));
             Assert.That(_case.State.FoundClues, Is.Empty);
@@ -108,7 +108,7 @@ namespace RpgGame.Tests.PlayMode
 
         private IEnumerator OpenDesk()
         {
-            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank); // the longest menu: Look, six things, [Medicine]
+            _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank); // the desk: Look, the ledger, the inkstand and quill, [Medicine] (in the bottle's place)
             _case.Notice(_case.Definition.FindClue("stopped_clock"));        // something in the journal: the hint shows too
             Assert.That(_interactor.Interact(Find("Study_Desk")), Is.True);
             float deadline = Time.time + 20f;
@@ -132,7 +132,7 @@ namespace RpgGame.Tests.PlayMode
             string deskLook = _ui.PopupBody;
             Assert.That(deskLook, Does.Contain("ledger"));
 
-            foreach (string action in new[] { "Look at the ledger", "Look at the bottle", "Look at the quill" })
+            foreach (string action in new[] { "Look at the ledger", "[Medicine] Examine the bottle", "Look at the inkstand and quill" })
             {
                 Assert.That(_interactor.ChooseAction(action), Is.True, action);
                 yield return null;
@@ -142,7 +142,7 @@ namespace RpgGame.Tests.PlayMode
             }
 
             IReadOnlyList<string> lines = _ui.History.Lines;
-            int desk = IndexOf(lines, deskLook), ledger = IndexOf(lines, "A heavy ledger"), quill = IndexOf(lines, "A goose quill");
+            int desk = IndexOf(lines, deskLook), ledger = IndexOf(lines, "A heavy ledger"), quill = IndexOf(lines, "The brass inkstand"); // the inkstand and quill, looked at last
             Assert.That(desk, Is.GreaterThanOrEqualTo(0), "The desk's description is gone from the history");
             Assert.That(ledger, Is.GreaterThan(desk), "The ledger's description isn't after the desk's");
             Assert.That(quill, Is.GreaterThan(ledger), "The newest description isn't at the bottom");
@@ -168,7 +168,7 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator TheObjectWindow_IsReadableAndOnScreen_AtSmallSizes([ValueSource(nameof(Sizes))] Vector2Int size)
         {
             yield return OpenDesk();
-            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(9), "Look, six things, [Medicine] and Step away: " + string.Join(" | ", _ui.ActionLabels));
+            Assert.That(_ui.ActionLabels.Count, Is.EqualTo(4), "Ledger, inkstand and quill, [Medicine] bottle and Step away (owner, PR #34: no Look option): " + string.Join(" | ", _ui.ActionLabels));
             Assert.That(_ui.PopupHint, Is.Not.Empty);
 
             // A window of the given size, without rendering (batch runs have no graphics): the canvas laid out in world
@@ -250,6 +250,8 @@ namespace RpgGame.Tests.PlayMode
                     texts++;
                     Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"{canvas.name}/{t.transform.parent.name}/{t.name} isn't the shared size");
                     Assert.That(t.text, Does.Not.Contain("<size="), $"{t.name} changes its size in rich text");
+                    Assert.That(t.font != null ? t.font.name : null, Is.EqualTo(UiStyle.FontName),
+                        $"{canvas.name}/{t.transform.parent.name}/{t.name} doesn't use the UI font (owner, PR #34)");
                 }
             }
 

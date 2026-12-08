@@ -118,13 +118,13 @@ namespace RpgGame.Tests.EditMode
         }
 
         [Test]
-        public void DefaultSkills_OneMvpCheckPasses_AndOneFails()
+        public void DefaultSkills_BothMvpSkillsAreTrained() // owner, PR #34: a tester can't switch them on
         {
             var def = ScriptableObject.CreateInstance<PlayerSkillsDefinition>();
             _created.Add(def);
             PlayerSkills skills = def.CreateRuntime();
             Assert.That(skills.Passes(new SkillCheck(Skill.ArcaneSense)), Is.True, "Arcane Sense should pass by default");
-            Assert.That(skills.Passes(new SkillCheck(Skill.Medicine)), Is.False, "Medicine should fail by default");
+            Assert.That(skills.Passes(new SkillCheck(Skill.Medicine)), Is.True, "Medicine should pass by default (owner, PR #34)");
         }
 
         // ---------- Skill findings: one path, shown once, written for good ----------

@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: PlayerSkills
   m_EditorClassIdentifier: RpgGame::RpgGame.Investigation.PlayerSkillsDefinition
   ArcaneSense: 1
-  Medicine: 0
+  Medicine: 1

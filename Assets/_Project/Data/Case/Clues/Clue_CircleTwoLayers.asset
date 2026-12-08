@@ -24,7 +24,7 @@ MonoBehaviour:
   IsMagical: 1
   Trace:
     WorkingId: circle_drawn
-    DiagramPosition: {x: -2.6, y: 0.0, z: 0.4}
+    DiagramPosition: {x: -1.5, y: 0.0, z: 1.25}
     Tier: 1
     AgeHours: 35.0
     School: 0

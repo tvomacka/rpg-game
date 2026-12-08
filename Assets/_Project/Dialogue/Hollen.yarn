@@ -7,8 +7,6 @@
 
 title: Hollen
 ---
-// the dust was read with Arcane Sense: that option stays (asked)
-<<declare $sensed_dust = false>>
 // he was watched with Medicine while the heart came up (#30): that option stays (asked)
 <<declare $watched_hollen = false>>
 // irrelevant entries shown in a row, this conversation (see Hollen_Present_Other)
@@ -35,10 +33,12 @@ title: Hollen_Ask
     <<jump Hollen_WhatHappened>>
 -> Did you know about his heart?
     <<jump Hollen_Heart>>
--> (Look him over.)
+// A skill look replaces the plain look (owner, PR #34): with Arcane Sense the look is the [Arcane Sense] one, and it
+// shows what anyone sees followed by the finding (Hollen_LookOver adds it once add_clue has recorded it).
+-> (Look him over.) <<if not skill("Arcane Sense")>>
     <<jump Hollen_LookOver>>
--> \[Arcane Sense\] (Look closer at the dust on his boots.) <<if skill("Arcane Sense") and has_clue("chalk_dust_boots") and (not has_finding("chalk_dust_boots") or $sensed_dust)>>
-    <<jump Hollen_SenseDust>>
+-> \[Arcane Sense\] (Look him over.) <<if skill("Arcane Sense")>>
+    <<jump Hollen_LookOver>>
 // never shown: the way in when the player presents a journal entry (#24)
 -> (Present an entry from the journal.) #present
     <<jump Hollen_Present>>
@@ -97,16 +97,6 @@ title: Hollen_LookOver
 <<jump Hollen_Ask>>
 ===
 
-title: Hollen_SenseDust
----
-<<set $sensed_dust to true>>
-(You crouch, as if to fix your own boot, and let your senses settle on the dust.)
-<<add_clue "chalk_dust_boots">>
-<<if has_finding("chalk_dust_boots")>>
-    {finding("chalk_dust_boots")}
-<<endif>>
-<<jump Hollen_Ask>>
-===
 
 // ---------- Presenting (#24) ----------
 

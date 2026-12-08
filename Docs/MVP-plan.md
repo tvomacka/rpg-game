@@ -20,16 +20,16 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 | Clue | Where | How you find it | What it means (by the rules) |
 |---|---|---|---|
-| **Withered herbs (desk window):** the potted herbs on the windowsill by the desk are withered | Study | Inspect | A trace. Together with the inkstand, the clock and the far window, the player works out that the draw was centred near the desk |
+| **Withered herbs (back windowsill):** the potted herbs on the back windowsill, above the desk, are withered | Study | Inspect | A trace. Together with the inkstand, the clock and the front windowsill, the player works out that the draw was centred near the desk |
 | **Tarnished inkstand:** the brass inkstand on the desk has tarnished | Study (desk) | Inspect | Metal close to the centre of the draw tarnishes |
-| **Healthy herbs (far window):** the herbs on the far windowsill are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found. Seen before that, they are remembered silently and added ("Journal updated") the moment the first abnormal trace is found | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
+| **Healthy herbs (front windowsill):** the herbs on the front windowsill (the gate's side, in the study's front wall between the front door and the kitchen) are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found. Seen before that, they are remembered silently and added ("Journal updated") the moment the first abnormal trace is found | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
 | Wall clock beside the desk stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
-| The rug lies slightly askew, with a trace of fine white powder at its edge (the same powder fact as the boots and the circle) | Study | "Look" at the rug (#30) | Someone has had it up since it was laid straight |
+| The rug lies slightly askew, with a trace of fine white powder at its edge (the same powder fact as the boots and the circle) | Study | Look at the rug: open its window (#30) | Someone has had it up since it was laid straight |
 | Mira: she beat the rug last week and laid it straight | Kitchen, dialogue | Present "The rug" to her (#30) | So it was moved after she laid it straight |
 | Faint chalk circle under the rug; a few grey hairs in its lines | Study | **"Lift the rug"**, the only way: unlocked by presenting "The rug" or "The dust on Hollen's boots" to the rug (#30) | Triggered, targeted ritual. Nobody was present when it fired, and someone needed Aldric's hair |
 | *Optional:* the circle carries two layers, a strong fresh trace and a faint one about a day old | Study (the circle) | **Arcane Sense** on the circle | The circle was drawn on site the night before the death, the same night Mira lost a few minutes. Not needed for the right ending |
 | Aldric's heart tonic (a bottle of drops) on his desk | Study (desk) | Inspect | Aldric had a weak heart; the healer was half right |
-| *Optional:* the drops are the right strength, and what's gone matches the nightly dose | Study (desk) | **[Medicine] Examine the drops**, an action on the bottle (#30) | He wasn't poisoned with his own medicine; the player rules it out |
+| *Optional:* the drops are the right strength, and what's gone matches the nightly dose | Study (desk) | **[Medicine] Examine the bottle**, the desk's skill look at the bottle: offered instead of "Look at the bottle" while trained, it shows that look and then the finding (#30, PR #34) | He wasn't poisoned with his own medicine; the player rules it out |
 | Aldric's hairbrush on the study side table, picked clean of hair | Study (side table) | Inspect | Where the hair came from; who has access? (Mira cleans there) |
 | Mira: nauseous, has a gap of a few minutes the night before last | Kitchen, dialogue | Talk; **Medicine** recognises a Mind working | Someone wiped her memory; she's a witness, not the culprit |
 | *Optional:* a faint aftertrace about Mira, its age from the kitchen trace's data | Kitchen, dialogue | **[Arcane Sense]** option with her (#30) | It is as old as the kitchen trace: the same night |
@@ -79,10 +79,11 @@ Each milestone is one PR, playable in the editor when merged.
 **M3 — Clues and the journal**
 - ScriptableObjects: `ClueDefinition` (id, title, text, optional skill check), `CaseDefinition` (clues, suspects, methods, endings).
 - Runtime `CaseState`: found clues, fires `OnClueFound`. Fixed `PlayerSkills` (Arcane Sense, Medicine) + debug toggle.
-  The two checks show pillar 1 without a full skill system: one passes and one fails by default; the toggle flips them.
+  The two checks show pillar 1 without a full skill system; the toggle flips them. Since PR #34 both skills start trained
+  (owner): a tester can't switch them on in a release build, so the demo shows every skill finding.
 - Inspecting an object can grant a clue; skill-gated clues show extra text only when the check passes
   (Arcane Sense on the stopped clock: "seized by a draw, not broken"; optional: Arcane Sense on the circle reads its two layers).
-- Inspectable clues in the house and yard: the withered herbs on the desk window, the tarnished inkstand and the healthy herbs on the far window (separate clues; the healthy herbs only once an abnormal trace is found),
+- Inspectable clues in the house and yard: the withered herbs on the back windowsill, the tarnished inkstand and the healthy herbs on the front windowsill (separate clues; the healthy herbs only once an abnormal trace is found),
   stopped clock (9:40 pm), chalk circle with hairs under the rug (optional two-layer trace), Aldric's heart tonic on the desk, picked-clean hairbrush, mouldy kitchen shelf, brazier papers (ledger page + loan note).
 - Scene props the reworked case needs in `FirstCase` (placeholder art is fine): a second study windowsill with healthy
   plants (the comparison), a brass inkstand and a bottle of heart drops on the desk, a side table with Aldric's hairbrush,
@@ -118,7 +119,7 @@ Each milestone is one PR, playable in the editor when merged.
   "tailor's chalk" vs the dust).
 - **Replaced:** the clue-gated questions (Mira: the drops, the hairbrush, the circle, the shelf; Hollen: the loan note,
   the chalk dust). Hollen's "Did you know about his heart?" stays as an ordinary question from the start; his answer isn't journaled (owner, PR #25). Ordinary questions stay; an option may still need a clue together with a skill
-  (Medicine on Mira, Arcane Sense on the dust).
+  (Medicine on Mira, Arcane Sense on the dust). *(Since PR #34 Arcane Sense on the dust is no separate option: "[Arcane Sense] (Look him over.)" replaces "(Look him over.)" while trained and adds the finding to the look.)*
 - Tests: EditMode — every authored pair names an entry and a person that exist, fallbacks per person, side-by-side
   entries quote data facts only and conclude nothing, no question unlocked by a clue alone. PlayMode — the Present
   button and a drop both start a reaction, a pair records its contradiction once, fallbacks and patience, the removed
@@ -128,8 +129,8 @@ Each milestone is one PR, playable in the editor when merged.
 - The journal lists **topics**, one per subject, each gaining **lines** as the investigation goes on. Every clue above is
   a line of exactly one topic (`CaseDefinition.Topics`); clues keep their facts, skill checks and trace data, so the
   later trace simulation still produces clues.
-- Topics (neutral titles: a person, place or object): The herbs by the desk window (withered herbs) · The herbs by the
-  far window (healthy herbs) · The inkstand on the desk · The wall clock (+ Arcane Sense) · The rug (askew with powder at
+- Topics (neutral titles: a person, place or object): The herbs on the back windowsill (withered herbs) · The herbs on the
+  front windowsill (healthy herbs) · The inkstand on the desk · The wall clock (+ Arcane Sense) · The rug (askew with powder at
   its edge, Mira's word on it, chalk circle, optional two-layer reading) · Aldric's heart (heart tonic + [Medicine] on the
   drops, Mira's word, Hollen's word + [Medicine] on him, side by side) · Aldric's hairbrush · The
   kitchen shelf · Mira: the night before last (+ Medicine, + [Arcane Sense] aftertrace) · Hollen's evening (alibi) · The dust on Hollen's boots (the dust
@@ -145,28 +146,32 @@ Each milestone is one PR, playable in the editor when merged.
 - Tests: EditMode `TopicJournalTests` (grouping, neutral titles, no retyped facts, one topic and one notification per
   action, the boot-dust presentation); PlayMode the boot-dust presentation, line-dependent reactions, markers.
 **#30 — Object actions, presenting to objects, more skill use ([#30](https://github.com/tvomacka/rpg-game/issues/30))**
-- Objects have **actions**: "Look" plus whatever the object offers (`InteractableDefinition.Actions`). **Left click**: if
-  Look is all it offers, the player walks there and looks straight away; if it offers more (an unlocked action, a
-  [Skill] action, the things on a surface), the action menu shows. **Right click** always shows the full menu (owner,
-  PR #33). Talking to people is unchanged.
+- Objects have **actions** (`InteractableDefinition.Actions`). **Opening an object's window looks at it**, every time,
+  left or right click alike (owner, PR #34; until then a left click looked only when Look was all there was, and a right
+  click showed a menu with "Look" first). The window shows the object's current look (with any skill finding, and its
+  changed text after an action such as lifting the rug), then lists what else it offers (an unlocked action, a skill
+  look, the things on a surface) and "Step away". There is no "Look" option: it would always be done already. Talking
+  to people is unchanged.
 - The object used is the **current Present target**, like the person talked to; the journal shows it ("Presenting to:
   Rug"). It stops being current when the player walks away or clicks something else.
 - **No pixel-hunting** (owner, PR #33): a surface holding small things is a container. Its Look describes it neutrally
   and lists what's on it (recording nothing); each thing is then an action of its own ("Look at the bottle"), ordinary
-  things included so the list doesn't single out the clue, and they record nothing. Containers: the desk (ledger,
-  inkstand, bottle, quill, candle stub, letters), the side table (hairbrush, handkerchief, prayer book), the kitchen
-  shelf (bread, herbs, salt crock, jars), the windowsill by the desk (herbs, water jug) and the far windowsill (herbs,
+  things included so the list doesn't single out the clue, and they record nothing. Containers (at most four things each, and one holding a clue always lists an ordinary thing too; owner, PR #34): the desk (ledger,
+  inkstand and quill as one thing, bottle), the bookshelf above it (books, letters, candle stub), the side table (hairbrush, handkerchief, prayer book), the kitchen
+  shelf (bread, herbs, salt crock, jars), the back windowsill (herbs, water jug) and the front windowsill (herbs,
   wooden bird). The heart drops are a model on the desk, reached only through it ("Look at the bottle", "[Medicine]
   Examine the bottle"); a small thing gets a generous click area of its own only if no container reaches it.
-- The ordinary things on the desk, close to the circle, show the draw (rule 8, dead organic matter): the ledger's pages
-  dry and stiff, the quill brittle, the candle's wax cracked, the letters' edges brittle. Observations only, recorded
-  nowhere. Ordinary things away from the circle (the side table, the far sill) are normal.
+- The ordinary things on the desk and on the bookshelf above it, close to the circle, show the draw (rule 8, dead organic
+  matter): the ledger's pages dry and stiff, the quill brittle, the books' spines cracked, the candle's wax cracked, the
+  letters' edges brittle. Observations only, recorded
+  nowhere. Ordinary things away from the circle (the side table, the front windowsill) are normal.
 - **Using an object works like talking** (owner, PR #33). The object window is the dialogue window, built by the same
   code: fixed in size and place, with the object's name, a scrollable history of everything shown about it ("You: Look
   at the ledger" and its description; newest at the bottom, the dialogue's scroll rules), the actions as the options
   below, and the Present line. The one-time hint is a line in that history.
   Its options are styled by the dialogue's code (`OptionStyle`): numbered, and an action already done on that object is
-  dimmed with "(asked)", stays clickable and keeps its place. The last option is always **"Step away"** (the slot of the
+  dimmed, stays clickable and keeps its place; unlike an asked question it has no "(asked)", because nothing was asked
+  (owner, PR #34). The last option is always **"Step away"** (the slot of the
   dialogue's "That's all for now"): it closes the window and ends the object being the Present target. Esc still works.
 - **One font size for all UI text** (owner, PR #33): the dialogue's size, set once in `UiStyle` (with the canvases'
   shared scaling), and read by the scene builder and the few texts made at runtime.
@@ -177,7 +182,7 @@ Each milestone is one PR, playable in the editor when merged.
   Present button and drag and drop as with people (`IPresentTarget`). An authored pair unlocks a hidden action for good;
   anything else shows "Nothing comes of it.", with no cost and nothing recorded. The journal's "(shown)" marks follow the
   open object.
-- **The rug:** "Look" records "The rug" (askew, powder at its edge). Presenting "The rug" or "The dust on Hollen's boots"
+- **The rug:** looking at it (opening its window) records "The rug" (askew, powder at its edge). Presenting "The rug" or "The dust on Hollen's boots"
   unlocks **"Lift the rug"**, the only way to the chalk circle, whose lines join "The rug". Mira answers "The rug" (she
   beat it and laid it straight); with the circle in it she answers the circle as before.
 - Presenting to objects is taught once, the first time an object's popup opens with something in the journal: one line in
@@ -198,8 +203,8 @@ Each milestone is one PR, playable in the editor when merged.
 - **The panel must not give the answer away** (owner, #7). No list of whole methods: the method is built from four
   independent parts, each with all its options from the start, never unlocked by clues:
   *how it fired* (someone was there and cast it / set to go off on its own / no magic), *school* (Life, Mind, Matter,
-  Sight, none), *who it was aimed at* (Aldric / whoever set it off / no one), *what killed him* (the working alone /
-  the working through a weakness / natural causes). Culprits: Hollen, Mira, nobody, someone I haven't met. Neither
+  Sight, none), *who it was aimed at* (Aldric / whoever set it off / no one), *what killed him* (the spell alone /
+  the spell, through a weakness he had / natural causes; plain words since PR #34, owner). Culprits: Hollen, Mira, nobody, someone I haven't met. Neither
   list changes as the case goes on.
 - Ending lookup: ordered rules in the case data (`EndingRules`), first match wins → ending text screen → restart (reloads the scene).
   - **Right:** Hollen + triggered + Life + aimed at Aldric + through a weakness.
@@ -213,10 +218,32 @@ Each milestone is one PR, playable in the editor when merged.
   screen, restart with a fresh case state.
 
 **M6 — Make it readable, then playtest**
-- Visual traces: the withered herbs on the desk window, the tarnished inkstand and the healthy herbs on the far window, stopped wall clock
+- Visual traces: the withered herbs on the back windowsill, the tarnished inkstand and the healthy herbs on the front windowsill, stopped wall clock
   beside the desk, faint chalk circle under the rug, heart tonic on the desk, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
 - Intro text (the sister's request; she is a text intro, not an NPC), clear hover labels, journal hint when nothing is left.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.
+
+**#31 — Playable build and playtest log ([#31](https://github.com/tvomacka/rpg-game/issues/31))**
+- The playtester must not need Unity (owner, 2026-12-04): `run-unity.ps1 -Build` makes a Windows 64-bit **release** build
+  of FirstCase (no debug panel, no F1–F4), smoke-tests it (the exe starts in batch mode, loads FirstCase, quits cleanly)
+  and zips it with HOW-TO-PLAY.txt (how to start, controls, no spoilers). Published as a GitHub Release once the owner
+  has played the zip (`publish-release.ps1`, [Releasing.md](Releasing.md)).
+- **Versioning:** semantic, pre-1.0; the first playtest build is 0.1.0. One source of truth, the `VERSION` file; the
+  build adds the short commit (`0.1.0+abc1234`). Shown on the first screen and in the debug panel, at the top of the
+  playtest log, in the zip's name; each release gets a tag `v0.1.0`, a GitHub Release and a `CHANGELOG.md` entry.
+- **First screen** (data disclaimer, owner): before play, it says plainly what the playtest log records, where the file
+  is, that nothing is sent anywhere and that sending it back is the tester's choice. **Play with the log on** or
+  **off**; the same text is in HOW-TO-PLAY.txt. Built games only, once per run.
+- **Playtest log:** a local text file per run with the time of each note added to the journal, object action,
+  conversation and question, presentation, the final answer and the ending. No network; nothing at all with the log off.
+- **Owner feedback on the zip (PR #34):** full screen at native resolution; one bundled font (Noto Sans, real bold and
+  italic); a **Quit Game** button next to the Journal button ("Quit the game?" → Quit / Cancel; records "Game closed");
+  **Medicine trained from the start**, like Arcane Sense; done object actions dimmed without "(asked)"; **at most four
+  things per container**: the desk keeps the ledger, the inkstand and quill (one thing to look at) and the bottle, and the letters and candle stub moved
+  to the bookshelf above it (with a row of books). No clue moved: every clue in the table above is where it was. **A skill look replaces the plain look** (DESIGN.md principles): with Medicine the desk offers "[Medicine] Examine the bottle" instead of "Look at the bottle" (the look's text, then the finding), and with Arcane Sense Hollen's "(Look him over.)" becomes "[Arcane Sense] (Look him over.)" (his separate "look closer at the dust" option is gone). The desk's menu is Look, Look at the ledger, Look at the inkstand and quill, [Medicine] Examine the bottle, Step away. Mira's [Medicine] look now comes after her [Arcane Sense] option, so it never moves an option that was there first.
+- Tests: EditMode `PlaytestBuildTests` (version file, log format and opt-out, disclaimer, HOW-TO-PLAY without spoilers);
+  PlayMode `PlaytestConsentTests` (hidden in the editor; version, disclaimer and paused keys when shown; off writes
+  nothing, on records notes, the final answer and the ending); the smoke test on every build.
 
 ## Technical choices (for the workers)
 

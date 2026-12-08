@@ -46,6 +46,11 @@ namespace RpgGame.Interaction
         [Tooltip("Shown only while this check passes (a [Skill] action). No check: no skill needed.")]
         public SkillCheck Skill;
 
+        [Tooltip("A skill way of looking at a thing (owner, PR #34): the id of the plain look it replaces. While the skill " +
+                 "passes, only this one is offered, in the plain look's place; its result is the plain look's text and clues, " +
+                 "followed by the skill finding. Empty: an action of its own.")]
+        public string LooksAt;
+
         [Tooltip("Gone from the menu once done (the rug can only be lifted once).")]
         public bool Once;
 
