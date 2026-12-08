@@ -70,6 +70,8 @@ not after "Start again"). To see it in the editor, set `PlaytestConsentUi.ShowIn
 writes one. `PlaytestBuildTests` (EditMode) checks the version file, the log's format and opt-out, and that
 HOW-TO-PLAY.txt has the same disclaimer as the first screen and names nothing from the case.
 
+**Intro screens (#36):** after the first screen is answered, `IntroScreensUi` (on the same canvas) shows the screens in `IntroText` in order (who you are, the world and magic, the case, the controls, the credits), with Next (Space, Enter; "Begin" on the last) and "Skip the introduction" (Esc); the game's keys stay off until they end, and the log records "Introduction: read to the end" or "Introduction: skipped at 2 of 5 (The world and magic)". Like the first screen, they never show in the editor unless `ShowInEditor`, in batch mode or after "Start again"; the smoke test's `-smoketest-talk/-walk/-use` answer the first screen and skip them. `IntroScreensTests` (EditMode) checks the order, Next and Skip, the log line, that every world term used in play is explained, that the controls are HOW-TO-PLAY's word for word, the credits, and that no screen names anything from the case (people, topics, endings, clue ids) or a banned word (rug, heart, chalk, trigger, how far, …). `PlaytestConsentTests` (PlayMode) drives them in the scene; `CaptureIntroScreensInPlayMode` writes `036-Intro-1.png` … `-5.png`.
+
 ## Rebuilding the FirstCase scene
 
 `Assets/_Project/Scenes/FirstCase.unity` (and its NavMesh, placeholder materials and

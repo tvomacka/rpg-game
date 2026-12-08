@@ -21,7 +21,8 @@ namespace RpgGame.Playtest
         public static string Body(string folder) =>
             "This is a playtest build. While you play, it can keep a log in a text file on this computer, so we can see " +
             "where the case was clear and where you got stuck.\n\n" +
-            "What the log records, each with the time: when you start and quit, each note added to your journal, what " +
+            "What the log records, each with the time: when you start and quit, whether you read the introduction or " +
+            "skipped it, each note added to your journal, what " +
             "you choose to do with objects, who you talk to and the questions you ask, what you present and to whom, " +
             "your final answer and the ending you get. Nothing else: not your name, not your keystrokes, nothing about " +
             "your computer.\n\n" +

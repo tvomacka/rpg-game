@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -25,6 +25,8 @@ namespace RpgGame.Playtest
         [SerializeField] private Button _logOffButton;
         [Tooltip("Its Gameplay map is switched off while the screen is up.")]
         [SerializeField] private InputActionAsset _actions;
+        [Tooltip("The intro screens (#36), shown once the tester answers; the game's keys stay off until they end.")]
+        [SerializeField] private IntroScreensUi _intro;
 
         /// <summary>For tests and trying it out: show the screen in the editor too.</summary>
         public static bool ShowInEditor { get; set; }
@@ -34,6 +36,7 @@ namespace RpgGame.Playtest
         public string VersionText => _version != null ? _version.text : null;
         public Button LogOnButton => _logOnButton;
         public Button LogOffButton => _logOffButton;
+        public IntroScreensUi Intro => _intro;
 
         /// <summary>Whether the screen comes up when the scene starts.</summary>
         public static bool ShouldShow =>
@@ -61,13 +64,25 @@ namespace RpgGame.Playtest
             PauseGameplayKeys();
         }
 
-        /// <summary>The tester's answer: the log on (a new file starts now) or off (nothing is recorded).</summary>
+        /// <summary>
+        /// The tester's answer: the log on (a new file starts now) or off (nothing is recorded). Then the intro screens
+        /// (#36); the game's keys come back when they end.
+        /// </summary>
         public void Choose(bool logOn)
         {
             if (logOn) PlaytestSession.Begin(GameVersion.Current);
             else PlaytestSession.Decline();
             if (_screen != null) _screen.SetActive(false);
-            ResumeGameplayKeys();
+            if (_intro != null) _intro.Begin(ResumeGameplayKeys);
+            else ResumeGameplayKeys();
+        }
+
+        /// <summary>For the smoke test's screenshots: answer with the log off and skip the intro, straight into the game.</summary>
+        public void ChooseLogOffAndSkipIntro()
+        {
+            if (!IsShown) return;
+            Choose(false);
+            if (_intro != null && _intro.IsShown) _intro.Skip();
         }
 
         private readonly System.Collections.Generic.List<InputAction> _paused = new();

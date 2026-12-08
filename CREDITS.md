@@ -35,3 +35,13 @@ itself can't be sold on its own. The licence text is kept next to the font as
 
 Downloaded on 2026-12-06. The Regular face's import settings list the other three faces as fallback references, so
 Unity draws bold and italic text with the real faces (see `UiStyle`).
+
+## Dialogue system
+
+Dialogue runs on **Yarn Spinner for Unity** (`dev.yarnspinner.unity` 3.3.2, from OpenUPM), copyright Yarn Spinner Pty. Ltd., released under the
+[MIT License](https://opensource.org/license/mit): free to use and ship, with its copyright and licence notice kept. Its runtime is part of the built game.
+
+## In the game
+
+The intro's last screen (#36, `IntroText`) credits all of the above in short: KayKit by Kay Lousberg (CC0), Noto Sans (OFL 1.1)
+and Yarn Spinner (MIT). Add any new third-party work there too.

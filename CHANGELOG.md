@@ -19,6 +19,8 @@ The first playtest build of the MVP, "The first case" (#31). A Windows 64-bit zi
 - Starts as a borderless full-screen window at the display's native resolution (Alt+Enter: a window); the text
   scales with the screen, so it reads the same at 1080p, 1440p and 4K.
 - A first screen with the version and the playtest log's disclaimer: the tester plays with the log on or off.
-- A local playtest log (when on): the times of notes added to the journal, object actions, conversations and
+- A local playtest log (when on): whether the intro was read or skipped, the times of notes added to the journal, object actions, conversations and
   questions, presentations, the final answer and the ending. Nothing is sent anywhere.
 - HOW-TO-PLAY.txt in the zip: how to start, the controls, and the same disclaimer. No spoilers.
+- Intro screens after the first screen (#36): who you are, the world and magic, the case, the controls and the
+  credits. Next on each, or skip them all; the playtest log records which.

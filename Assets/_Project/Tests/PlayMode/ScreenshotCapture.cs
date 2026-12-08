@@ -501,6 +501,38 @@ namespace RpgGame.Tests.PlayMode
             yield return Capture(cam, "M5-Ending.png", width: 1920, height: 1080);
         }
 
+        /// <summary>#36: the intro screens after the first screen, one shot each (036-Intro-1.png … -5.png), 1920×1080.</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator CaptureIntroScreensInPlayMode()
+        {
+            RequireGraphics();
+            RpgGame.Playtest.PlaytestSession.ResetForTests();
+            RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = true;
+            try
+            {
+                yield return FirstCaseMovementTests.LoadScene();
+                yield return null; // Start shows the first screen
+                var consent = Object.FindAnyObjectByType<RpgGame.Playtest.PlaytestConsentUi>();
+                Camera cam = Camera.main;
+                var canvas = consent.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+                consent.Choose(false);
+                for (int i = 1; i <= RpgGame.Playtest.IntroText.Screens.Count; i++)
+                {
+                    yield return null;
+                    yield return Capture(cam, $"036-Intro-{i}.png", width: 1920, height: 1080);
+                    consent.Intro.Next();
+                }
+            }
+            finally
+            {
+                RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = false;
+                RpgGame.Playtest.PlaytestSession.ResetForTests();
+            }
+        }
+
         /// <summary>#31: the playtest build's first screen (version and the playtest log's disclaimer), 1920×1080.</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator CapturePlaytestFirstScreenInPlayMode()

@@ -34,7 +34,7 @@ namespace RpgGame.Playtest
         private static IEnumerator Talk(string node, string choose, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
             var dialogue = FindAnyObjectByType<Dialogue.CaseDialogue>();
             var ui = FindAnyObjectByType<Dialogue.DialogueUi>(FindObjectsInactive.Include);
             if (dialogue == null || ui == null || !dialogue.Begin(node))
@@ -55,7 +55,7 @@ namespace RpgGame.Playtest
         private static IEnumerator Walk(string at, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
             string[] xz = at.Split(',');
             var mover = FindAnyObjectByType<Movement.PlayerMover>();
             if (xz.Length != 2 || mover == null ||
@@ -80,7 +80,7 @@ namespace RpgGame.Playtest
         private static IEnumerator Use(string objectName, string choose, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
             var interactor = FindAnyObjectByType<Interaction.PlayerInteractor>();
             Interaction.Interactable target = null;
             foreach (Interaction.Interactable i in FindObjectsByType<Interaction.Interactable>(FindObjectsSortMode.None))

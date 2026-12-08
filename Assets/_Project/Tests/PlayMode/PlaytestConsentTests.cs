@@ -76,7 +76,85 @@ namespace RpgGame.Tests.PlayMode
 
             ui.LogOffButton.onClick.Invoke();
             Assert.That(ui.IsShown, Is.False);
-            Assert.That(journal.enabled, Is.True, "The game's keys are back once the tester answers");
+            Assert.That(ui.Intro.IsShown, Is.True, "The intro screens come next (#36)");
+            Assert.That(journal.enabled, Is.False, "J stays off behind the intro screens too");
+            ui.Intro.SkipButton.onClick.Invoke();
+            Assert.That(ui.Intro.IsShown, Is.False);
+            Assert.That(journal.enabled, Is.True, "The game's keys are back once the intro ends");
+        }
+
+        // ---------- the intro screens (#36) ----------
+
+        [UnityTest, Timeout(30000)]
+        public IEnumerator TheIntroScreens_FollowTheFirstScreen_InOrder_WithNextAndBegin()
+        {
+            PlaytestConsentUi.ShowInEditor = true;
+            yield return FirstCaseMovementTests.LoadScene();
+            yield return null;
+            PlaytestConsentUi consent = Consent();
+            Assert.That(consent.Intro, Is.Not.Null, "The first screen has no intro screens to hand over to");
+            Assert.That(consent.Intro.IsShown, Is.False, "Not before the tester answers");
+            consent.LogOffButton.onClick.Invoke();
+
+            IntroScreensUi intro = consent.Intro;
+            Text nextLabel = intro.NextButton.GetComponentInChildren<Text>();
+            for (int i = 0; i < IntroText.Screens.Count; i++)
+            {
+                yield return null;
+                bool last = i == IntroText.Screens.Count - 1;
+                Assert.That(intro.IsShown, Is.True);
+                Assert.That(intro.TitleText, Is.EqualTo(IntroText.Screens[i].Title));
+                Assert.That(intro.BodyText, Is.EqualTo(IntroText.Screens[i].Body));
+                Assert.That(intro.PageText, Is.EqualTo($"{i + 1} of {IntroText.Screens.Count}"));
+                Assert.That(nextLabel.text, Is.EqualTo(last ? IntroText.LastLabel : IntroText.NextLabel));
+                Assert.That(intro.SkipButton.gameObject.activeSelf, Is.EqualTo(!last), "Skip shows on every screen but the last");
+                foreach (Text t in intro.GetComponentsInChildren<Text>(false))
+                    Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"'{t.name}' isn't the shared size");
+                intro.NextButton.onClick.Invoke();
+            }
+
+            Assert.That(intro.IsShown, Is.False, "Begin on the last screen starts the game");
+            Assert.That(intro.Sequence.Skipped, Is.False);
+        }
+
+        [UnityTest, Timeout(30000)]
+        public IEnumerator WithTheLogOn_TheLogRecordsThatTheIntroWasSkipped()
+        {
+            PlaytestConsentUi.ShowInEditor = true;
+            yield return FirstCaseMovementTests.LoadScene();
+            yield return null;
+            Consent().LogOnButton.onClick.Invoke();
+            IntroScreensUi intro = Consent().Intro;
+            intro.NextButton.onClick.Invoke();
+            intro.SkipButton.onClick.Invoke();
+            Assert.That(intro.IsShown, Is.False);
+
+            string[] lines = File.ReadAllLines(PlaytestSession.Current.Path);
+            Assert.That(lines.Any(l => l.EndsWith($"Introduction: skipped at 2 of {IntroText.Screens.Count} ({IntroText.WorldTitle})")),
+                Is.True, "The log says the intro was skipped, and where:\n" + string.Join("\n", lines));
+        }
+
+        [UnityTest, Timeout(30000)]
+        public IEnumerator WithTheLogOn_TheLogRecordsThatTheIntroWasRead()
+        {
+            PlaytestConsentUi.ShowInEditor = true;
+            yield return FirstCaseMovementTests.LoadScene();
+            yield return null;
+            Consent().LogOnButton.onClick.Invoke();
+            IntroScreensUi intro = Consent().Intro;
+            for (int i = 0; i < IntroText.Screens.Count; i++) intro.NextButton.onClick.Invoke();
+            Assert.That(intro.IsShown, Is.False);
+
+            string[] lines = File.ReadAllLines(PlaytestSession.Current.Path);
+            Assert.That(lines.Any(l => l.EndsWith("Introduction: read to the end")), Is.True, string.Join("\n", lines));
+        }
+
+        [UnityTest, Timeout(30000)]
+        public IEnumerator InTheEditor_NoIntroScreensShow()
+        {
+            yield return FirstCaseMovementTests.LoadScene();
+            yield return null;
+            Assert.That(Consent().Intro.IsShown, Is.False, "Like the first screen, the intro is for built games");
         }
 
         [UnityTest, Timeout(30000)]

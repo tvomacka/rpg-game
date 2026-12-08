@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace RpgGame.Tests.PlayMode
 {
     /// <summary>
-    /// The UI at the shared text size (owner, PR #34: 20 px at 1080p, down from 24): on every screen (the first screen, the
+    /// The UI at the shared text size (owner, PR #34: 20 px at 1080p, down from 24): on every screen (the first screen, each intro screen, the
     /// HUD and journal, Quit Game, Close the case, a conversation, the debug panel), every fixed-size button's label fits
     /// on one line inside its button: nothing clipped, nothing wrapped. Option buttons grow with their text by design and
     /// are checked by <c>FirstCaseFenceAndMenuTests</c>.
@@ -64,6 +64,12 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(consent.IsShown, Is.True);
             Check("first screen");
             consent.Choose(false);
+            for (int i = 0; i < IntroText.Screens.Count; i++)
+            {
+                yield return null;
+                Check($"intro {i + 1} ({IntroText.Screens[i].Title})");
+                consent.Intro.Next();
+            }
 
             var journal = Object.FindAnyObjectByType<JournalUi>(FindObjectsInactive.Include);
             var runner = Object.FindAnyObjectByType<CaseRunner>();

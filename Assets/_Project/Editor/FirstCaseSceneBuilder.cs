@@ -1435,7 +1435,48 @@ namespace RpgGame.Editor
             SetRef(ui, "_logOnButton", on);
             SetRef(ui, "_logOffButton", off);
             SetRef(ui, "_actions", actions);
+            SetRef(ui, "_intro", BuildIntroScreens(canvasGo, font, gold, paper, dim));
             screen.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// The intro screens (#36), on the first screen's canvas and shown after it: the same full-screen backdrop and
+        /// window, a title, "1 of 5", the text, then "Skip the introduction" and "Next". The texts are filled in at runtime
+        /// from <see cref="IntroText"/>. The text keeps a minimum height so the window and its buttons stay put between
+        /// screens.
+        /// </summary>
+        private static IntroScreensUi BuildIntroScreens(GameObject canvasGo, Font font, Color gold, Color paper, Color dim)
+        {
+            RectTransform screen = FullScreen("IntroScreen", canvasGo.transform, UiStyle.ScreenColor);
+            RectTransform window = CentredWindow("Window", screen, 1200f, UiStyle.Pad(40, 40, 30, 30), 18f);
+            Text title = UiText("Title", window, font, FontStyle.Bold, gold);
+            Text page = UiText("Page", window, font, FontStyle.Italic, dim);
+            Text body = UiText("Body", window, font, FontStyle.Normal, paper);
+            body.lineSpacing = 1.1f;
+            body.supportRichText = false; // "[Arcane Sense]" and the like are shown as written
+            body.gameObject.AddComponent<LayoutElement>().minHeight = UiStyle.Px(460f);
+            var buttons = new GameObject("Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            buttons.transform.SetParent(window, false);
+            var buttonsLayout = buttons.GetComponent<HorizontalLayoutGroup>();
+            buttonsLayout.spacing = UiStyle.Px(16f);
+            buttonsLayout.childControlWidth = buttonsLayout.childControlHeight = true;
+            buttonsLayout.childForceExpandWidth = true;
+            buttonsLayout.childForceExpandHeight = false;
+            (Button skip, _) = UiButton("Skip", buttons.transform, IntroText.SkipLabel, font);
+            (Button next, Text nextLabel) = UiButton("Next", buttons.transform, IntroText.NextLabel, font);
+            skip.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(58f);
+            next.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(58f);
+
+            var ui = canvasGo.AddComponent<IntroScreensUi>();
+            SetRef(ui, "_screen", screen.gameObject);
+            SetRef(ui, "_title", title);
+            SetRef(ui, "_page", page);
+            SetRef(ui, "_body", body);
+            SetRef(ui, "_nextButton", next);
+            SetRef(ui, "_nextLabel", nextLabel);
+            SetRef(ui, "_skipButton", skip);
+            screen.gameObject.SetActive(false);
+            return ui;
         }
 
         // ---------- Close the case (M5) ----------
