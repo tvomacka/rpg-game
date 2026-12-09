@@ -118,11 +118,44 @@ namespace RpgGame.Tests.PlayMode
                 }
                 foreach (Text t in intro.GetComponentsInChildren<Text>(false))
                     Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"'{t.name}' isn't the shared size");
+                bool controls = IntroText.Screens[i].Controls != null;
+                Assert.That(intro.ControlsShown, Is.EqualTo(controls), "The controls grid shows on the controls screen only");
+                if (controls) AssertControlsGrid(intro);
                 intro.NextButton.onClick.Invoke();
             }
 
             Assert.That(intro.IsShown, Is.False, "Begin on the last screen starts the game");
             Assert.That(intro.Sequence.Skipped, Is.False);
+        }
+
+        /// <summary>
+        /// Owner, PR #37: the headings, then every control as a row (label, what it does) in order; keys bold in the key
+        /// colour, so they never look like the plain [Arcane Sense] / [Medicine] skill tags; other labels bold in the text
+        /// colour; all at the shared size.
+        /// </summary>
+        private static void AssertControlsGrid(IntroScreensUi intro)
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (ControlSection s in IntroText.ControlSections)
+            {
+                expected.Add(s.Heading);
+                foreach (ControlLine l in s.Lines)
+                {
+                    expected.Add(l.Label);
+                    expected.Add(l.Does);
+                }
+            }
+
+            Text[] texts = intro.ControlTexts.ToArray();
+            Assert.That(texts.Select(t => t.text), Is.EqualTo(expected));
+            foreach (ControlSection s in IntroText.ControlSections)
+            foreach (ControlLine l in s.Lines)
+            {
+                Text key = texts.First(t => t.text == l.Label && t.name == "Key");
+                Assert.That(key.fontStyle, Is.EqualTo(FontStyle.Bold), l.Label);
+                Assert.That(key.color == UiStyle.KeyColor, Is.EqualTo(l.IsKey), $"'{l.Label}': only keys are in the key colour");
+                Assert.That(key.fontSize, Is.EqualTo(UiStyle.FontSize));
+            }
         }
 
         [UnityTest, Timeout(30000)]

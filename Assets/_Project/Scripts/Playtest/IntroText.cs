@@ -2,18 +2,53 @@ using System.Collections.Generic;
 
 namespace RpgGame.Playtest
 {
-    /// <summary>One intro screen: its title and its text.</summary>
+    /// <summary>
+    /// One intro screen: its title and its text. The controls screen also has <see cref="Controls"/>, shown as headed
+    /// two-column rows (key, then what it does); its <see cref="Body"/> is the same list as plain text.
+    /// </summary>
     public readonly struct IntroScreen
     {
-        public IntroScreen(string title, string body)
+        public IntroScreen(string title, string body, IReadOnlyList<ControlSection> controls = null)
         {
             Title = title;
             Body = body;
+            Controls = controls;
         }
 
         public string Title { get; }
         public string Body { get; }
+        public IReadOnlyList<ControlSection> Controls { get; }
     }
+
+    /// <summary>One control: what you press or click (a key in square brackets, "[J]"), and what it does.</summary>
+    public readonly struct ControlLine
+    {
+        public ControlLine(string label, string does)
+        {
+            Label = label;
+            Does = does;
+        }
+
+        public string Label { get; }
+        public string Does { get; }
+
+        /// <summary>A key binding: its label is a key in square brackets, drawn in <see cref="UiStyle.KeyColor"/>.</summary>
+        public bool IsKey => Label.StartsWith("[");
+    }
+
+    /// <summary>A heading and its controls.</summary>
+    public readonly struct ControlSection
+    {
+        public ControlSection(string heading, params ControlLine[] lines)
+        {
+            Heading = heading;
+            Lines = lines;
+        }
+
+        public string Heading { get; }
+        public IReadOnlyList<ControlLine> Lines { get; }
+    }
+
 
     /// <summary>
     /// Every word of the intro screens (#36), in one place: who you are, the world and magic, how spells are cast, the
@@ -43,24 +78,52 @@ namespace RpgGame.Playtest
         /// <summary>The playtest log's kind for how the intro ended.</summary>
         public const string LogKind = "Introduction";
 
-        /// <summary>The controls, one per line: the intro's controls screen and HOW-TO-PLAY.txt both show these.</summary>
-        public static readonly IReadOnlyList<string> Controls = new[]
+        public const string MouseHeading = "Mouse Controls";
+        public const string KeysHeading = "Key Bindings";
+        public const string MechanismsHeading = "Game Mechanisms";
+
+        /// <summary>
+        /// The controls (owner, PR #37): three headed sections, one control per line, every key in square brackets. The
+        /// intro's controls screen shows them as two columns; HOW-TO-PLAY.txt has the same list as plain text
+        /// (<see cref="ControlsPlainText"/>).
+        /// </summary>
+        public static readonly IReadOnlyList<ControlSection> ControlSections = new[]
         {
-            "Left click the ground to walk there.",
-            "Left click a person to talk to them.",
-            "Left or right click an object to look at it; its window lists what else you can do with it.",
-            "Mouse wheel: zoom in and out.",
-            "J or the Journal button: your journal (Notes, and Conversations).",
-            "While talking to someone or using an object, show them something from your journal: its Present button, or drag it onto the window.",
-            "Number keys pick an answer; Space or Enter goes on.",
-            "Esc closes a window or ends a conversation.",
-            "When you think you know what happened, leave by the gate you came in by and give your account.",
-            "Quit Game (top right, next to the Journal button) asks once, then quits.",
-            "The game starts full screen. Alt+Enter switches between full screen and a window.",
+            new ControlSection(MouseHeading,
+                new ControlLine("Left click the ground", "Walk there"),
+                new ControlLine("Left click a person", "Talk to them"),
+                new ControlLine("Click an object", "Look at it; its window lists what else you can do"),
+                new ControlLine("Mouse wheel", "Zoom in and out")),
+            new ControlSection(KeysHeading,
+                new ControlLine("[J]", "Journal"),
+                new ControlLine("[1-9]", "Pick an answer"),
+                new ControlLine("[Space] / [Enter]", "Go on"),
+                new ControlLine("[Esc]", "Close a window or end a conversation"),
+                new ControlLine("[Alt+Enter]", "Full screen or window")),
+            new ControlSection(MechanismsHeading,
+                new ControlLine("Journal", "Your notes and conversations; the Journal button, top right"),
+                new ControlLine("Present", "While talking or using an object: a topic's Present button, or drag it onto the window"),
+                new ControlLine("The gate", "When you know what happened, leave by it and give your account"),
+                new ControlLine("Quit Game", "Top right; asks once, then quits")),
         };
 
-        /// <summary>The controls as a list, "- " before each line.</summary>
-        public static string ControlsList() => "- " + string.Join("\n- ", Controls);
+        /// <summary>The controls as plain text: each heading, then one line per control, the label padded to a column.</summary>
+        public static string ControlsPlainText()
+        {
+            int width = 0;
+            foreach (ControlSection s in ControlSections)
+                foreach (ControlLine l in s.Lines)
+                    width = System.Math.Max(width, l.Label.Length);
+            var parts = new List<string>();
+            foreach (ControlSection s in ControlSections)
+            {
+                var lines = new List<string> { s.Heading };
+                foreach (ControlLine l in s.Lines) lines.Add(l.Label.PadRight(width + 3) + l.Does);
+                parts.Add(string.Join("\n", lines));
+            }
+
+            return string.Join("\n\n", parts);
+        }
 
         public const string WhoYouAreTitle = "Who you are";
         public const string WorldTitle = "The world and magic";
@@ -106,7 +169,7 @@ namespace RpgGame.Playtest
                 "When you think you know, leave by the gate you came in by and give your account. Once you have given " +
                 "it, it stands."),
 
-            new IntroScreen(ControlsTitle, ControlsList()),
+            new IntroScreen(ControlsTitle, ControlsPlainText(), ControlSections),
         };
     }
 

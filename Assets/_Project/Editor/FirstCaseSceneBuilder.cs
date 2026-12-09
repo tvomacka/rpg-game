@@ -1496,6 +1496,37 @@ namespace RpgGame.Editor
             body.lineSpacing = 1.1f;
             body.supportRichText = false; // "[Arcane Sense]" and the like are shown as written
             body.gameObject.AddComponent<LayoutElement>().minHeight = UiStyle.Px(460f);
+
+            // The controls screen (owner, PR #37): headed sections of two-column rows (key or click, then what it does),
+            // built at runtime from IntroText.ControlSections; shown in place of the body text on that screen.
+            var controls = new GameObject("Controls", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            controls.SetParent(window, false);
+            var controlsLayout = controls.GetComponent<VerticalLayoutGroup>();
+            controlsLayout.spacing = UiStyle.Px(4f);
+            controlsLayout.childControlWidth = controlsLayout.childControlHeight = true;
+            controlsLayout.childForceExpandWidth = true;
+            controlsLayout.childForceExpandHeight = false;
+            controls.gameObject.AddComponent<LayoutElement>().minHeight = UiStyle.Px(460f);
+            Text headingTemplate = UiText("HeadingTemplate", controls, font, FontStyle.Bold, gold);
+            headingTemplate.gameObject.AddComponent<LayoutElement>().minHeight = UiStyle.Px(40f); // a little air above each heading
+            headingTemplate.alignment = TextAnchor.LowerLeft;
+            var rowTemplate = new GameObject("RowTemplate", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            rowTemplate.transform.SetParent(controls, false);
+            var rowLayout = rowTemplate.GetComponent<HorizontalLayoutGroup>();
+            rowLayout.spacing = UiStyle.Px(16f);
+            rowLayout.childControlWidth = rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = false;
+            Text keyText = UiText("Key", rowTemplate.transform, font, FontStyle.Bold, paper);
+            keyText.supportRichText = false;
+            var keySize = keyText.gameObject.AddComponent<LayoutElement>();
+            keySize.minWidth = keySize.preferredWidth = UiStyle.Px(330f); // the key column
+            Text doesText = UiText("Does", rowTemplate.transform, font, FontStyle.Normal, paper);
+            doesText.supportRichText = false;
+            doesText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            headingTemplate.gameObject.SetActive(false);
+            rowTemplate.SetActive(false);
+            controls.gameObject.SetActive(false);
+
             var buttons = new GameObject("Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             buttons.transform.SetParent(window, false);
             var buttonsLayout = buttons.GetComponent<HorizontalLayoutGroup>();
@@ -1527,6 +1558,9 @@ namespace RpgGame.Editor
             SetRef(ui, "_nextLabel", nextLabel);
             SetRef(ui, "_skipButton", skip);
             SetRef(ui, "_backButton", back);
+            SetRef(ui, "_controls", controls);
+            SetRef(ui, "_headingTemplate", headingTemplate);
+            SetRef(ui, "_rowTemplate", rowTemplate);
             screen.gameObject.SetActive(false);
             return ui;
         }

@@ -201,11 +201,51 @@ namespace RpgGame.Tests.EditMode
             Assert.That(found, Is.Empty, "Say \"spell\", not \"working\":\n" + string.Join("\n", found));
         }
 
+        /// <summary>
+        /// Owner, PR #37: three headed sections, one short control per line, no dashes or bullets, and every key-bound
+        /// control (and only those) starting with its key in square brackets, in the Key Bindings section.
+        /// </summary>
+        [Test]
+        public void TheControls_AreThreeSections_OneShortLineEach_KeysInBrackets()
+        {
+            IntroScreen screen = IntroText.Screens.Single(s => s.Title == IntroText.ControlsTitle);
+            Assert.That(screen.Controls, Is.SameAs(IntroText.ControlSections), "The controls screen shows the shared list");
+            Assert.That(IntroText.ControlSections.Select(s => s.Heading),
+                Is.EqualTo(new[] { IntroText.MouseHeading, IntroText.KeysHeading, IntroText.MechanismsHeading }));
+            Assert.That(new[] { IntroText.MouseHeading, IntroText.KeysHeading, IntroText.MechanismsHeading },
+                Is.EqualTo(new[] { "Mouse Controls", "Key Bindings", "Game Mechanisms" }));
+
+            foreach (ControlSection section in IntroText.ControlSections)
+            {
+                Assert.That(section.Lines, Is.Not.Empty, section.Heading);
+                foreach (ControlLine line in section.Lines)
+                {
+                    string all = line.Label + " " + line.Does;
+                    Assert.That(Regex.IsMatch(all, @"(^|\s)[-•*–]\s"), Is.False, $"No dashes or bullets: '{all}'");
+                    Assert.That(line.Does, Does.Not.Contain("\n"), "One control per line");
+                    Assert.That(line.Label.Length, Is.LessThanOrEqualTo(24), $"The label '{line.Label}' is too long for its column");
+                    Assert.That(line.Does.Length, Is.LessThanOrEqualTo(90), $"'{line.Does}' isn't a short line");
+                    bool keySection = section.Heading == IntroText.KeysHeading;
+                    Assert.That(line.IsKey, Is.EqualTo(keySection),
+                        keySection ? $"Key binding '{line.Label}' must start with its [key]" : $"'{line.Label}' isn't a key; keys go under Key Bindings");
+                    if (line.IsKey)
+                        Assert.That(Regex.IsMatch(line.Label, @"^\[[^\]]+\]( / \[[^\]]+\])*$"), Is.True, $"'{line.Label}' isn't [key] or [key] / [key]");
+                }
+            }
+
+            string keys = string.Join(" ", IntroText.ControlSections.Single(s => s.Heading == IntroText.KeysHeading).Lines.Select(l => l.Label));
+            foreach (string key in new[] { "[J]", "[Esc]", "[1-9]", "[Space]", "[Enter]", "[Alt+Enter]" })
+                Assert.That(keys, Does.Contain(key));
+            string mechanisms = string.Join(" ", IntroText.ControlSections.Single(s => s.Heading == IntroText.MechanismsHeading).Lines.Select(l => l.Label));
+            foreach (string thing in new[] { "Journal", "Present", "gate", "Quit Game" })
+                Assert.That(mechanisms, Does.Contain(thing));
+        }
+
         [Test]
         public void TheControlsScreen_IsHowToPlaysControls_WordForWord()
         {
             string controls = IntroText.Screens.Single(s => s.Title == IntroText.ControlsTitle).Body;
-            Assert.That(controls, Is.EqualTo(IntroText.ControlsList()));
+            Assert.That(controls, Is.EqualTo(IntroText.ControlsPlainText()));
             Assert.That(HowToPlay.Text("0.1.0", "c", "p").Replace("\r\n", "\n"), Does.Contain(controls));
         }
 

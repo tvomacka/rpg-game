@@ -72,6 +72,13 @@ namespace RpgGame.Tests.PlayMode
             {
                 yield return null;
                 Check($"intro {i + 1} ({IntroText.Screens[i].Title})");
+                // Owner, PR #37: every intro screen, the controls above all, fits a 1080p screen with no scrolling. The
+                // canvas is laid out at 1920x1080 reference units, so the window's height in those units is its height at 1080p.
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(consent.Intro.Window);
+                float h = consent.Intro.Window.rect.height;
+                if (h > UiStyle.ReferenceResolution.y - 2 * UiStyle.Px(40f))
+                    failures.Add($"intro {i + 1} ({IntroText.Screens[i].Title}) is {h:0} units tall: it doesn't fit 1080p with a margin");
                 consent.Intro.Next();
             }
 

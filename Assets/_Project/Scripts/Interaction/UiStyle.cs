@@ -48,6 +48,12 @@ namespace RpgGame
         /// <summary>A screen that covers everything (the first screen, the ending, Quit Game's question): opaque.</summary>
         public static readonly Color ScreenColor = new(0.04f, 0.035f, 0.03f, 1f);
 
+        /// <summary>
+        /// A key's label ("[J]", "[Esc]") on the controls screen (owner, PR #37): bold in this colour, so keys never look
+        /// like the [Arcane Sense] and [Medicine] skill tags, which are plain text. Same size as every other text.
+        /// </summary>
+        public static readonly Color KeyColor = new(0.55f, 0.82f, 0.95f, 1f);
+
         public static readonly Vector2 ReferenceResolution = new(1920f, 1080f);
         public const float MatchWidthOrHeight = 0.5f;
 

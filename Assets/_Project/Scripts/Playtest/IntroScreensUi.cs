@@ -28,7 +28,21 @@ namespace RpgGame.Playtest
         [SerializeField] private Button _skipButton;
         [SerializeField] private Button _backButton;
 
+        [Header("Controls screen: headed two-column rows, built from IntroText.ControlSections")]
+        [SerializeField] private RectTransform _controls;
+        [SerializeField] private Text _headingTemplate;
+        [Tooltip("A row with a 'Key' text and a 'Does' text.")]
+        [SerializeField] private GameObject _rowTemplate;
+
         private Action _onDone;
+        private bool _controlsBuilt;
+
+        /// <summary>The controls grid's texts in order: headings, then each row's key and what it does.</summary>
+        public System.Collections.Generic.IEnumerable<Text> ControlTexts =>
+            _controls == null ? Array.Empty<Text>() : _controls.GetComponentsInChildren<Text>(false);
+
+        public bool ControlsShown => _controls != null && _controls.gameObject.activeSelf;
+        public RectTransform Window => _body != null ? (RectTransform)_body.transform.parent : null;
 
         public bool IsShown => _screen != null && _screen.activeSelf;
         public IntroSequence Sequence { get; private set; }
@@ -101,10 +115,43 @@ namespace RpgGame.Playtest
             if (_title != null) _title.text = s.Title;
             if (_page != null) _page.text = Sequence.PageLabel;
             if (_body != null) _body.text = s.Body;
+            bool grid = s.Controls != null && _controls != null;
+            if (grid) BuildControls(s.Controls);
+            if (_body != null) _body.gameObject.SetActive(!grid);
+            if (_controls != null) _controls.gameObject.SetActive(grid);
             if (_nextLabel != null) _nextLabel.text = Sequence.IsLast ? IntroText.LastLabel : IntroText.NextLabel;
             if (_skipButton != null) _skipButton.gameObject.SetActive(!Sequence.IsLast);
             if (_backButton != null) _backButton.gameObject.SetActive(!Sequence.IsFirst);
             if (_screen != null) _screen.SetActive(true);
+        }
+
+        /// <summary>
+        /// Once: a heading per section, then one row per control, the label on the left (keys bold in
+        /// <see cref="UiStyle.KeyColor"/>, so they never look like the plain-text skill tags), what it does on the right.
+        /// </summary>
+        private void BuildControls(System.Collections.Generic.IReadOnlyList<ControlSection> sections)
+        {
+            if (_controlsBuilt || _headingTemplate == null || _rowTemplate == null) return;
+            _controlsBuilt = true;
+            _headingTemplate.gameObject.SetActive(false);
+            _rowTemplate.SetActive(false);
+            foreach (ControlSection section in sections)
+            {
+                Text heading = Instantiate(_headingTemplate, _controls);
+                heading.name = "Heading " + section.Heading;
+                heading.text = section.Heading;
+                heading.gameObject.SetActive(true);
+                foreach (ControlLine line in section.Lines)
+                {
+                    GameObject row = Instantiate(_rowTemplate, _controls);
+                    row.name = "Row " + line.Label;
+                    Text key = row.transform.Find("Key").GetComponent<Text>();
+                    key.text = line.Label;
+                    if (line.IsKey) key.color = UiStyle.KeyColor;
+                    row.transform.Find("Does").GetComponent<Text>().text = line.Does;
+                    row.SetActive(true);
+                }
+            }
         }
     }
 }

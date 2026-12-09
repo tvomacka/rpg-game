@@ -2,7 +2,7 @@ namespace RpgGame.Playtest
 {
     /// <summary>
     /// HOW-TO-PLAY.txt, which the build script puts next to the game (#31): how to start, the controls and the playtest
-    /// log's disclaimer, word for word as on the first screen; the controls are the intro's controls screen (<see cref="IntroText.Controls"/>). No spoilers: nothing about the case beyond its premise.
+    /// log's disclaimer, word for word as on the first screen; the controls are the intro's controls screen (<see cref="IntroText.ControlSections"/>). No spoilers: nothing about the case beyond its premise.
     /// </summary>
     public static class HowToPlay
     {
@@ -18,7 +18,7 @@ namespace RpgGame.Playtest
                 "Unzip the folder anywhere and run rpg-game.exe. You don't need Unity or anything else.\n" +
                 "Windows may warn that the program is from an unknown publisher: choose \"More info\", then \"Run anyway\".\n\n" +
                 "CONTROLS\n" +
-                IntroText.ControlsList() + "\n\n" +
+                IntroText.ControlsPlainText() + "\n\n" +
                 "THE PLAYTEST LOG\n" +
                 PlaytestConsent.Body(PlaytestConsent.FolderForReadme(company, product)) + "\n";
             return body.Replace("\n", nl);
