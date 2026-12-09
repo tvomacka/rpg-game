@@ -26,7 +26,7 @@ MonoBehaviour:
     HasCheck: 1
     Skill: 1
     MinRank: 1
-  CheckText: "Nausea together with a stretch of lost time is what a Mind working leaves on a person."
+  CheckText: "Nausea together with a stretch of lost time is what a Mind spell leaves on a person."
   FoundOnlyIfCheckPasses: 0
   IsMagical: 0
   Trace:

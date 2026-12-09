@@ -43,5 +43,5 @@ Dialogue runs on **Yarn Spinner for Unity** (`dev.yarnspinner.unity` 3.3.2, from
 
 ## In the game
 
-The intro's last screen (#36, `IntroText`) credits all of the above in short: KayKit by Kay Lousberg (CC0), Noto Sans (OFL 1.1)
+The game's Credits window (#36, owner PR #37: `GameCredits`, opened from the first screen and from the ending) credits all of the above in short: KayKit by Kay Lousberg (CC0), Noto Sans (OFL 1.1)
 and Yarn Spinner (MIT). Add any new third-party work there too.

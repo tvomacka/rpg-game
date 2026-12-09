@@ -8,10 +8,11 @@ namespace RpgGame.Playtest
 {
     /// <summary>
     /// The intro screens (#36), shown right after the playtest log's first screen (<see cref="PlaytestConsentUi"/> starts
-    /// them) and only when it is shown: who you are, the world and magic, the case, the controls and the credits
+    /// them) and only when it is shown: who you are, the world and magic, how spells are cast, the case and the controls
     /// (<see cref="IntroText"/>). One screen at a time, the same opaque window and text size as the first screen.
     /// <para>
-    /// Next (or Space, Enter) goes on, "Begin" on the last screen; "Skip the introduction" (or Esc) ends it at once.
+    /// Next (or Space, Enter) goes on, "Begin" on the last screen; Back (or Backspace, Left arrow) goes back, on every
+    /// screen but the first; "Skip the introduction" (or Esc) ends it at once.
     /// The game's keys stay off until it ends (the first screen turns them back on); the playtest log records how it
     /// ended (<see cref="IntroSequence"/>).
     /// </para>
@@ -25,6 +26,7 @@ namespace RpgGame.Playtest
         [SerializeField] private Button _nextButton;
         [SerializeField] private Text _nextLabel;
         [SerializeField] private Button _skipButton;
+        [SerializeField] private Button _backButton;
 
         private Action _onDone;
 
@@ -35,12 +37,14 @@ namespace RpgGame.Playtest
         public string BodyText => _body != null ? _body.text : null;
         public Button NextButton => _nextButton;
         public Button SkipButton => _skipButton;
+        public Button BackButton => _backButton;
 
         private void Awake()
         {
             if (_screen != null) _screen.SetActive(false);
             if (_nextButton != null) _nextButton.onClick.AddListener(Next);
             if (_skipButton != null) _skipButton.onClick.AddListener(Skip);
+            if (_backButton != null) _backButton.onClick.AddListener(Back);
         }
 
         /// <summary>Shows the first screen; <paramref name="onDone"/> runs once, when the intro ends.</summary>
@@ -57,6 +61,12 @@ namespace RpgGame.Playtest
             Refresh();
         }
 
+        public void Back()
+        {
+            Sequence?.Back();
+            Refresh();
+        }
+
         public void Skip()
         {
             Sequence?.Skip();
@@ -69,6 +79,7 @@ namespace RpgGame.Playtest
             Keyboard k = Keyboard.current;
             if (k == null) return;
             if (k.escapeKey.wasPressedThisFrame) Skip();
+            else if (k.backspaceKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame) Back();
             else if (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) Next();
         }
 
@@ -92,6 +103,7 @@ namespace RpgGame.Playtest
             if (_body != null) _body.text = s.Body;
             if (_nextLabel != null) _nextLabel.text = Sequence.IsLast ? IntroText.LastLabel : IntroText.NextLabel;
             if (_skipButton != null) _skipButton.gameObject.SetActive(!Sequence.IsLast);
+            if (_backButton != null) _backButton.gameObject.SetActive(!Sequence.IsFirst);
             if (_screen != null) _screen.SetActive(true);
         }
     }

@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace RpgGame.Playtest
 {
     /// <summary>
-    /// Going through the intro screens (#36): one screen at a time, Next to the next one (on the last, it ends), Skip to
-    /// end at once. When it ends, the playtest log records how: read to the end, or skipped and where. Plain C# so it's
+    /// Going through the intro screens (#36): one screen at a time, Next to the next one (on the last, it ends), Back to the
+    /// previous one (not on the first), Skip to end at once. When it ends, the playtest log records how: read to the end, or skipped and where. Plain C# so it's
     /// EditMode-testable; <see cref="IntroScreensUi"/> shows it.
     /// </summary>
     public sealed class IntroSequence
@@ -27,6 +27,7 @@ namespace RpgGame.Playtest
         public bool Skipped { get; private set; }
 
         public IntroScreen Current => _screens[Index];
+        public bool IsFirst => Index == 0;
         public bool IsLast => Index == Count - 1;
 
         /// <summary>"2 of 5".</summary>
@@ -41,6 +42,13 @@ namespace RpgGame.Playtest
             if (IsDone) return;
             if (IsLast) Finish(skipped: false);
             else Index++;
+        }
+
+        /// <summary>The previous screen; nothing on the first.</summary>
+        public void Back()
+        {
+            if (IsDone || IsFirst) return;
+            Index--;
         }
 
         /// <summary>Ends now, wherever it is.</summary>

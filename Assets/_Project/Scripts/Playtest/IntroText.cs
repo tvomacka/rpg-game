@@ -16,23 +16,28 @@ namespace RpgGame.Playtest
     }
 
     /// <summary>
-    /// Every word of the intro screens (#36), in one place: who you are, the world and magic, the case, the controls and
-    /// the credits, shown in that order after the playtest log's first screen (<see cref="IntroScreensUi"/>).
+    /// Every word of the intro screens (#36), in one place: who you are, the world and magic, how spells are cast, the
+    /// case and the controls, shown in that order after the playtest log's first screen (<see cref="IntroScreensUi"/>).
     /// <para>
-    /// The magic screen explains only the known rules the owner chose (2026-12-08): what quintessence is, that a mage draws
-    /// a diagram and the working draws from what is around it, people and animals last, that only mages make diagrams and
-    /// scrolls, and that a scroll works once for anyone. Never how far the draw reaches, nothing from DESIGN.md §3.7's
+    /// The magic screens explain only the known rules the owner chose (2026-12-08, PR #37): what quintessence is, that a
+    /// mage draws a diagram and the spell draws from what is around it, people and animals last, that only mages make
+    /// diagrams and scrolls, that a scroll works once for anyone, that a diagram can be set to go off on its own, that a
+    /// spell meant for one person needs something from their body, and that a spell can exploit a weakness. In general
+    /// terms only, in the Close the case panel's own words. Never how far the draw reaches, nothing from DESIGN.md §3.7's
     /// discoverable rules, and nothing about this case beyond its premise: <c>IntroScreensTests</c> checks it.
     /// </para>
     /// <para>
-    /// The world's terms used in play (working, draw, trace, aftertrace, the schools, Arcane Sense, Medicine) are explained
-    /// here in the game's own words. The controls are HOW-TO-PLAY.txt's, word for word (<see cref="HowToPlay"/>).
+    /// The player-facing word is "spell", never "working" (owner, PR #37). The world's terms used in play (spell, draw,
+    /// trace, aftertrace, the schools, Arcane Sense, Medicine) are explained here in the game's own words. The controls
+    /// are HOW-TO-PLAY.txt's, word for word (<see cref="HowToPlay"/>). The credits are not part of the intro: they are
+    /// <see cref="GameCredits"/>, opened from the first screen and the ending.
     /// </para>
     /// </summary>
     public static class IntroText
     {
         public const string NextLabel = "Next";
         public const string LastLabel = "Begin";
+        public const string BackLabel = "Back";
         public const string SkipLabel = "Skip the introduction";
 
         /// <summary>The playtest log's kind for how the intro ended.</summary>
@@ -59,9 +64,9 @@ namespace RpgGame.Playtest
 
         public const string WhoYouAreTitle = "Who you are";
         public const string WorldTitle = "The world and magic";
+        public const string CastingTitle = "How spells are cast";
         public const string CaseTitle = "The case";
         public const string ControlsTitle = "Controls";
-        public const string CreditsTitle = "Credits";
 
         public static readonly IReadOnlyList<IntroScreen> Screens = new[]
         {
@@ -77,14 +82,21 @@ namespace RpgGame.Playtest
             new IntroScreen(WorldTitle,
                 "All magic runs on quintessence, which is in everything: people, animals, plants, food, wood, metal, even " +
                 "stone. Magic can't make it; it can only move it.\n\n" +
-                "A spell is called a working. To cast one, a mage draws a diagram. When the diagram fires, the working " +
-                "draws the quintessence it needs from whatever is around the diagram. That draw leaves a trace: what it " +
-                "took from withers, spoils or wears out. It takes from people and animals last.\n\n" +
+                "To cast a spell, a mage draws a diagram. When the spell fires, it draws the quintessence it needs from " +
+                "whatever is around the diagram. That draw leaves a trace: what it took from withers, spoils or wears " +
+                "out. It takes from people and animals last. Someone who was near a spell as it fired can carry a faint " +
+                "trace of it for a while: an aftertrace.\n\n" +
+                "Every spell belongs to one of four schools of magic: Life (the body's strength and health), Mind " +
+                "(memory and feeling), Matter (objects and materials) and Sight (illusions)."),
+
+            new IntroScreen(CastingTitle,
                 "Only a trained mage can draw a diagram that works, or make a scroll: a diagram that can be carried. " +
                 "Anyone can use a scroll by following it, but only once; it is used up.\n\n" +
-                "Every working belongs to one of four schools of magic: Life (the body's strength and health), Mind " +
-                "(memory and feeling), Matter (objects and materials) and Sight (illusions). Someone who was near a " +
-                "working can carry a faint trace of it for a while: an aftertrace."),
+                "A spell doesn't need anyone there when it fires. Its diagram can be set to go off on its own, when " +
+                "something sets it off.\n\n" +
+                "A spell meant for one particular person needs something from that person's body put into its diagram: " +
+                "hair, blood, nails or the like. Without it, the spell strikes whoever sets it off.\n\n" +
+                "A spell can also exploit a weakness its target already has. Then it takes far less to do harm."),
 
             new IntroScreen(CaseTitle,
                 "Aldric, a cloth merchant, has been found dead in his study. The town healer says he died a natural " +
@@ -95,12 +107,23 @@ namespace RpgGame.Playtest
                 "it, it stands."),
 
             new IntroScreen(ControlsTitle, ControlsList()),
-
-            new IntroScreen(CreditsTitle,
-                "3D models and animations: KayKit by Kay Lousberg (kaylousberg.com), CC0 1.0.\n\n" +
-                "Font: Noto Sans by the Noto Project Authors, SIL Open Font License 1.1.\n\n" +
-                "Dialogue: Yarn Spinner, copyright Yarn Spinner Pty. Ltd., MIT License.\n\n" +
-                "Made with Unity."),
         };
+    }
+
+    /// <summary>
+    /// The credits (#36, owner PR #37): every third-party work in the game, in short (CREDITS.md has the details). Opened
+    /// from the first screen and from the ending (<see cref="CreditsUi"/>); not part of the intro.
+    /// </summary>
+    public static class GameCredits
+    {
+        public const string Title = "Credits";
+        public const string OpenLabel = "Credits";
+        public const string BackLabel = "Back";
+
+        public const string Body =
+            "3D models and animations: KayKit by Kay Lousberg (kaylousberg.com), CC0 1.0.\n\n" +
+            "Font: Noto Sans by the Noto Project Authors, SIL Open Font License 1.1.\n\n" +
+            "Dialogue: Yarn Spinner, copyright Yarn Spinner Pty. Ltd., MIT License.\n\n" +
+            "Made with Unity.";
     }
 }

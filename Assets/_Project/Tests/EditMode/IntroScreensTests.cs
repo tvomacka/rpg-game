@@ -43,7 +43,7 @@ namespace RpgGame.Tests.EditMode
         {
             Assert.That(IntroText.Screens.Select(s => s.Title), Is.EqualTo(new[]
             {
-                IntroText.WhoYouAreTitle, IntroText.WorldTitle, IntroText.CaseTitle, IntroText.ControlsTitle, IntroText.CreditsTitle,
+                IntroText.WhoYouAreTitle, IntroText.WorldTitle, IntroText.CastingTitle, IntroText.CaseTitle, IntroText.ControlsTitle,
             }));
             foreach (IntroScreen s in IntroText.Screens)
                 Assert.That(s.Body, Is.Not.Empty, $"'{s.Title}' has no text");
@@ -65,6 +65,22 @@ namespace RpgGame.Tests.EditMode
             Assert.That(seq.IsDone, Is.True);
             Assert.That(seq.Skipped, Is.False);
             Assert.That(seq.Outcome, Is.EqualTo("read to the end"));
+        }
+
+        [Test]
+        public void Back_GoesToThePreviousScreen_AndDoesNothingOnTheFirst()
+        {
+            var seq = new IntroSequence(IntroText.Screens);
+            Assert.That(seq.IsFirst, Is.True);
+            seq.Back();
+            Assert.That(seq.Index, Is.EqualTo(0), "Nothing before the first screen");
+            seq.Next();
+            seq.Next();
+            seq.Back();
+            Assert.That(seq.Current.Title, Is.EqualTo(IntroText.Screens[1].Title));
+            Assert.That(seq.IsDone, Is.False);
+            while (!seq.IsDone) seq.Next();
+            Assert.That(seq.Outcome, Is.EqualTo("read to the end"), "Going back changes nothing in what the log records");
         }
 
         [Test]
@@ -116,7 +132,7 @@ namespace RpgGame.Tests.EditMode
 
         /// <summary>Every world term used in play (owner, #36 comment) is explained, in the game's own words.</summary>
         [TestCase("quintessence")]
-        [TestCase("working")]
+        [TestCase("spell")]
         [TestCase("diagram")]
         [TestCase("draw")]
         [TestCase("trace")]
@@ -143,6 +159,48 @@ namespace RpgGame.Tests.EditMode
                 Assert.That(AllText(), Does.Contain(o.Label), $"The school '{o.Label}' isn't explained");
         }
 
+        /// <summary>
+        /// The rules the Close the case panel asks about are taught in its own words (owner, PR #37): a spell set to go off
+        /// on its own, whoever sets it off, a spell through a weakness. The panel's labels must keep using them too.
+        /// </summary>
+        [TestCase("firing", "set to go off on its own")]
+        [TestCase("target", "set it off")]
+        [TestCase("cause", "weakness")]
+        [TestCase("cause", "spell")]
+        public void TheIntro_UsesTheCloseTheCasePanelsWords(string question, string words)
+        {
+            var caseDef = AssetDatabase.LoadAssetAtPath<CaseDefinition>(CasePath);
+            MethodQuestion q = caseDef.MethodQuestions.Single(m => m.Id == question);
+            Assert.That(q.Options.Any(o => o.Label.IndexOf(words, StringComparison.OrdinalIgnoreCase) >= 0), Is.True,
+                $"The panel's '{question}' options no longer say '{words}'");
+            string inIntro = words == "set it off" ? "sets it off" : words;
+            Assert.That(AllText(), Does.Contain(inIntro).IgnoreCase, $"The intro doesn't teach '{words}'");
+        }
+
+        /// <summary>The player-facing word is "spell" (owner, PR #37): "working" appears in no text the player can see.</summary>
+        [Test]
+        public void NoPlayerFacingText_SaysWorking()
+        {
+            var word = new Regex(@"\bworkings?\b", RegexOptions.IgnoreCase);
+            var found = new System.Collections.Generic.List<string>();
+            void Check(string where, string text)
+            {
+                if (text != null && word.IsMatch(text)) found.Add($"{where}: {text}");
+            }
+
+            foreach (IntroScreen s in IntroText.Screens) Check("intro " + s.Title, s.Title + " " + s.Body);
+            Check("credits", GameCredits.Body);
+            Check("HOW-TO-PLAY", HowToPlay.Text("0.1.0", "c", "p"));
+            string root = Path.Combine(UnityEngine.Application.dataPath, "_Project");
+            foreach (string file in Directory.GetFiles(Path.Combine(root, "Dialogue"), "*.yarn"))
+                foreach (string line in File.ReadAllLines(file))
+                    if (!line.TrimStart().StartsWith("//")) Check(Path.GetFileName(file), line);
+            foreach (string file in Directory.GetFiles(Path.Combine(root, "Data"), "*.asset", SearchOption.AllDirectories))
+                foreach (string line in File.ReadAllLines(file))
+                    Check(Path.GetFileName(file), line); // texts, titles, labels; field names like WorkingId don't match
+            Assert.That(found, Is.Empty, "Say \"spell\", not \"working\":\n" + string.Join("\n", found));
+        }
+
         [Test]
         public void TheControlsScreen_IsHowToPlaysControls_WordForWord()
         {
@@ -152,17 +210,19 @@ namespace RpgGame.Tests.EditMode
         }
 
         [Test]
-        public void TheCredits_NameEveryThirdPartyWork()
+        public void TheCredits_NameEveryThirdPartyWork_AndAreNotPartOfTheIntro()
         {
-            string credits = IntroText.Screens.Single(s => s.Title == IntroText.CreditsTitle).Body;
+            string credits = GameCredits.Body;
+            Assert.That(IntroText.Screens.Any(s => s.Title == GameCredits.Title || s.Body.Contains("KayKit")), Is.False,
+                "The credits open from the first screen and the ending, not in the intro (owner, PR #37)");
             foreach (string name in new[] { "KayKit", "Kay Lousberg", "CC0", "Noto Sans", "SIL Open Font License", "Yarn Spinner", "MIT" })
                 Assert.That(credits, Does.Contain(name));
         }
 
         /// <summary>
         /// No spoilers and no hints (#36): nothing from the case beyond its premise (Aldric, his study, his sister, the
-        /// healer's verdict), and none of the rules players discover for themselves (DESIGN.md §3.7) or that this case
-        /// turns on.
+        /// healer's verdict), and none of the rules players discover for themselves (DESIGN.md §3.7). The general rules the
+        /// owner chose (PR #37: set to go off, a target, a weakness, hair or blood) are allowed; this case's details aren't.
         /// </summary>
         [Test]
         public void NoScreen_StatesCaseFacts_OrHintsWhereToLook()
@@ -183,12 +243,14 @@ namespace RpgGame.Tests.EditMode
             string[] banned =
             {
                 // people, places and things in the case
-                "Hollen", "Mira", "maid", "partner", "rug", "heart", "drops", "tonic", "chalk", "circle", "hair", "brush",
+                "Hollen", "Mira", "maid", "partner", "rug", "heart", "drops", "tonic", "chalk", "circle", "grey", "brush",
                 "clock", "herb", "windowsill", "sill", "inkstand", "desk", "kitchen", "shelf", "bread", "dust", "powder",
-                "boot", "brazier", "ledger", "debt", "loan", "lender", "guild", "alibi", "bell",
-                // the case's method, and rules it turns on that the screens leave out
-                "Mira's scroll", "memory scroll", "Mind scroll", "trigger", "set to go off", "set it off", "target",
-                "weak", "poison", "layer", "on site", "night before", "tier", "fuel", "conduit",
+                "boot", "brazier", "ledger", "debt", "loan", "lender", "guild", "alibi", "bell", "floor", "under", "hidden",
+                // the case's method, and rules the screens leave out
+                "Mira's scroll", "memory scroll", "Mind scroll", "stepped", "strain", "poison", "layer", "on site",
+                "night before", "tier", "fuel", "conduit",
+                // the player-facing word is "spell" (owner, PR #37)
+                "working",
                 // discoverable rules (DESIGN.md §3.7): how far a draw reaches, how fast traces fade
                 "how far", "metre", "radius", "spreads", "fade", "a week", "hours", "days",
             };

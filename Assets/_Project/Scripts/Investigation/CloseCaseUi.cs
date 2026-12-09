@@ -50,6 +50,9 @@ namespace RpgGame.Investigation
         [SerializeField] private Text _endingTitle;
         [SerializeField] private Text _endingText;
         [SerializeField] private Button _restartButton;
+        [Tooltip("Opens the credits from the ending (owner, PR #37); the ending hides while they show.")]
+        [SerializeField] private Button _creditsButton;
+        [SerializeField] private RpgGame.Playtest.CreditsUi _credits;
 
         private static readonly Color Picked = new(0.85f, 0.66f, 0.3f, 1f);
         private static readonly Color PickedLabel = new(0.12f, 0.08f, 0.03f, 1f);
@@ -102,6 +105,7 @@ namespace RpgGame.Investigation
             if (_yesButton != null) _yesButton.onClick.AddListener(Confirm);
             if (_noButton != null) _noButton.onClick.AddListener(Decline);
             if (_restartButton != null) _restartButton.onClick.AddListener(Restart);
+            if (_creditsButton != null) _creditsButton.onClick.AddListener(ShowCredits);
             if (_confirmText != null) _confirmText.text = ConfirmQuestion;
             Refresh();
         }
@@ -259,6 +263,17 @@ namespace RpgGame.Investigation
         }
 
         /// <summary>Starts the case again: the scene reloads with a fresh case state.</summary>
+        public Button EndingCreditsButton => _creditsButton;
+        public RpgGame.Playtest.CreditsUi Credits => _credits;
+
+        /// <summary>The credits, over the ending, which hides until they close (one window at a time).</summary>
+        public void ShowCredits()
+        {
+            if (_credits == null || !IsEndingShown) return;
+            _ending.SetActive(false);
+            _credits.Open(() => _ending.SetActive(true));
+        }
+
         public void Restart()
         {
             RpgGame.Playtest.PlaytestSession.Record("Started again");

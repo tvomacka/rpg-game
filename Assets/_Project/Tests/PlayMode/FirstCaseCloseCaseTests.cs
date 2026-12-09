@@ -113,7 +113,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(found, Is.GreaterThanOrEqualTo(8), "Object, dialogue, journal, Close the case, two confirmations, the ending, the first screen");
 
             Canvas Named(string n) => canvases.Single(c => c.name == n);
-            foreach ((string canvas, string screen) in new[] { ("CloseCaseUI", "Ending"), ("QuitGameUI", "Confirm"), ("PlaytestConsentUI", "ConsentScreen") })
+            foreach ((string canvas, string screen) in new[] { ("CloseCaseUI", "Ending"), ("QuitGameUI", "Confirm"), ("PlaytestConsentUI", "ConsentScreen"), ("PlaytestConsentUI", "IntroScreen"), ("CreditsUI", "CreditsScreen") })
                 Assert.That(Named(canvas).transform.Find(screen).GetComponent<Image>().color, Is.EqualTo(UiStyle.ScreenColor), $"{canvas}/{screen} isn't opaque");
 
             int quit = Named("QuitGameUI").sortingOrder;

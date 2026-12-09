@@ -108,6 +108,14 @@ namespace RpgGame.Tests.PlayMode
                 Assert.That(intro.PageText, Is.EqualTo($"{i + 1} of {IntroText.Screens.Count}"));
                 Assert.That(nextLabel.text, Is.EqualTo(last ? IntroText.LastLabel : IntroText.NextLabel));
                 Assert.That(intro.SkipButton.gameObject.activeSelf, Is.EqualTo(!last), "Skip shows on every screen but the last");
+                Assert.That(intro.BackButton.gameObject.activeSelf, Is.EqualTo(i > 0), "Back shows on every screen but the first");
+                if (i > 0)
+                {
+                    intro.BackButton.onClick.Invoke();
+                    Assert.That(intro.TitleText, Is.EqualTo(IntroText.Screens[i - 1].Title), "Back returns to the previous screen");
+                    intro.NextButton.onClick.Invoke();
+                    Assert.That(intro.TitleText, Is.EqualTo(IntroText.Screens[i].Title));
+                }
                 foreach (Text t in intro.GetComponentsInChildren<Text>(false))
                     Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"'{t.name}' isn't the shared size");
                 intro.NextButton.onClick.Invoke();
@@ -147,6 +155,59 @@ namespace RpgGame.Tests.PlayMode
 
             string[] lines = File.ReadAllLines(PlaytestSession.Current.Path);
             Assert.That(lines.Any(l => l.EndsWith("Introduction: read to the end")), Is.True, string.Join("\n", lines));
+        }
+
+        // ---------- the credits (owner, PR #37) ----------
+
+        private static void AssertCreditsShown(CreditsUi credits)
+        {
+            Assert.That(credits.IsShown, Is.True);
+            Assert.That(credits.TitleText, Is.EqualTo(GameCredits.Title));
+            Assert.That(credits.BodyText, Is.EqualTo(GameCredits.Body));
+            foreach (Text t in credits.GetComponentsInChildren<Text>(false))
+                Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"'{t.name}' isn't the shared size");
+        }
+
+        [UnityTest, Timeout(30000)]
+        public IEnumerator TheFirstScreen_OpensTheCredits_AndBackReturnsToIt()
+        {
+            PlaytestConsentUi.ShowInEditor = true;
+            yield return FirstCaseMovementTests.LoadScene();
+            yield return null;
+            PlaytestConsentUi consent = Consent();
+            Assert.That(consent.CreditsButton.GetComponentInChildren<Text>().text, Is.EqualTo(GameCredits.OpenLabel));
+            consent.CreditsButton.onClick.Invoke();
+            AssertCreditsShown(consent.Credits);
+            Assert.That(consent.IsShown, Is.False, "One window at a time: the first screen hides under the credits");
+            Assert.That(PlaytestSession.ConsentAnswered, Is.False, "Opening the credits answers nothing");
+
+            consent.Credits.BackButton.onClick.Invoke();
+            Assert.That(consent.Credits.IsShown, Is.False);
+            Assert.That(consent.IsShown, Is.True, "Back returns to the first screen");
+            Assert.That(consent.Intro.IsShown, Is.False);
+        }
+
+        [UnityTest, Timeout(30000)]
+        public IEnumerator TheEnding_OpensTheCredits_AndBackReturnsToIt()
+        {
+            yield return FirstCaseMovementTests.LoadScene();
+            var close = UnityEngine.Object.FindAnyObjectByType<CloseCaseUi>(FindObjectsInactive.Include);
+            close.Open();
+            close.Answer.SetCulprit("nobody");
+            close.Answer.Choose("firing", "no_magic");
+            close.Answer.Choose("school", "none");
+            close.Answer.Choose("target", "no_one");
+            close.Answer.Choose("cause", "natural");
+            close.AskToConfirm();
+            close.Confirm();
+            Assert.That(close.IsEndingShown, Is.True);
+
+            close.EndingCreditsButton.onClick.Invoke();
+            AssertCreditsShown(close.Credits);
+            Assert.That(close.IsEndingShown, Is.False, "One window at a time: the ending hides under the credits");
+            close.Credits.BackButton.onClick.Invoke();
+            Assert.That(close.Credits.IsShown, Is.False);
+            Assert.That(close.IsEndingShown, Is.True, "Back returns to the ending");
         }
 
         [UnityTest, Timeout(30000)]

@@ -22,5 +22,6 @@ The first playtest build of the MVP, "The first case" (#31). A Windows 64-bit zi
 - A local playtest log (when on): whether the intro was read or skipped, the times of notes added to the journal, object actions, conversations and
   questions, presentations, the final answer and the ending. Nothing is sent anywhere.
 - HOW-TO-PLAY.txt in the zip: how to start, the controls, and the same disclaimer. No spoilers.
-- Intro screens after the first screen (#36): who you are, the world and magic, the case, the controls and the
-  credits. Next on each, or skip them all; the playtest log records which.
+- Intro screens after the first screen (#36): who you are, the world and magic, how spells are cast, the case and the
+  controls. Next and Back on each, or skip them all; the playtest log records which. Credits open from the first
+  screen and from the ending. The game says "spell" throughout, never "working".
