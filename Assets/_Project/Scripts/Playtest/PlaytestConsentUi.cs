@@ -65,7 +65,7 @@ namespace RpgGame.Playtest
         {
             if (_title != null) _title.text = PlaytestConsent.Title;
             if (_version != null) _version.text = GameVersion.Label;
-            if (_body != null) _body.text = PlaytestConsent.Body(PlaytestSession.Folder);
+            if (_body != null) _body.text = PlaytestConsent.Body(PlaytestSession.FolderForDisclaimer);
             if (_screen != null) _screen.SetActive(true);
             PauseGameplayKeys();
         }

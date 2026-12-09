@@ -81,6 +81,12 @@ namespace RpgGame.Investigation
         public string Title;
         public List<ClueDefinition> Clues = new();
 
+        [Tooltip("#8, M6: what the journal says once everything in the case has been found (CaseState.HasFoundEverything). " +
+                 "Plain, no hint at what anything means, and never shown earlier.")]
+        [TextArea(2, 4)]
+        public string EverythingFoundText =
+            "You have seen everything there is to find here. When you are ready, close the case at the gate.";
+
         [Tooltip("The journal's topics (#29). Every clue is a line of exactly one topic.")]
         public List<JournalTopic> Topics = new();
 

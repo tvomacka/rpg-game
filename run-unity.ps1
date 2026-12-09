@@ -173,6 +173,31 @@ function Invoke-SmokeTest {
     return 0
 }
 
+# The playtest logs' folder next to the exe (#8, PlaytestSession.GameLogsFolderName). Never packaged: a tester's zip must
+# never contain someone else's logs, even if the staging copy was played with the log on before zipping.
+$GameLogsFolderName = 'Game Logs'
+
+# Zips $BuildDir as one top-level folder (its own name), leaving out any Game Logs folder.
+function New-BuildZip {
+    param([string]$BuildDir, [string]$Zip)
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $root = (Resolve-Path $BuildDir).Path.TrimEnd('\')
+    $top = Split-Path $root -Leaf
+    $archive = [System.IO.Compression.ZipFile]::Open($Zip, [System.IO.Compression.ZipArchiveMode]::Create)
+    $skipped = 0
+    try {
+        foreach ($file in Get-ChildItem -Path $root -Recurse -File -Force) {
+            $relative = $file.FullName.Substring($root.Length + 1)
+            if (($relative -split '\\') -contains $GameLogsFolderName) { $skipped++; continue }
+            $entry = "$top/" + ($relative -replace '\\', '/')
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry, [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally {
+        $archive.Dispose()
+    }
+    if ($skipped -gt 0) { Write-Log "Left $skipped file(s) in '$GameLogsFolderName' out of the zip" }
+}
+
 function Invoke-Build {
     $versionFile = Join-Path $ProjectPath 'VERSION'
     if (-not (Test-Path $versionFile)) { Write-Host "ERROR: no VERSION file at $versionFile" -ForegroundColor Red; return 1 }
@@ -212,7 +237,7 @@ function Invoke-Build {
     if ((Invoke-SmokeTest $exe) -ne 0) { return 1 }
 
     if (Test-Path $zip) { Remove-Item $zip -Force }
-    Compress-Archive -Path $buildDir -DestinationPath $zip   # one top-level folder: unzips into rpg-game-<version>-win64\
+    New-BuildZip -BuildDir $buildDir -Zip $zip   # one top-level folder: unzips into rpg-game-<version>-win64\
     $sizeMb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
     Write-Log "Zip ready: $zip ($sizeMb MB)"
     return 0

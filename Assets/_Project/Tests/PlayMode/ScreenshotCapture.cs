@@ -562,6 +562,38 @@ namespace RpgGame.Tests.PlayMode
 
         // ---------- helpers ----------
 
+        /// <summary>
+        /// #8 (M6): the study (twice: as found, and with the rug lifted over the chalk circle), the kitchen and the yard,
+        /// each from the default camera at the default zoom with the player standing in it, at 1920×1080: the visible traces
+        /// and the models of every thing the containers list. Writes <c>008-Study.png</c>, <c>008-StudyRugLifted.png</c>,
+        /// <c>008-Kitchen.png</c> and <c>008-Yard.png</c>.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator CaptureTracesInPlayMode()
+        {
+            RequireGraphics();
+            yield return FirstCaseMovementTests.LoadScene();
+            var mover = Object.FindAnyObjectByType<PlayerMover>();
+            Object.FindAnyObjectByType<InteractionHover>().enabled = false;
+
+            foreach ((Vector3 at, string file) in new[]
+                     {
+                         (new Vector3(-3.2f, 0f, -1.2f), "008-Study.png"),
+                         (new Vector3(-3.2f, 0f, -1.2f), "008-StudyRugLifted.png"),
+                         (new Vector3(2.4f, 0f, -0.9f), "008-Kitchen.png"),
+                         (new Vector3(-5.5f, 0f, -6.5f), "008-Yard.png"),
+                     })
+            {
+                if (file == "008-StudyRugLifted.png")
+                    foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+                        if (it.name == "Study_Rug") it.GetComponent<RevealOnAction>().Reveal();
+                mover.MoveTo(at);
+                yield return FirstCaseMovementTests.WalkUntilArrived(mover);
+                yield return new WaitForSeconds(2f); // let the damped camera settle
+                yield return Capture(Camera.main, file, width: 1920, height: 1080);
+            }
+        }
+
         private static void RequireGraphics()
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)

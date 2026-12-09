@@ -22,6 +22,13 @@ The first playtest build of the MVP, "The first case" (#31). A Windows 64-bit zi
 - A local playtest log (when on): whether the intro was read or skipped, the times of notes added to the journal, object actions, conversations and
   questions, presentations, the final answer and the ending. Nothing is sent anywhere.
 - HOW-TO-PLAY.txt in the zip: how to start, the controls, and the same disclaimer. No spoilers.
+- Visible traces and a model for every thing on a surface, ordinary ones included (#8): withered herbs on the back
+  windowsill, healthy ones on the front, a dark inkstand, mouldy bread and dried herbs on one kitchen shelf; a water
+  jug, a wooden bird, a quill, letters, a candle stub, a handkerchief, a prayer book, a salt crock and jars.
+- Hover labels in the windows' colour that stay on screen; they are the window's title.
+- Once everything in the case has been found, the journal says so, and that the case is closed at the gate.
+- The playtest log is kept in a "Game Logs" folder next to rpg-game.exe (or, if that can't be written, in
+  LocalLow\vomicz\rpg-game\playtest-logs); the first screen names the folder in use. The zip never contains one.
 - Intro screens after the first screen (#36): who you are, the world and magic, how spells are cast, the case and the
   controls. Next and Back on each, or skip them all; the playtest log records which. Credits open from the first
   screen and from the ending. The game says "spell" throughout, never "working". The controls come in three

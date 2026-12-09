@@ -107,3 +107,6 @@ InitTestScene*.unity*
 
 # Yarn Spinner's generated command/function list: machine-specific paths. The Yarn project uses Assets/_Project/Dialogue/CaseBridge.ysls.json.
 /ProjectSettings/Packages/dev.yarnspinner/*.generated.ysls.json
+
+# Playtest logs written next to the game when it runs from here (#8)
+Game Logs/

@@ -221,6 +221,12 @@ Each milestone is one PR, playable in the editor when merged.
 - Visual traces: the withered herbs on the back windowsill, the tarnished inkstand and the healthy herbs on the front windowsill, stopped wall clock
   beside the desk, faint chalk circle under the rug, heart tonic on the desk, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
 - Intro text (the sister's request; she is a text intro, not an NPC): done as the intro screens (#36, `IntroText`). Clear hover labels, journal hint when nothing is left.
+- Done in the M6 PR (#8): the traces above are visible (withered against healthy herbs, the dark inkstand, the stopped
+  clock, the faint circle under the rug, the bottle, the brush, the mouldy bread and dried herbs), and every thing a
+  container lists, decoys included, has a model of the same detail (owner: the art never leaks which item matters).
+  The hover label is the window's title. Once everything is found the journal says plainly that there is nothing more
+  to find and the case is closed at the gate; never earlier, never a count; logged once. Playtest logs moved to a
+  `Game Logs` folder next to the exe (LocalLow as the fallback), never packaged in the zip.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.
 
 **#31 — Playable build and playtest log ([#31](https://github.com/tvomacka/rpg-game/issues/31))**
