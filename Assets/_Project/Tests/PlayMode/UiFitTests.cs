@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace RpgGame.Tests.PlayMode
 {
     /// <summary>
-    /// The UI at the shared text size (owner, PR #34: 20 px at 1080p, down from 24): on every screen (the first screen, the
+    /// The UI at the shared text size (owner, PR #34: 20 px at 1080p, down from 24): on every screen (the first screen, the credits, each intro screen, the ending, the
     /// HUD and journal, Quit Game, Close the case, a conversation, the debug panel), every fixed-size button's label fits
     /// on one line inside its button: nothing clipped, nothing wrapped. Option buttons grow with their text by design and
     /// are checked by <c>FirstCaseFenceAndMenuTests</c>.
@@ -63,7 +63,24 @@ namespace RpgGame.Tests.PlayMode
             var consent = Object.FindAnyObjectByType<PlaytestConsentUi>();
             Assert.That(consent.IsShown, Is.True);
             Check("first screen");
+            consent.ShowCredits();
+            yield return null;
+            Check("credits");
+            consent.Credits.Close();
             consent.Choose(false);
+            for (int i = 0; i < IntroText.Screens.Count; i++)
+            {
+                yield return null;
+                Check($"intro {i + 1} ({IntroText.Screens[i].Title})");
+                // Owner, PR #37: every intro screen, the controls above all, fits a 1080p screen with no scrolling. The
+                // canvas is laid out at 1920x1080 reference units, so the window's height in those units is its height at 1080p.
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(consent.Intro.Window);
+                float h = consent.Intro.Window.rect.height;
+                if (h > UiStyle.ReferenceResolution.y - 2 * UiStyle.Px(40f))
+                    failures.Add($"intro {i + 1} ({IntroText.Screens[i].Title}) is {h:0} units tall: it doesn't fit 1080p with a margin");
+                consent.Intro.Next();
+            }
 
             var journal = Object.FindAnyObjectByType<JournalUi>(FindObjectsInactive.Include);
             var runner = Object.FindAnyObjectByType<CaseRunner>();
@@ -96,6 +113,17 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(dialogue.Begin("Hollen"), Is.True);
             for (int i = 0; i < 300 && !ui.IsWaitingOnLine; i++) yield return null;
             Check("conversation (a line)");
+
+            close.Open();
+            close.Answer.SetCulprit("nobody");
+            close.Answer.Choose("firing", "no_magic");
+            close.Answer.Choose("school", "none");
+            close.Answer.Choose("target", "no_one");
+            close.Answer.Choose("cause", "natural");
+            close.AskToConfirm();
+            close.Confirm();
+            yield return null;
+            Check("ending (Credits and Start again)");
 
             Assert.That(buttons, Is.GreaterThan(15), "Suspiciously few buttons checked");
             Assert.That(failures, Is.Empty, string.Join("\n", failures));

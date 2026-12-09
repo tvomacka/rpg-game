@@ -34,7 +34,7 @@ namespace RpgGame.Playtest
         private static IEnumerator Talk(string node, string choose, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
             var dialogue = FindAnyObjectByType<Dialogue.CaseDialogue>();
             var ui = FindAnyObjectByType<Dialogue.DialogueUi>(FindObjectsInactive.Include);
             if (dialogue == null || ui == null || !dialogue.Begin(node))
@@ -55,7 +55,7 @@ namespace RpgGame.Playtest
         private static IEnumerator Walk(string at, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
             string[] xz = at.Split(',');
             var mover = FindAnyObjectByType<Movement.PlayerMover>();
             if (xz.Length != 2 || mover == null ||
@@ -77,10 +77,28 @@ namespace RpgGame.Playtest
         /// "-smoketest-choose" actions in order ("Look|Examine the bottle").</summary>
         public const string UseFlag = "-smoketest-use";
 
+        /// <summary>"-smoketest-intro 5": answer the first screen (log off) and go to that intro screen (#36) for the shot.</summary>
+        public const string IntroFlag = "-smoketest-intro";
+
+        private static IEnumerator ShowIntroScreen(string number, List<string> problems)
+        {
+            var consent = FindAnyObjectByType<PlaytestConsentUi>();
+            if (consent == null || !consent.IsShown || consent.Intro == null ||
+                !int.TryParse(number, out int n) || n < 1 || n > IntroText.Screens.Count)
+            {
+                problems.Add($"couldn't show intro screen '{number}'");
+                yield break;
+            }
+
+            consent.Choose(false); // nothing is logged
+            for (int i = 1; i < n; i++) consent.Intro.Next();
+            for (int i = 0; i < 10; i++) yield return null; // laid out and drawn
+        }
+
         private static IEnumerator Use(string objectName, string choose, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null && consent.IsShown) consent.Choose(false); // nothing is logged
+            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
             var interactor = FindAnyObjectByType<Interaction.PlayerInteractor>();
             Interaction.Interactable target = null;
             foreach (Interaction.Interactable i in FindObjectsByType<Interaction.Interactable>(FindObjectsSortMode.None))
@@ -171,6 +189,8 @@ namespace RpgGame.Playtest
             if (!string.IsNullOrEmpty(walk)) yield return Walk(walk, problems);
             string use = Value(UseFlag);
             if (!string.IsNullOrEmpty(use)) yield return Use(use, Value(ChooseFlag), problems);
+            string intro = Value(IntroFlag);
+            if (!string.IsNullOrEmpty(intro)) yield return ShowIntroScreen(intro, problems);
             if (!string.IsNullOrEmpty(shot))
             {
                 ScreenCapture.CaptureScreenshot(shot);

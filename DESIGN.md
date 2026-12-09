@@ -44,6 +44,8 @@ What every feature is measured against. If a feature serves none of these, it wa
 > Agreed with the owner 2026-11-27. Every case must be solvable using only these rules, and no case may rely on magic that breaks them. If a story needs a new rule, add it here first.
 
 ### 1. Quintessence
+> **Player-facing term (owner, PR #37):** players only ever read "spell". "Working" below is the design's word for the same thing and never appears in the game.
+
 All magic runs on one resource, **quintessence**, present in everything. Nobody can create it; magic only moves it. The stronger the effect, the more quintessence is drawn and the wider the area it is drawn from.
 
 ### 2. Traces are centred on the diagram
@@ -272,6 +274,8 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-07 | The study's two windowsills are named by where they are, "back" and "front" (front = the gate's side), never "far" or "near"; the desk, rug and circle sit under the back window so the drained back sill is plainly nearer the circle (about 1.8 m) than the untouched front sill (about 4.3 m) (owner, PR #34). |
 | 2026-12-07 | Design principle added (owner, PR #34): a skill look replaces the plain look (the desk's bottle with Medicine, Hollen's look-over with Arcane Sense). |
 | 2026-12-06 | "Design principles" section added after the pillars: the owner's standing rules (consistency, observations only, neutral titles, gradual build-up, facts live once, skill findings add only what the skill reveals, no pixel-hunting, no fake exits, the interface never leaks information). |
+| 2026-12-08 | Intro screens (#36), after the playtest first screen: who you are, the world and magic, how spells are cast, the case, the controls; Next and Back on each, skip all, the playtest log records read or skipped. They teach only these known rules, in general terms and in the Close the case panel's words: what quintessence is; a mage draws a diagram and the spell draws from what is around it, people and animals last (not how far the draw reaches); only mages make diagrams and scrolls, and a scroll works once for anyone; a diagram can be set to go off on its own; a spell meant for one person needs something from their body; a spell can exploit a weakness its target already has (owner, PR #37). They explain every world term used in play and name nothing from the case beyond its premise. The credits open from the first screen and the ending, not in the intro (owner, PR #37). |
+| 2026-12-08 | The player-facing word is **spell**, never "working" (owner, PR #37): the intro, dialogue, findings and endings say "a Mind spell", "the spell was cast", "no spell". This document and the code may still say "working" for the same thing. |
 | 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Close the case and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
 
 ## 14. Influences

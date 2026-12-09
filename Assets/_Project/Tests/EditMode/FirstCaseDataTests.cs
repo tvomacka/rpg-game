@@ -69,7 +69,7 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
-        /// The plan (M4): Medicine recognises a Mind working in Mira. Her clue is what she says, found by anyone; the
+        /// The plan (M4): Medicine recognises a Mind spell in Mira. Her clue is what she says, found by anyone; the
         /// Medicine finding adds only the reading, not her times again.
         /// </summary>
         [Test]
@@ -78,7 +78,7 @@ namespace RpgGame.Tests.EditMode
             ClueDefinition mira = _case.FindClue("mira_lost_time");
             Assert.That(mira.Check.HasCheck && mira.Check.Skill == Skill.Medicine, Is.True);
             Assert.That(mira.FoundOnlyIfCheckPasses, Is.False, "What she says is heard without Medicine");
-            Assert.That(ClueText.FindingText(mira, _case), Does.Contain("Mind working"));
+            Assert.That(ClueText.FindingText(mira, _case), Does.Contain("Mind spell"));
             Assert.That(ClueText.BaseText(mira, _case), Does.Contain("eleven o'clock").And.Contain("a quarter past eleven"));
             Assert.That(ClueText.FindingText(mira, _case), Does.Not.Contain("eleven"));
             foreach (string id in new[] { "mira_heart_drops", "hollen_alibi", "hollen_tailors_chalk", "hollen_heart" })

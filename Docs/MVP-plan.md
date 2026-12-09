@@ -220,7 +220,7 @@ Each milestone is one PR, playable in the editor when merged.
 **M6 — Make it readable, then playtest**
 - Visual traces: the withered herbs on the back windowsill, the tarnished inkstand and the healthy herbs on the front windowsill, stopped wall clock
   beside the desk, faint chalk circle under the rug, heart tonic on the desk, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
-- Intro text (the sister's request; she is a text intro, not an NPC), clear hover labels, journal hint when nothing is left.
+- Intro text (the sister's request; she is a text intro, not an NPC): done as the intro screens (#36, `IntroText`). Clear hover labels, journal hint when nothing is left.
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.
 
 **#31 — Playable build and playtest log ([#31](https://github.com/tvomacka/rpg-game/issues/31))**

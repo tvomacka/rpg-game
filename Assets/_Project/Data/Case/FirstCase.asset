@@ -153,15 +153,15 @@ MonoBehaviour:
   - Id: right
     Outcome: 0
     Title: "Justice for Aldric"
-    Text: "You lay it out for the magistrate. A chalk circle under the rug, drawn the night before and set to fire when Aldric stepped on it, with hair from his own brush in its lines. A Life working, no stronger than it had to be to stop a heart that was already weak, paid for by the one man who always asked after that heart. The clock in the study stopped at {time:stopped_at}, while Hollen sat at the guild hall in front of every cloth merchant in town: that was the point of it. Hollen is taken away without a word. The mage who drew the circle, and the lender whose money paid for it, are still out there."
+    Text: "You lay it out for the magistrate. A chalk circle under the rug, drawn the night before and set to fire when Aldric stepped on it, with hair from his own brush in its lines. A Life spell, no stronger than it had to be to stop a heart that was already weak, paid for by the one man who always asked after that heart. The clock in the study stopped at {time:stopped_at}, while Hollen sat at the guild hall in front of every cloth merchant in town: that was the point of it. Hollen is taken away without a word. The mage who drew the circle, and the lender whose money paid for it, are still out there."
   - Id: partial_alibi
     Outcome: 1
     Title: "The alibi holds"
-    Text: "You name Hollen, and tell the magistrate the working was cast by someone standing in the study with Aldric. Hollen's advocate calls the guild, one merchant after another. Hollen came into the hall at {time:hall_from} and didn't leave until {time:hall_until}, and the clock in the study stopped at {time:stopped_at}. Nobody can put him in that room, and your case needs him there. It collapses in court, and Hollen nods to you politely on his way out."
+    Text: "You name Hollen, and tell the magistrate the spell was cast by someone standing in the study with Aldric. Hollen's advocate calls the guild, one merchant after another. Hollen came into the hall at {time:hall_from} and didn't leave until {time:hall_until}, and the clock in the study stopped at {time:stopped_at}. Nobody can put him in that room, and your case needs him there. It collapses in court, and Hollen nods to you politely on his way out."
   - Id: partial_method
     Outcome: 1
     Title: "A case full of holes"
-    Text: "You name Hollen and the circle under the rug, but the working you describe isn't the one that killed Aldric. Hollen's advocate asks the questions your account can't answer: what the working did, who it was meant for, and how it killed him. Every answer you give leaves a hole, and the magistrate sees each one. Hollen is let go for want of a clear case. Aldric's sister doesn't look at you as she leaves the court."
+    Text: "You name Hollen and the circle under the rug, but the spell you describe isn't the one that killed Aldric. Hollen's advocate asks the questions your account can't answer: what the spell did, who it was meant for, and how it killed him. Every answer you give leaves a hole, and the magistrate sees each one. Hollen is let go for want of a clear case. Aldric's sister doesn't look at you as she leaves the court."
   - Id: wrong_mira
     Outcome: 2
     Title: "The wrong hands"
@@ -177,7 +177,7 @@ MonoBehaviour:
   - Id: wrong_no_magic
     Outcome: 2
     Title: "No magic"
-    Text: "You name Hollen, and tell the magistrate no magic was involved. The healer looks Aldric over again for poison, a blow, anything a man could do with his hands, and finds only a heart that stopped. Hollen was at the guild hall from {time:hall_from} until {time:hall_until}, with the whole guild around him. With no wound and no working, the magistrate has nothing to try him for. You are thanked for your time and sent home."
+    Text: "You name Hollen, and tell the magistrate no magic was involved. The healer looks Aldric over again for poison, a blow, anything a man could do with his hands, and finds only a heart that stopped. Hollen was at the guild hall from {time:hall_from} until {time:hall_until}, with the whole guild around him. With no wound and no spell, the magistrate has nothing to try him for. You are thanked for your time and sent home."
   EndingRules:
   - Ending: wrong_natural
     Culprits:

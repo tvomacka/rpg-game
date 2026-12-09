@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -25,6 +25,11 @@ namespace RpgGame.Playtest
         [SerializeField] private Button _logOffButton;
         [Tooltip("Its Gameplay map is switched off while the screen is up.")]
         [SerializeField] private InputActionAsset _actions;
+        [Tooltip("The intro screens (#36), shown once the tester answers; the game's keys stay off until they end.")]
+        [SerializeField] private IntroScreensUi _intro;
+        [Tooltip("Opens the credits (owner, PR #37); this screen hides while they show.")]
+        [SerializeField] private Button _creditsButton;
+        [SerializeField] private CreditsUi _credits;
 
         /// <summary>For tests and trying it out: show the screen in the editor too.</summary>
         public static bool ShowInEditor { get; set; }
@@ -34,6 +39,9 @@ namespace RpgGame.Playtest
         public string VersionText => _version != null ? _version.text : null;
         public Button LogOnButton => _logOnButton;
         public Button LogOffButton => _logOffButton;
+        public IntroScreensUi Intro => _intro;
+        public Button CreditsButton => _creditsButton;
+        public CreditsUi Credits => _credits;
 
         /// <summary>Whether the screen comes up when the scene starts.</summary>
         public static bool ShouldShow =>
@@ -44,6 +52,7 @@ namespace RpgGame.Playtest
             if (_screen != null) _screen.SetActive(false);
             if (_logOnButton != null) _logOnButton.onClick.AddListener(() => Choose(true));
             if (_logOffButton != null) _logOffButton.onClick.AddListener(() => Choose(false));
+            if (_creditsButton != null) _creditsButton.onClick.AddListener(ShowCredits);
         }
 
         // Start, not Awake: every other component has enabled its input actions by then, so they stay off.
@@ -61,13 +70,33 @@ namespace RpgGame.Playtest
             PauseGameplayKeys();
         }
 
-        /// <summary>The tester's answer: the log on (a new file starts now) or off (nothing is recorded).</summary>
+        /// <summary>
+        /// The tester's answer: the log on (a new file starts now) or off (nothing is recorded). Then the intro screens
+        /// (#36); the game's keys come back when they end.
+        /// </summary>
         public void Choose(bool logOn)
         {
             if (logOn) PlaytestSession.Begin(GameVersion.Current);
             else PlaytestSession.Decline();
             if (_screen != null) _screen.SetActive(false);
-            ResumeGameplayKeys();
+            if (_intro != null) _intro.Begin(ResumeGameplayKeys);
+            else ResumeGameplayKeys();
+        }
+
+        /// <summary>The credits, over this screen, which hides until they close (one window at a time).</summary>
+        public void ShowCredits()
+        {
+            if (_credits == null || !IsShown) return;
+            _screen.SetActive(false);
+            _credits.Open(() => _screen.SetActive(true));
+        }
+
+        /// <summary>For the smoke test's screenshots: answer with the log off and skip the intro, straight into the game.</summary>
+        public void ChooseLogOffAndSkipIntro()
+        {
+            if (!IsShown) return;
+            Choose(false);
+            if (_intro != null && _intro.IsShown) _intro.Skip();
         }
 
         private readonly System.Collections.Generic.List<InputAction> _paused = new();
