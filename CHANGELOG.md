@@ -4,9 +4,16 @@ All notable changes to the playable builds. Versions follow [semantic versioning
 the first playtest build is 0.1.0, fixes after it 0.1.1, the next feature release 0.2.0. The version's one source of
 truth is the [`VERSION`](VERSION) file; how a release is made is in [Docs/Releasing.md](Docs/Releasing.md).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-09
 
 The first playtest build of the MVP, "The first case" (#31). A Windows 64-bit zip; no Unity needed.
+
+### For playtesters
+Download `rpg-game-0.1.0-win64.zip`, unzip it anywhere (a new folder of its own) and run `rpg-game.exe`.
+`HOW-TO-PLAY.txt` next to it has the controls and what the playtest log records. If you play with the log on, it is
+written to a `Game Logs` folder next to `rpg-game.exe` (or, if that folder can't be written, for example under
+Program Files, to `%USERPROFILE%\AppData\LocalLow\vomicz\rpg-game\playtest-logs`; the first screen names the folder
+in use). Nothing is sent anywhere: sending the log back is up to you.
 
 ### Added
 - One crime scene, a merchant's house and its fenced yard, to investigate in about 10 to 15 minutes: walk with
@@ -32,3 +39,12 @@ The first playtest build of the MVP, "The first case" (#31). A Windows 64-bit zi
 - Intro screens after the first screen (#36): who you are, the world and magic, how spells are cast, the case and the
   controls. Next and Back on each, or skip them all; the playtest log records which. Credits open from the first
   screen and from the ending. The game says "spell" throughout, never "working". The controls come in three
+  sections, keys in [brackets] in their own colour, in two columns (#37).
+- The conversation window has a title like an object's window: the person's name, the same as their hover label
+  (#39).
+- Presenting is by dragging a whole journal entry (or a whole line on the Conversations tab) onto the conversation
+  or the object's window; there is no Present button, so a click never presents by mistake (#40).
+- The ending has an Exit button next to Credits and Start again; it quits the game without asking (#40).
+- The playtest log (when on) also records any error inside the game, each kind at most 20 times and then counted,
+  and names Unity's own log of the run in case the game crashes; the first screen says so. Your user folder is
+  never written in it (#40).
