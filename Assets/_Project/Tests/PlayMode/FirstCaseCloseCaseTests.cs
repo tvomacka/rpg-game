@@ -296,6 +296,56 @@ namespace RpgGame.Tests.PlayMode
         }
 
         /// <summary>
+        /// Owner (PR #40): the ending has an Exit button beside Credits and Start again, in the same style, that quits the
+        /// game at once (no question: the case is over), recording "Game closed" once.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheEndingsExit_QuitsTheGame_WithoutAsking()
+        {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rpg-game-exit-tests-" + System.Guid.NewGuid().ToString("N"));
+            int quits = 0;
+            RpgGame.Playtest.PlaytestSession.FolderOverride = folder;
+            RpgGame.Interaction.QuitGameUi.QuitAction = () => quits++;
+            try
+            {
+                RpgGame.Playtest.PlaytestSession.Begin("0.1.0+test");
+                CloseCaseUi ui = CloseCase();
+                ui.Open();
+                yield return null;
+                Pick(ui, "hollen", RightMethod);
+                ui.AskToConfirm();
+                ui.Confirm();
+                yield return null;
+                Assert.That(ui.IsEndingShown, Is.True);
+
+                Button exit = ui.EndingExitButton, credits = ui.EndingCreditsButton;
+                Button restart = ui.GetComponentsInChildren<Button>().Single(b => b.name == "Restart");
+                Assert.That(exit, Is.Not.Null, "The ending has no Exit button");
+                Assert.That(exit.GetComponentInChildren<Text>().text, Is.EqualTo(CloseCaseUi.ExitLabel));
+                Assert.That(exit.transform.parent, Is.SameAs(credits.transform.parent), "Exit isn't beside Credits");
+                Assert.That(exit.transform.GetSiblingIndex(), Is.GreaterThan(restart.transform.GetSiblingIndex()), "Exit should come last");
+                Assert.That(exit.targetGraphic.color, Is.EqualTo(credits.targetGraphic.color), "Not the other buttons' style");
+                Text label = exit.GetComponentInChildren<Text>(), creditsLabel = credits.GetComponentInChildren<Text>();
+                Assert.That(label.fontSize, Is.EqualTo(UiStyle.FontSize).And.EqualTo(creditsLabel.fontSize));
+                Assert.That(label.fontStyle, Is.EqualTo(creditsLabel.fontStyle));
+                Assert.That(((RectTransform)exit.transform).rect.size, Is.EqualTo(((RectTransform)credits.transform).rect.size), "Not the other buttons' size");
+
+                Click(exit);
+                Assert.That(quits, Is.EqualTo(1), "Exit didn't quit");
+                Assert.That(Object.FindAnyObjectByType<RpgGame.Interaction.QuitGameUi>(FindObjectsInactive.Include).IsAsking, Is.False, "Exit asked first");
+                RpgGame.Playtest.PlaytestSession.RecordGameClosed(); // quitting then records nothing more
+                string log = System.IO.File.ReadAllText(RpgGame.Playtest.PlaytestSession.Current.Path);
+                Assert.That(log.Split(new[] { "Game closed" }, System.StringSplitOptions.None).Length - 1, Is.EqualTo(1), "\"Game closed\" once");
+            }
+            finally
+            {
+                RpgGame.Interaction.QuitGameUi.QuitAction = null; // the real quit on the next play session
+                RpgGame.Playtest.PlaytestSession.ResetForTests();
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, recursive: true);
+            }
+        }
+
+        /// <summary>
         /// Owner bug on PR #28: talking to someone a second time repeated their introduction. It plays once per case;
         /// after that they greet the player as someone already met. A restart from an ending is a new case: introduction again.
         /// </summary>

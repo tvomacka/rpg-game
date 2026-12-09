@@ -12,6 +12,8 @@ namespace RpgGame.Dialogue
     /// <summary>
     /// Placeholder uGUI dialogue presenter (lines and options), in the same legacy-Text style as the rest of the MVP UI.
     /// <list type="bullet">
+    /// <item>The title is the person's name, exactly as their hover label shows it (<see cref="CaseDialogue.CurrentTitle"/>),
+    /// in the object window's place and style; it sits above the history, so it never scrolls (#39).</item>
     /// <item>Lines go into a scrollable history of everything said with this person, earlier conversations included;
     /// the newest line is at the bottom and scrolled to. Continue (or Space / Enter) moves on.</item>
     /// <item>Options are buttons (or number keys) under the history. Options a condition hides are not shown. A
@@ -35,6 +37,8 @@ namespace RpgGame.Dialogue
         public const string PresentedPrefix = "(Presents) ";
 
         [SerializeField] private GameObject? _panel;
+        [Tooltip("The person's name, as their hover label shows it (#39). Above the history, so it doesn't scroll.")]
+        [SerializeField] private Text? _title;
         [SerializeField] private CaseDialogue? _dialogue;
         [SerializeField] private ConversationHistoryView? _history;
         [SerializeField] private Button? _continueButton;
@@ -71,6 +75,11 @@ namespace RpgGame.Dialogue
         /// <summary>Every line shown in this conversation ("Mira: …" or bare narration), for tests.</summary>
         public List<string> Transcript { get; } = new();
         public ConversationHistoryView? History => _history;
+
+        /// <summary>The window's title: the person's name, the same as their hover label (#39), as the object window has.</summary>
+        public string Title => _title != null ? _title.text : string.Empty;
+        /// <summary>The title's text component, for tests of its style and place.</summary>
+        public Text? TitleText => _title;
 
         /// <summary>Who the conversation is with (their node); null when none is open.</summary>
         public string? Person => _person;
@@ -111,8 +120,8 @@ namespace RpgGame.Dialogue
         {
             // Every line is shown through the history view. A scene built before it existed would show the options
             // and nothing else (PR #23: an open editor kept the old scene in memory after a pull), so say so loudly.
-            if (_history == null || _dialogue == null)
-                Debug.LogError($"{nameof(DialogueUi)} on '{name}' has no history view or CaseDialogue, so no dialogue text can show. " +
+            if (_history == null || _dialogue == null || _title == null)
+                Debug.LogError($"{nameof(DialogueUi)} on '{name}' has no history view, title or CaseDialogue, so no dialogue text can show. " +
                                "The open scene is older than the code: reopen Assets/_Project/Scenes/FirstCase.unity from disk " +
                                "(don't save the open one), or run RpgGame > Rebuild FirstCase Scene.", this);
             if (_continueButton != null) _continueButton.onClick.AddListener(Advance);
@@ -161,6 +170,7 @@ namespace RpgGame.Dialogue
             Speaker = LineText = string.Empty;
             _person = _dialogue != null ? _dialogue.CurrentNode : null;
             if (_person != null) Log?.BeginConversation(_person);
+            if (_title != null) _title.text = _dialogue != null ? _dialogue.CurrentTitle ?? _person ?? string.Empty : string.Empty;
             SetOpen(true);
             RefreshHistory(jumpToNewest: true);
             return YarnTask.CompletedTask;

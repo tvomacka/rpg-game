@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace RpgGame.Playtest
 {
@@ -14,6 +15,11 @@ namespace RpgGame.Playtest
     /// (<c>CaseRunner</c>), what is done with objects and presented to them (<c>PlayerInteractor</c>), conversations
     /// (<c>CaseDialogue</c>), questions asked and topics presented in them (<c>DialogueUi</c>), and closing the case
     /// (<c>CloseCaseUi</c>).
+    /// </para>
+    /// <para>
+    /// Errors (owner, PR #40): with the log on, every exception, error and failed assert Unity reports, from any thread,
+    /// is written as its own entry (<see cref="PlaytestLog.RecordError"/>), capped by <see cref="ErrorRepeats"/>. A native
+    /// crash can't be caught here: the log's header names Unity's own log (Player.log) to match it with.
     /// </para>
     /// </summary>
     public static class PlaytestSession
@@ -107,7 +113,7 @@ namespace RpgGame.Playtest
             DateTime now = DateTime.Now;
             try
             {
-                Current = new PlaytestLog(Path.Combine(Folder, PlaytestLog.FileName(now)), version, now);
+                Current = new PlaytestLog(Path.Combine(Folder, PlaytestLog.FileName(now)), version, now, EngineLogPath);
             }
             catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && string.IsNullOrEmpty(FolderOverride) &&
                                       DefaultFolder != FallbackFolder)
@@ -117,7 +123,7 @@ namespace RpgGame.Playtest
                 _chosenFolder = FallbackFolder;
                 try
                 {
-                    Current = new PlaytestLog(Path.Combine(Folder, PlaytestLog.FileName(now)), version, now);
+                    Current = new PlaytestLog(Path.Combine(Folder, PlaytestLog.FileName(now)), version, now, EngineLogPath);
                 }
                 catch (Exception e2) when (e2 is IOException or UnauthorizedAccessException)
                 {
@@ -133,8 +139,116 @@ namespace RpgGame.Playtest
 
             Application.quitting -= OnQuitting;
             Application.quitting += OnQuitting;
+            StartCatchingErrors();
             Record("Log started");
             return Current;
+        }
+
+        // ---------- errors (owner, PR #40) ----------
+
+        /// <summary>Unity's own log of this run (Player.log in a build, Editor.log in the editor); null if it has none.</summary>
+        public static string EngineLogPath
+        {
+            get
+            {
+                try { return string.IsNullOrEmpty(Application.consoleLogPath) ? null : Application.consoleLogPath; }
+                catch (Exception) { return null; }
+            }
+        }
+
+        private static readonly object ErrorLock = new();
+        private static ErrorRepeats _repeats = new();
+        private static string _sceneName = "";
+        private static DateTime _sceneLoadedUtc = DateTime.UtcNow;
+
+        private static void StartCatchingErrors()
+        {
+            lock (ErrorLock)
+            {
+                _repeats = new ErrorRepeats();
+                Scene scene = SceneManager.GetActiveScene();
+                _sceneName = scene.IsValid() ? scene.name : "";
+                _sceneLoadedUtc = DateTime.UtcNow - TimeSpan.FromSeconds(Application.isPlaying ? Time.timeSinceLevelLoad : 0f);
+            }
+
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            Application.logMessageReceivedThreaded -= OnLogMessage;
+            Application.logMessageReceivedThreaded += OnLogMessage;
+        }
+
+        private static void StopCatchingErrors()
+        {
+            Application.logMessageReceivedThreaded -= OnLogMessage;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        /// <summary>An error's scene time is counted from here (Unity's own clock can't be read off the main thread).</summary>
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode != LoadSceneMode.Single) return;
+            lock (ErrorLock)
+            {
+                _sceneName = scene.name;
+                _sceneLoadedUtc = DateTime.UtcNow;
+            }
+        }
+
+        /// <summary>Unity's log, from any thread: exceptions, errors and failed asserts go in the playtest log.</summary>
+        private static void OnLogMessage(string message, string stackTrace, LogType type)
+        {
+            if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return;
+            RecordError(type.ToString(), message, stackTrace, DateTime.Now);
+        }
+
+        /// <summary>
+        /// One error as its own entry, unless it has been written <see cref="ErrorRepeats.MaxPerError"/> times already (then
+        /// it is only counted). Public for tests; the game calls it from Unity's log.
+        /// </summary>
+        public static void RecordError(string type, string message, string stackTrace, DateTime now)
+        {
+            PlaytestLog log = Current;
+            if (log == null) return;
+            try
+            {
+                lock (ErrorLock)
+                {
+                    string firstLine = FirstLine(message);
+                    switch (_repeats.Next(type + "\n" + message + "\n" + stackTrace, firstLine, out int unwritten))
+                    {
+                        case ErrorRepeats.Verdict.Write:
+                            log.RecordError(type, message, stackTrace, _sceneName, DateTime.UtcNow - _sceneLoadedUtc, now);
+                            break;
+                        case ErrorRepeats.Verdict.WriteLast:
+                            log.RecordError(type, message, stackTrace, _sceneName, DateTime.UtcNow - _sceneLoadedUtc, now, lastTime: true);
+                            break;
+                        case ErrorRepeats.Verdict.CountAndSummarise:
+                            log.Record("Error repeated", $"{unwritten} more times, not written: {PlaytestLog.HideUserFolder(firstLine)}", now);
+                            break;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Logging an error must never cause another one.
+            }
+        }
+
+        /// <summary>Repeats of errors not yet written as a count, written before the log ends.</summary>
+        private static void WriteUnwrittenCounts()
+        {
+            PlaytestLog log = Current;
+            if (log == null) return;
+            lock (ErrorLock)
+                foreach ((string message, int times) in _repeats.TakeUnwrittenCounts())
+                    log.Record("Error repeated", $"{times} more times, not written: {PlaytestLog.HideUserFolder(message)}", DateTime.Now);
+        }
+
+        private static string FirstLine(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            int i = text.IndexOf('\n');
+            return (i < 0 ? text : text.Substring(0, i)).Trim();
         }
 
         /// <summary>"Play with the log off": nothing is recorded for the rest of the run.</summary>
@@ -156,6 +270,7 @@ namespace RpgGame.Playtest
         {
             if (Current == null || _closedRecorded) return;
             _closedRecorded = true;
+            WriteUnwrittenCounts();
             Record("Game closed");
         }
 
@@ -163,6 +278,7 @@ namespace RpgGame.Playtest
         {
             _closedRecorded = false;
             Application.quitting -= OnQuitting;
+            StopCatchingErrors();
             Current = null;
         }
 

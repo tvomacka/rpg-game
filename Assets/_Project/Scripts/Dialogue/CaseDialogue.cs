@@ -32,6 +32,25 @@ namespace RpgGame.Dialogue
         /// </summary>
         public string CurrentNode { get; private set; }
 
+        /// <summary>
+        /// The current conversation's title (#39): the person's name, exactly as their hover label shows it
+        /// (<see cref="PersonName"/>); null when none is running.
+        /// </summary>
+        public string CurrentTitle { get; private set; }
+
+        /// <summary>
+        /// The name the person whose dialogue starts at <paramref name="node"/> goes by: the hover label of the scene's
+        /// <see cref="Interaction.Interactable"/> with that dialogue node, so the window's title and the label can't differ.
+        /// The node itself when no one in the scene has it.
+        /// </summary>
+        public static string PersonName(string node)
+        {
+            foreach (var it in FindObjectsByType<Interaction.Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (it.Definition != null && it.Definition.DialogueNode == node)
+                    return it.DisplayName;
+            return node;
+        }
+
         private void Awake()
         {
             if (_runner == null || _case == null || _case.State == null)
@@ -82,6 +101,7 @@ namespace RpgGame.Dialogue
 
             _running = true;
             CurrentNode = node;
+            CurrentTitle = PersonName(node);
             RpgGame.Playtest.PlaytestSession.Record("Talk started", node);
             _onEnded = onEnded;
             Run(node).Forget();
@@ -112,6 +132,7 @@ namespace RpgGame.Dialogue
             {
                 _running = false;
                 CurrentNode = null;
+                CurrentTitle = null;
                 RpgGame.Playtest.PlaytestSession.Record("Talk ended", node);
                 Action ended = _onEnded;
                 _onEnded = null;

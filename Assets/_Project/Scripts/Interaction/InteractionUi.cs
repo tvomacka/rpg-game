@@ -45,6 +45,8 @@ namespace RpgGame.Interaction
         public const string HintId = "hint";
         public bool IsPopupOpen => _popup != null && _popup.activeSelf;
         public string PopupTitle => _popupTitle != null ? _popupTitle.text : null;
+        /// <summary>The title's text component, so tests can check the conversation's title looks the same (#39).</summary>
+        public Text PopupTitleText => _popupTitle;
 
         /// <summary>
         /// The newest description shown in this visit (the last line since the window was opened on this object); empty if

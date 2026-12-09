@@ -102,7 +102,7 @@ namespace RpgGame.Playtest
                 new ControlLine("[Alt+Enter]", "Full screen or window")),
             new ControlSection(MechanismsHeading,
                 new ControlLine("Journal", "Your notes and conversations; the Journal button, top right"),
-                new ControlLine("Present", "While talking or using an object: a topic's Present button, or drag it onto the window"),
+                new ControlLine("Present", "While talking or using an object: drag a topic from the journal onto the window"),
                 new ControlLine("The gate", "When you know what happened, leave by it and give your account"),
                 new ControlLine("Quit Game", "Top right; asks once, then quits")),
         };

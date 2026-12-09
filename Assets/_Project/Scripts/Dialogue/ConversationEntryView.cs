@@ -7,35 +7,34 @@ namespace RpgGame.Dialogue
 {
     /// <summary>
     /// One line in a <see cref="ConversationHistoryView"/>: its text, and a marker per clue it recorded. On the journal's
-    /// Conversations tab during a conversation (#24), each marker also gets a Present button, and the line can be
-    /// dragged onto the dialogue window to present what it recorded.
+    /// Conversations tab during a conversation (#24), a line that recorded something is a handle: the whole line is
+    /// dragged onto the dialogue window to present what it recorded (owner, PR #40: no Present button, so a click never
+    /// presents).
     /// </summary>
     public sealed class ConversationEntryView : MonoBehaviour
     {
-        public const string PresentLabel = "Present";
-
         [SerializeField] private Text _text;
         [Tooltip("Inactive template for the \"noted\" marker, cloned once per clue.")]
         [SerializeField] private Button _marker;
 
         private readonly List<Button> _markers = new();
         private readonly List<JournalNote> _notes = new();
-        private readonly List<Button> _presentButtons = new();
 
         public string Text => _text != null ? _text.text : null;
         /// <summary>The journal topic each marker opens (#29), in order. Empty for a line that recorded nothing.</summary>
         public IReadOnlyList<string> MarkerTopicIds => _notes.ConvertAll(n => n.TopicId);
         /// <summary>What each marker opens: its topic and the lines it highlights.</summary>
         public IReadOnlyList<JournalNote> Notes => _notes;
-        /// <summary>The Present buttons, one per marker, in the same order; empty outside a conversation.</summary>
-        public IReadOnlyList<Button> PresentButtons => _presentButtons;
+        /// <summary>The drag handle (the whole line) while it can be presented from here; null otherwise.</summary>
+        public PresentDragSource DragSource { get; private set; }
 
         /// <summary>
-        /// The line and one "noted" marker per journal topic it recorded lines of (#29). <paramref name="onPresent"/>
-        /// gets the topic id.
+        /// The line and one "noted" marker per journal topic it recorded lines of (#29). <paramref name="presentable"/>:
+        /// the line is a handle to drag onto the dialogue window; the drop presents its topic when
+        /// <paramref name="presentEnabled"/>.
         /// </summary>
         public void Show(string richText, IReadOnlyList<JournalNote> notes, Action<JournalNote> onMarker,
-                         Action<string> onPresent = null, bool presentEnabled = false)
+                         bool presentable = false, bool presentEnabled = false)
         {
             if (_text != null) _text.text = richText;
             if (_marker == null) return;
@@ -50,24 +49,13 @@ namespace RpgGame.Dialogue
                 b.gameObject.SetActive(true);
                 _markers.Add(b);
                 _notes.Add(note);
-
-                if (onPresent == null) continue;
-                // A different button, and it must look it: the clone starts as a copy of the "noted" marker. The clone
-                // is inactive until shown, so its label is found including inactive children (PR #25: with the
-                // default lookup the rename was skipped, and one clue showed two "noted" markers).
-                Button p = Instantiate(_marker, _marker.transform.parent);
-                p.name = "Present_" + note.TopicId;
-                SetLabel(p, Investigation.DebugIds.Link(PresentLabel, note.TopicId));
-                if (p.targetGraphic != null) p.targetGraphic.color = new Color(0.2f, 0.16f, 0.1f, 0.95f);
-                p.interactable = presentEnabled;
-                p.onClick.AddListener(() => onPresent(note.TopicId));
-                p.gameObject.SetActive(true);
-                _presentButtons.Add(p);
             }
 
-            if (onPresent == null || notes.Count == 0) return;
+            if (!presentable || notes.Count == 0) return;
             if (!TryGetComponent(out PresentDragSource drag)) drag = gameObject.AddComponent<PresentDragSource>();
             drag.Set(notes[0].TopicId, StripTags(richText), () => presentEnabled);
+            drag.ShowAsHandle(true);
+            DragSource = drag;
         }
 
         /// <summary>A link button's label (the clone may still be inactive), widened to fit it.</summary>
@@ -80,11 +68,10 @@ namespace RpgGame.Dialogue
                 size.preferredWidth = Mathf.Max(size.preferredWidth, label.preferredWidth + 20f);
         }
 
-        /// <summary>The label of each link on this line ("noted" markers, then Present buttons), for tests.</summary>
+        /// <summary>The label of each link on this line (its "noted" markers), for tests.</summary>
         public IEnumerable<string> LinkLabels()
         {
             foreach (Button b in _markers) yield return b.GetComponentInChildren<Text>(true).text;
-            foreach (Button b in _presentButtons) yield return b.GetComponentInChildren<Text>(true).text;
         }
 
         private static string StripTags(string rich) => System.Text.RegularExpressions.Regex.Replace(rich ?? string.Empty, "<.*?>", "");

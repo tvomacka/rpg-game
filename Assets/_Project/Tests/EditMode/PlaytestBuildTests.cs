@@ -5,6 +5,7 @@ using RpgGame.Investigation;
 using RpgGame.Playtest;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace RpgGame.Tests.EditMode
 {
@@ -240,6 +241,92 @@ namespace RpgGame.Tests.EditMode
             Assert.That(text, Does.Contain("Noted: The rug (rug_askew)"));
         }
 
+        // ---------- errors (owner, PR #40) ----------
+
+        [Test]
+        public void AnError_IsItsOwnEntry_WithItsStackTrace_SceneTime_AndVersion_AndTheHeaderNamesUnitysLog()
+        {
+            PlaytestLog log = PlaytestSession.Begin("0.1.0+test");
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("InvalidOperationException: boom"));
+            try
+            {
+                throw new InvalidOperationException("boom");
+            }
+            catch (InvalidOperationException e)
+            {
+                Debug.LogException(e); // what Unity does with an exception nothing caught
+            }
+
+            string text = File.ReadAllText(log.Path);
+            Assert.That(text, Does.Contain("If the game crashed, Unity's own log of this run is "), "The header names Unity's own log");
+            string[] lines = File.ReadAllLines(log.Path);
+            int at = Array.FindIndex(lines, l => l.Contains("  Exception: in "));
+            Assert.That(at, Is.GreaterThanOrEqualTo(0), "No entry for the exception:\n" + text);
+            Assert.That(lines[at], Does.Match(@"^\d\d:\d\d:\d\d  \+\d\d:\d\d:\d\d  Exception: in .* at \d+\.\d s after it loaded, version 0\.1\.0\+test$"),
+                "Its first line is timed like any event, with the scene time and the version");
+            Assert.That(lines[at + 1], Is.EqualTo("    InvalidOperationException: boom"), "The message, under it");
+            Assert.That(lines[at + 2], Does.StartWith("      ").And.Contain(nameof(AnError_IsItsOwnEntry_WithItsStackTrace_SceneTime_AndVersion_AndTheHeaderNamesUnitysLog)),
+                "The stack trace, under the message");
+        }
+
+        [Test]
+        public void ARepeatedError_IsWrittenAtMostTwentyTimes_ThenCounted()
+        {
+            PlaytestLog log = PlaytestSession.Begin("0.1.0+test");
+            DateTime now = DateTime.Now;
+            for (int i = 0; i < ErrorRepeats.MaxPerError + 7; i++)
+                PlaytestSession.RecordError("Error", "Every frame", "Thing.Update ()", now);
+            PlaytestSession.RecordError("Error", "Once", "Other.Start ()", now);
+            PlaytestSession.RecordGameClosed();
+
+            string text = File.ReadAllText(log.Path);
+            Assert.That(Count(text, "    Every frame"), Is.EqualTo(ErrorRepeats.MaxPerError), "Written more (or less) than the cap");
+            Assert.That(Count(text, "is not written again in this run"), Is.EqualTo(1), "The last written one says the rest are counted");
+            Assert.That(text, Does.Contain("Error repeated: 7 more times, not written: Every frame"), "The repeats are counted");
+            Assert.That(Count(text, "    Once"), Is.EqualTo(1), "Another error is still written");
+            Assert.That(text.IndexOf("Error repeated", StringComparison.Ordinal), Is.LessThan(text.IndexOf("Game closed", StringComparison.Ordinal)));
+        }
+
+        [Test]
+        public void ErrorRepeats_CountInThousands_AndStopAtTheEntryCap()
+        {
+            var repeats = new ErrorRepeats();
+            int written = 0, summaries = 0;
+            for (int i = 0; i < ErrorRepeats.MaxPerError + 2 * ErrorRepeats.SummaryEvery; i++)
+            {
+                ErrorRepeats.Verdict v = repeats.Next("same", "same", out int unwritten);
+                if (v is ErrorRepeats.Verdict.Write or ErrorRepeats.Verdict.WriteLast) written++;
+                if (v == ErrorRepeats.Verdict.CountAndSummarise)
+                {
+                    summaries++;
+                    Assert.That(unwritten, Is.EqualTo(ErrorRepeats.SummaryEvery));
+                }
+            }
+            Assert.That(written, Is.EqualTo(ErrorRepeats.MaxPerError));
+            Assert.That(summaries, Is.EqualTo(2), "A count every thousand repeats, so a long run shows the error went on");
+            Assert.That(repeats.TakeUnwrittenCounts(), Is.Empty, "Nothing left to count");
+
+            // However many different errors, no more than MaxEntries entries.
+            var many = new ErrorRepeats();
+            int entries = 0;
+            for (int i = 0; i < ErrorRepeats.MaxEntries * 3; i++)
+                if (many.Next("error " + i, "error " + i, out _) is ErrorRepeats.Verdict.Write or ErrorRepeats.Verdict.WriteLast) entries++;
+            Assert.That(entries, Is.EqualTo(ErrorRepeats.MaxEntries));
+            Assert.That(many.TakeUnwrittenCounts().Count, Is.EqualTo(ErrorRepeats.MaxEntries * 2), "The rest are counted");
+        }
+
+        [Test]
+        public void TheUserFolder_IsNeverWritten_InPathsOrErrors()
+        {
+            const string user = @"C:\Users\Tester";
+            Assert.That(PlaytestLog.HideUserFolder(@"C:\Users\Tester\AppData\LocalLow\x\Player.log", user),
+                Is.EqualTo(@"%USERPROFILE%\AppData\LocalLow\x\Player.log"));
+            Assert.That(PlaytestLog.HideUserFolder("Could not open c:/users/tester/a.txt", user), Is.EqualTo("Could not open %USERPROFILE%/a.txt"));
+            Assert.That(PlaytestLog.HideUserFolder("nothing here", user), Is.EqualTo("nothing here"));
+        }
+
+        private static int Count(string text, string part) => text.Split(new[] { part }, StringSplitOptions.None).Length - 1;
+
         // ---------- the disclaimer and HOW-TO-PLAY.txt ----------
 
         [Test]
@@ -247,7 +334,7 @@ namespace RpgGame.Tests.EditMode
         {
             string body = PlaytestConsent.Body(@"C:\some\folder");
             Assert.That(body, Does.Contain(@"C:\some\folder"), "Where the file is");
-            foreach (string logged in new[] { "journal", "objects", "talk to", "questions", "present", "final answer", "ending" })
+            foreach (string logged in new[] { "journal", "objects", "talk to", "questions", "present", "final answer", "ending", "error" })
                 Assert.That(body, Does.Contain(logged), $"The disclaimer should say it logs: {logged}");
             Assert.That(body, Does.Contain("Nothing is sent anywhere"));
             Assert.That(body, Does.Contain("up to you"));

@@ -7,7 +7,7 @@ namespace RpgGame.Investigation
 {
     /// <summary>
     /// Closing the case (M5): the "Close the case" panel, opened at the gate ("Close the case and give your account", owner PR #33;
-    /// the debug panel's Case section can open it too), the "Are you sure?" question, and the ending screen with its restart.
+    /// the debug panel's Case section can open it too), the "Are you sure?" question, and the ending screen with Credits, Start again and Exit.
     /// <para>
     /// The panel never gives the answer away (owner rule): the player names a culprit and builds the method from a few
     /// independent questions. Every list comes from the case definition when the scene starts, all options there from
@@ -21,6 +21,8 @@ namespace RpgGame.Investigation
         public const string ConfirmQuestion = "Are you sure? The case will be closed.";
         public const string CulpritButtonPrefix = "Culprit_";
         public const string OptionButtonPrefix = "Option_";
+        /// <summary>The ending's button that quits the game (owner, PR #40).</summary>
+        public const string ExitLabel = "Exit";
 
         [SerializeField] private CaseRunner _case;
         [SerializeField] private JournalUi _journal;
@@ -53,6 +55,8 @@ namespace RpgGame.Investigation
         [Tooltip("Opens the credits from the ending (owner, PR #37); the ending hides while they show.")]
         [SerializeField] private Button _creditsButton;
         [SerializeField] private RpgGame.Playtest.CreditsUi _credits;
+        [Tooltip("Quits the game from the ending (owner, PR #40). No question first: the case is over.")]
+        [SerializeField] private Button _exitButton;
 
         private static readonly Color Picked = new(0.85f, 0.66f, 0.3f, 1f);
         private static readonly Color PickedLabel = new(0.12f, 0.08f, 0.03f, 1f);
@@ -106,6 +110,7 @@ namespace RpgGame.Investigation
             if (_noButton != null) _noButton.onClick.AddListener(Decline);
             if (_restartButton != null) _restartButton.onClick.AddListener(Restart);
             if (_creditsButton != null) _creditsButton.onClick.AddListener(ShowCredits);
+            if (_exitButton != null) _exitButton.onClick.AddListener(Exit);
             if (_confirmText != null) _confirmText.text = ConfirmQuestion;
             Refresh();
         }
@@ -262,8 +267,8 @@ namespace RpgGame.Investigation
             return string.Join("; ", parts);
         }
 
-        /// <summary>Starts the case again: the scene reloads with a fresh case state.</summary>
         public Button EndingCreditsButton => _creditsButton;
+        public Button EndingExitButton => _exitButton;
         public RpgGame.Playtest.CreditsUi Credits => _credits;
 
         /// <summary>The credits, over the ending, which hides until they close (one window at a time).</summary>
@@ -274,10 +279,22 @@ namespace RpgGame.Investigation
             _credits.Open(() => _ending.SetActive(true));
         }
 
+        /// <summary>Starts the case again: the scene reloads with a fresh case state.</summary>
         public void Restart()
         {
             RpgGame.Playtest.PlaytestSession.Record("Started again");
             SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
+        }
+
+        /// <summary>
+        /// Exit on the ending (owner, PR #40): quits the game straight away, the same way as the Quit Game button's Quit
+        /// (records "Game closed", then <see cref="Interaction.QuitGameUi.QuitAction"/>: Application.Quit in a build).
+        /// </summary>
+        public void Exit()
+        {
+            if (!IsEndingShown) return;
+            RpgGame.Playtest.PlaytestSession.RecordGameClosed();
+            Interaction.QuitGameUi.QuitAction?.Invoke();
         }
     }
 }

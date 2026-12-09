@@ -34,7 +34,7 @@ namespace RpgGame.Playtest
         private static IEnumerator Talk(string node, string choose, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
+            if (consent != null) consent.ChooseAndSkipIntro(LogOn); // nothing is logged unless -smoketest-log-on
             var dialogue = FindAnyObjectByType<Dialogue.CaseDialogue>();
             var ui = FindAnyObjectByType<Dialogue.DialogueUi>(FindObjectsInactive.Include);
             if (dialogue == null || ui == null || !dialogue.Begin(node))
@@ -55,7 +55,7 @@ namespace RpgGame.Playtest
         private static IEnumerator Walk(string at, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
+            if (consent != null) consent.ChooseAndSkipIntro(LogOn); // nothing is logged unless -smoketest-log-on
             string[] xz = at.Split(',');
             var mover = FindAnyObjectByType<Movement.PlayerMover>();
             if (xz.Length != 2 || mover == null ||
@@ -98,7 +98,7 @@ namespace RpgGame.Playtest
         private static IEnumerator Use(string objectName, string choose, List<string> problems)
         {
             var consent = FindAnyObjectByType<PlaytestConsentUi>();
-            if (consent != null) consent.ChooseLogOffAndSkipIntro(); // nothing is logged
+            if (consent != null) consent.ChooseAndSkipIntro(LogOn); // nothing is logged unless -smoketest-log-on
             var interactor = FindAnyObjectByType<Interaction.PlayerInteractor>();
             Interaction.Interactable target = null;
             foreach (Interaction.Interactable i in FindObjectsByType<Interaction.Interactable>(FindObjectsSortMode.None))
@@ -124,6 +124,71 @@ namespace RpgGame.Playtest
                 for (int i = 0; i < 5; i++) yield return null;
             }
             for (int i = 0; i < 10; i++) yield return null; // the history settles and scrolls to the newest line
+        }
+
+        /// <summary>"-smoketest-log-on": the smoke's answer to the first screen turns the playtest log on (it is off otherwise).</summary>
+        public const string LogOnFlag = "-smoketest-log-on";
+        private static bool LogOn => HasFlag(LogOnFlag);
+
+        /// <summary>
+        /// "-smoketest-ending "hollen;firing=triggered;school=life"": answer the first screen, close the case with that
+        /// culprit and those method answers, and show the ending (owner, PR #40: its Exit button).
+        /// </summary>
+        public const string EndingFlag = "-smoketest-ending";
+
+        /// <summary>"-smoketest-exit": after the checks (and the screenshot), press the ending's Exit; the game must quit.</summary>
+        public const string ExitFlag = "-smoketest-exit";
+
+        /// <summary>"-smoketest-journal": then open the journal on its notes (with -smoketest-talk: the entries as handles to drag).</summary>
+        public const string JournalFlag = "-smoketest-journal";
+
+        /// <summary>"-smoketest-throw": throw one exception nothing catches, to see it in the playtest log (owner, PR #40).</summary>
+        public const string ThrowFlag = "-smoketest-throw";
+        /// <summary>The thrown exception's message; the smoke test doesn't count it as a failure.</summary>
+        public const string DeliberateMessage = "[Smoke] A deliberate exception, to check the playtest log";
+
+        private static IEnumerator ShowEnding(string answer, List<string> problems)
+        {
+            var consent = FindAnyObjectByType<PlaytestConsentUi>();
+            if (consent != null) consent.ChooseAndSkipIntro(LogOn);
+            var close = FindAnyObjectByType<CloseCaseUi>(FindObjectsInactive.Include);
+            if (close == null)
+            {
+                problems.Add("no Close the case panel");
+                yield break;
+            }
+
+            close.Open();
+            yield return null;
+            string[] parts = answer.Split(';');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string[] qo = parts[i].Split('=');
+                UnityEngine.UI.Button b = i == 0 ? close.ButtonFor(null, parts[0].Trim()) : qo.Length == 2 ? close.ButtonFor(qo[0].Trim(), qo[1].Trim()) : null;
+                if (b == null) problems.Add($"no answer '{parts[i]}' on the Close the case panel");
+                else b.onClick.Invoke();
+            }
+
+            close.AskToConfirm();
+            close.Confirm();
+            for (int i = 0; i < 10; i++) yield return null; // laid out and drawn
+            if (!close.IsEndingShown) problems.Add("the ending didn't show");
+        }
+
+        private sealed class Thrower : MonoBehaviour
+        {
+            private void Update()
+            {
+                Destroy(this);
+                throw new InvalidOperationException(DeliberateMessage);
+            }
+        }
+
+        private static bool HasFlag(string flag)
+        {
+            foreach (string arg in Environment.GetCommandLineArgs())
+                if (string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
         }
 
         private static IEnumerator ToOptions(Dialogue.DialogueUi ui)
@@ -165,7 +230,7 @@ namespace RpgGame.Playtest
 
         private void Collect(string message, string stackTrace, LogType type)
         {
-            if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert)
+            if ((type == LogType.Exception || type == LogType.Error || type == LogType.Assert) && !message.Contains(DeliberateMessage))
                 _errors.Add(type + ": " + message);
         }
 
@@ -191,6 +256,20 @@ namespace RpgGame.Playtest
             if (!string.IsNullOrEmpty(use)) yield return Use(use, Value(ChooseFlag), problems);
             string intro = Value(IntroFlag);
             if (!string.IsNullOrEmpty(intro)) yield return ShowIntroScreen(intro, problems);
+            string ending = Value(EndingFlag);
+            if (!string.IsNullOrEmpty(ending)) yield return ShowEnding(ending, problems);
+            if (HasFlag(JournalFlag))
+            {
+                var journal = FindAnyObjectByType<JournalUi>(FindObjectsInactive.Include);
+                if (journal == null) problems.Add("no journal");
+                else journal.ShowTab(JournalUi.Tab.Notes);
+                for (int i = 0; i < 10; i++) yield return null; // laid out and drawn
+            }
+            if (HasFlag(ThrowFlag))
+            {
+                new GameObject("SmokeThrower").AddComponent<Thrower>();
+                for (int i = 0; i < 5; i++) yield return null;
+            }
             if (!string.IsNullOrEmpty(shot))
             {
                 ScreenCapture.CaptureScreenshot(shot);
@@ -200,6 +279,21 @@ namespace RpgGame.Playtest
             if (problems.Count == 0)
             {
                 Debug.Log($"{OkMarker}: version {GameVersion.Current}, scene {SceneManager.GetActiveScene().name}, case loaded.");
+                if (HasFlag(ExitFlag))
+                {
+                    // The ending's Exit quits the game itself (Application.Quit); if it doesn't, say so and quit with 1.
+                    var close = FindAnyObjectByType<CloseCaseUi>(FindObjectsInactive.Include);
+                    if (close != null && close.IsEndingShown && close.EndingExitButton != null)
+                    {
+                        Debug.Log("[Smoke] Pressing the ending's Exit");
+                        close.EndingExitButton.onClick.Invoke();
+                        float until = Time.realtimeSinceStartup + 10f;
+                        while (Time.realtimeSinceStartup < until) yield return null;
+                    }
+                    Debug.Log($"{FailMarker}: the ending's Exit didn't quit the game");
+                    Application.Quit(1);
+                    yield break;
+                }
                 Application.Quit(0);
             }
             else

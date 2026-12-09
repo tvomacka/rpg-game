@@ -92,10 +92,13 @@ namespace RpgGame.Playtest
         }
 
         /// <summary>For the smoke test's screenshots: answer with the log off and skip the intro, straight into the game.</summary>
-        public void ChooseLogOffAndSkipIntro()
+        public void ChooseLogOffAndSkipIntro() => ChooseAndSkipIntro(false);
+
+        /// <summary>For the smoke test: answer (the log on or off) and skip the intro, straight into the game.</summary>
+        public void ChooseAndSkipIntro(bool logOn)
         {
             if (!IsShown) return;
-            Choose(false);
+            Choose(logOn);
             if (_intro != null && _intro.IsShown) _intro.Skip();
         }
 
