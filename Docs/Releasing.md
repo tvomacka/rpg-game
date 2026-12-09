@@ -55,9 +55,15 @@ screen again (`DisplayDefaults`), unless `-screen-*` arguments are given. Every 
 
 ## The playtest log
 
-When the tester chooses **Play with the log on**, the game writes a text file per run to
-`%USERPROFILE%\AppData\LocalLow\<company>\<product>\playtest-logs\` (`vomicz\rpg-game`, from
-ProjectSettings): the version, then one line per event with the local time and the time since the start: notes
+When the tester chooses **Play with the log on**, the game writes a text file per run to a **`Game Logs`** folder
+next to `rpg-game.exe` (owner, #8), made when the first log is written and only with the log on. If that folder can't
+be written (the game unzipped under Program Files, a read-only folder), it falls back to
+`%USERPROFILE%\AppData\LocalLow\<company>\<product>\playtest-logs\` (`vomicz\rpg-game`, from ProjectSettings) and
+logs a warning (`PlaytestSession.ChooseFolder`). The first screen names the folder actually used: "the Game Logs
+folder next to the game", or the full fallback path. HOW-TO-PLAY.txt is written at build time, so it names the usual
+folder and says where the fallback is. The build's zip never contains a `Game Logs` folder: `run-unity.ps1` leaves it
+out when it zips, and `publish-release.ps1` refuses a zip that has one, so a tester never gets someone else's logs.
+The log holds the version, then one line per event with the local time and the time since the start: notes
 added to the journal, object actions, conversations and the questions asked, presentations, opening and leaving the
 Close the case panel, the final answer, the ending, "Start again" and quitting. **Play with the log off** writes
 nothing. Nothing is ever sent anywhere; the tester decides whether to send the file back. The text of the disclaimer

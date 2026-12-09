@@ -105,7 +105,44 @@ namespace RpgGame.Interaction
             if (RectTransformUtility.ScreenPointToWorldPointInRectangle(canvasRect, screenPosition, uiCamera, out Vector3 world))
                 _hoverLabel.position = world;
             _hoverLabel.gameObject.SetActive(true);
+            KeepOnScreen(canvasRect);
         }
+
+        /// <summary>
+        /// #8: the whole label stays on screen, so a name is never cut off by the screen's edge (the gate, Hollen by the
+        /// fence). It is sized to its text first.
+        /// </summary>
+        private void KeepOnScreen(RectTransform canvasRect)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_hoverLabel);
+            Vector2 size = _hoverLabel.rect.size, screen = canvasRect.rect.size, pivot = _hoverLabel.pivot;
+            if (screen.x <= 0f || screen.y <= 0f) return;
+            Vector3 local = canvasRect.InverseTransformPoint(_hoverLabel.position);
+            // Canvas-local position of the label's pivot, measured from the canvas's bottom-left corner.
+            Vector2 p = new Vector2(local.x, local.y) - canvasRect.rect.min;
+            p.x = Mathf.Clamp(p.x, size.x * pivot.x, Mathf.Max(size.x * pivot.x, screen.x - size.x * (1f - pivot.x)));
+            p.y = Mathf.Clamp(p.y, size.y * pivot.y, Mathf.Max(size.y * pivot.y, screen.y - size.y * (1f - pivot.y)));
+            _hoverLabel.position = canvasRect.TransformPoint(p + canvasRect.rect.min);
+        }
+
+        /// <summary>The label's corners on screen (for tests: it stays inside the screen).</summary>
+        public Rect HoverLabelScreenRect
+        {
+            get
+            {
+                if (_hoverLabel == null) return default;
+                var corners = new Vector3[4];
+                _hoverLabel.GetWorldCorners(corners);
+                Canvas canvas = _hoverLabel.GetComponentInParent<Canvas>();
+                Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                Vector2 min = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
+                Vector2 max = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
+                return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+        }
+
+        /// <summary>The hover label's text component (tests check its size and font).</summary>
+        public Text HoverText => _hoverText;
 
         /// <summary>Number keys pick an action, as in the dialogue.</summary>
         private void Update()

@@ -57,14 +57,99 @@ namespace RpgGame.Tests.EditMode
             Assert.That(GameVersion.IsValid("v0.1.0"), Is.False);
         }
 
-        /// <summary>Owner, PR #34: the log folder is LocalLow\vomicz\rpg-game\playtest-logs.</summary>
+        /// <summary>Owner, PR #34: the fallback log folder is LocalLow\vomicz\rpg-game\playtest-logs.</summary>
         [Test]
-        public void TheLogFolder_IsUnderVomiczRpgGame()
+        public void TheFallbackLogFolder_IsUnderVomiczRpgGame()
         {
             Assert.That(PlayerSettings.companyName, Is.EqualTo("vomicz"));
             Assert.That(PlayerSettings.productName, Is.EqualTo("rpg-game"));
-            Assert.That(PlaytestConsent.FolderForReadme(PlayerSettings.companyName, PlayerSettings.productName),
+            Assert.That(PlaytestConsent.FallbackForReadme(PlayerSettings.companyName, PlayerSettings.productName),
                 Is.EqualTo(@"%USERPROFILE%\AppData\LocalLow\vomicz\rpg-game\playtest-logs"));
+            Assert.That(PlaytestSession.FallbackFolder, Does.EndWith(Path.Combine("rpg-game", "playtest-logs")));
+        }
+
+        // ---------- the Game Logs folder (owner, #8) ----------
+
+        /// <summary>The logs go in "Game Logs" in the game's own folder: next to rpg-game.exe, the parent of its Data folder.</summary>
+        [Test]
+        public void TheLogFolder_IsGameLogs_NextToTheGame()
+        {
+            string gameFolder = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            Assert.That(PlaytestSession.GameFolder, Is.EqualTo(gameFolder));
+            Assert.That(PlaytestSession.GameLogsFolder, Is.EqualTo(Path.Combine(gameFolder, "Game Logs")));
+        }
+
+        [Test]
+        public void TheFolderChoice_IsGameLogsWhenItCanBeWritten_ElseTheFallbackWithAWarning()
+        {
+            Assert.That(PlaytestSession.ChooseFolder(@"C:\game\Game Logs", @"C:\fallback", _ => true), Is.EqualTo(@"C:\game\Game Logs"));
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Can't write the playtest log next to the game"));
+            Assert.That(PlaytestSession.ChooseFolder(@"C:\game\Game Logs", @"C:\fallback", _ => false), Is.EqualTo(@"C:\fallback"));
+        }
+
+        /// <summary>The check makes nothing: no Game Logs folder until a log is written, and no file left behind.</summary>
+        [Test]
+        public void CheckingWhetherTheFolderCanBeWritten_LeavesNothingBehind()
+        {
+            Directory.CreateDirectory(_folder); // the "game folder"
+            string gameLogs = Path.Combine(_folder, "Game Logs");
+            Assert.That(PlaytestSession.CanWriteTo(gameLogs), Is.True, "A temporary folder can be written");
+            Assert.That(Directory.Exists(gameLogs), Is.False, "The check made the folder");
+            Assert.That(Directory.GetFileSystemEntries(_folder), Is.Empty, "The check left a file behind");
+
+            Directory.CreateDirectory(gameLogs); // it exists already: checked inside it
+            Assert.That(PlaytestSession.CanWriteTo(gameLogs), Is.True);
+            Assert.That(Directory.GetFileSystemEntries(gameLogs), Is.Empty, "The check left a file behind");
+        }
+
+        [Test]
+        public void AFolderThatCantBeMade_CantBeWritten()
+        {
+            Assert.That(PlaytestSession.CanWriteTo(Path.Combine(_folder, "missing", "Game Logs")), Is.False, "Its parent doesn't exist");
+            Directory.CreateDirectory(_folder);
+            string file = Path.Combine(_folder, "a-file");
+            File.WriteAllText(file, "x");
+            Assert.That(PlaytestSession.CanWriteTo(Path.Combine(file, "Game Logs")), Is.False, "Its parent is a file");
+        }
+
+        /// <summary>
+        /// The first screen names the folder actually used: "the Game Logs folder next to the game" when it is that one, the
+        /// full path when it is the fallback (or any other folder).
+        /// </summary>
+        [Test]
+        public void TheFirstScreen_NamesTheFolderActuallyUsed()
+        {
+            string gameLogs = @"C:\Games\rpg-game-0.1.0-win64\Game Logs";
+            Assert.That(PlaytestConsent.WhereItIs(gameLogs, gameLogs), Is.EqualTo("the Game Logs folder next to the game"));
+            Assert.That(PlaytestConsent.WhereItIs(gameLogs + @"\", gameLogs), Is.EqualTo(PlaytestConsent.GameLogsDescription));
+            const string fallback = @"C:\Users\someone\AppData\LocalLow\vomicz\rpg-game\playtest-logs";
+            Assert.That(PlaytestConsent.WhereItIs(fallback, gameLogs), Is.EqualTo(fallback));
+            Assert.That(PlaytestConsent.Body(PlaytestConsent.WhereItIs(fallback, gameLogs)), Does.Contain("Where it is: " + fallback));
+
+            // In this run (no test folder): whichever folder was chosen, the text names it.
+            PlaytestSession.FolderOverride = null;
+            string expected = PlaytestSession.UsesFallback ? PlaytestSession.Folder : PlaytestConsent.GameLogsDescription;
+            Assert.That(PlaytestSession.FolderForDisclaimer, Is.EqualTo(expected));
+            Assert.That(PlaytestSession.Folder, Is.EqualTo(PlaytestSession.UsesFallback ? PlaytestSession.FallbackFolder : PlaytestSession.GameLogsFolder));
+            Assert.That(Directory.Exists(PlaytestSession.GameLogsFolder) && Directory.GetFiles(PlaytestSession.GameLogsFolder).Length > 0,
+                Is.False, "Choosing the folder must not write a log");
+        }
+
+        /// <summary>With the log off, the Game Logs folder is never made.</summary>
+        [Test]
+        public void WithTheLogOff_NoGameLogsFolderIsMade()
+        {
+            PlaytestSession.FolderOverride = Path.Combine(_folder, "Game Logs");
+            PlaytestSession.Decline();
+            PlaytestSession.Record("Noted", "after 'off'");
+            Assert.That(Directory.Exists(PlaytestSession.FolderOverride), Is.False);
+
+            PlaytestSession.ResetForTests();
+            PlaytestSession.FolderOverride = Path.Combine(_folder, "Game Logs");
+            PlaytestLog log = PlaytestSession.Begin("0.1.0+test");
+            Assert.That(log, Is.Not.Null);
+            Assert.That(Directory.Exists(PlaytestSession.FolderOverride), Is.True, "Made with the first log");
         }
 
         /// <summary>Owner, PR #34: the build starts as a borderless full-screen window at native resolution; Alt+Enter gives a window.</summary>
@@ -176,9 +261,12 @@ namespace RpgGame.Tests.EditMode
             Assert.That(text, Does.Contain("version 0.1.0+abc1234"));
             foreach (string control in new[] { "Left click", "Click an object", "Mouse wheel", "[J]", "Present", "[Esc]", "[Alt+Enter]", "Quit Game" })
                 Assert.That(text, Does.Contain(control), $"HOW-TO-PLAY should explain: {control}");
-            string folder = PlaytestConsent.FolderForReadme("SomeCompany", "rpg-game");
-            Assert.That(folder, Is.EqualTo(@"%USERPROFILE%\AppData\LocalLow\SomeCompany\rpg-game\playtest-logs"));
-            Assert.That(text, Does.Contain(PlaytestConsent.Body(folder)), "The same disclaimer as on the first screen");
+            // #8: the usual folder, named as the first screen names it, and where the log goes when that can't be written.
+            Assert.That(text, Does.Contain(PlaytestConsent.Body(PlaytestConsent.GameLogsDescription)),
+                "The same disclaimer as on the first screen");
+            Assert.That(text, Does.Contain("Where it is: the Game Logs folder next to the game"));
+            Assert.That(text, Does.Contain(PlaytestConsent.FallbackNote("SomeCompany", "rpg-game")));
+            Assert.That(text, Does.Contain(@"%USERPROFILE%\AppData\LocalLow\SomeCompany\rpg-game\playtest-logs"));
         }
 
         [Test]

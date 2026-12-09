@@ -67,10 +67,30 @@ from inside the game (its first screen, at the size and full-screen mode it star
 **First screen and playtest log:** `PlaytestConsentUi` shows only in a built game (not in the editor, not in batch mode,
 not after "Start again"). To see it in the editor, set `PlaytestConsentUi.ShowInEditor = true` before the scene starts
 (the PlayMode `PlaytestConsentTests` do). The log is written only after **Play with the log on**; editor play never
-writes one. `PlaytestBuildTests` (EditMode) checks the version file, the log's format and opt-out, and that
-HOW-TO-PLAY.txt has the same disclaimer as the first screen and names nothing from the case.
+writes one. It goes to `Game Logs` next to the exe, or the LocalLow fallback when that can't be written (#8; see
+[Releasing.md](Releasing.md#the-playtest-log)). `PlaytestBuildTests` (EditMode) checks the version file, the log's format and opt-out,
+the folder choice and its fallback (`ChooseFolder`, `CanWriteTo` making nothing), that the first screen names the folder
+actually used, that no Game Logs folder is made with the log off, and that HOW-TO-PLAY.txt has the same disclaimer as
+the first screen, the fallback note, and names nothing from the case.
 
 **Intro screens (#36):** after the first screen is answered, `IntroScreensUi` (on the same canvas) shows the screens in `IntroText` in order (who you are, the world and magic, how spells are cast, the case, the controls), with Next (Space, Enter; "Begin" on the last), Back (Backspace, Left arrow; not on the first) and "Skip the introduction" (Esc); the game's keys stay off until they end, and the log records "Introduction: read to the end" or "Introduction: skipped at 2 of 5 (The world and magic)". Like the first screen, they never show in the editor unless `ShowInEditor`, in batch mode or after "Start again"; the smoke test's `-smoketest-talk/-walk/-use` answer the first screen and skip them. **Credits** (owner, PR #37): `CreditsUi` (its own canvas, over everything) shows `GameCredits`, opened by the Credits button on the first screen and on the ending; the window underneath hides, and Back (Esc, Backspace) brings it back. `IntroScreensTests` (EditMode) checks the order, Next, Back and Skip, the log line, that every world term used in play is explained, that the intro uses the Close the case panel's own words (set to go off on its own, set it off, weakness, spell), that no player-facing text (intro, credits, HOW-TO-PLAY, Yarn lines, case data) says "working", that the controls are HOW-TO-PLAY's word for word, the credits, and that no screen names anything from the case (people, topics, endings, clue ids) or a banned word (rug, heart, chalk, brush, floor, how far, …). `PlaytestConsentTests` (PlayMode) drives them in the scene, and the credits from the first screen and the ending; `CaptureIntroScreensInPlayMode` writes `036-Intro-1.png` … `-5.png`.
+
+## Visible traces, item models, hover labels, the "nothing left" hint (#8, M6)
+
+Every thing a container lists (decoys too) has a model marked with `ItemModel` (its action's id), built by
+`FirstCaseSceneBuilder.Items.cs` from KayKit models and primitives in flat colours (`Art/Placeholder/M_Item_*`); the
+traces differ only in how they look: the back sill's herbs and the kitchen herbs use a copy of the KayKit atlas with
+its greens turned brown (`T_Trace_*`), the inkstand and the bread tinted copies (`M_Trace_*`). The hover label is the
+object's `DisplayName`, the same as its window's title, in the windows' colour and the one text size, kept on screen.
+Once every clue and every skill finding is found (`CaseState.HasFoundEverything`), the event's "Journal updated"
+notification gets a second line with the case's `EverythingFoundText`, the same line sits at the top of the journal's
+notes, and the playtest log records "Journal: Nothing left to find: …" once.
+`FirstCaseVisibleTracesTests` (PlayMode) checks that every listed thing has a visible model of a similar size, the
+withered herbs look different from the healthy ones, the hover label equals the window title for every object (and the
+name people talk as), the label stays on screen, and the hint appears only with the last find and is logged once;
+`EverythingFoundTests` (EditMode) that every clue can be found in one run, that with any one clue or a skill finding
+missing it isn't everything, and that the text counts and names nothing. `ScreenshotCapture.CaptureTracesInPlayMode`
+writes `008-Study.png`, `008-StudyRugLifted.png`, `008-Kitchen.png` and `008-Yard.png` (1920×1080, default camera).
 
 ## Rebuilding the FirstCase scene
 

@@ -20,7 +20,8 @@ namespace RpgGame.Playtest
                 "CONTROLS\n" +
                 IntroText.ControlsPlainText() + "\n\n" +
                 "THE PLAYTEST LOG\n" +
-                PlaytestConsent.Body(PlaytestConsent.FolderForReadme(company, product)) + "\n";
+                PlaytestConsent.Body(PlaytestConsent.GameLogsDescription) + "\n\n" +
+                PlaytestConsent.FallbackNote(company, product) + "\n";
             return body.Replace("\n", nl);
         }
     }

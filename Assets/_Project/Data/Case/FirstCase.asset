@@ -38,6 +38,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 16ae026db6864f8cbd23a86895d72873, type: 2}
   - {fileID: 11400000, guid: f0794fd9fc3142c5a690ccd6196e96a4, type: 2}
   - {fileID: 11400000, guid: 358c21ed530947c5a6a42518d83bd72e, type: 2}
+  EverythingFoundText: You have seen everything there is to find here. When you are ready, close the case at the gate.
   Topics:
   - Id: herbs_back_window
     Title: "The herbs on the back windowsill"

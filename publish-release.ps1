@@ -55,6 +55,11 @@ $lastBuild = Join-Path $PSScriptRoot 'Builds\last-build.txt'   # the staging fol
 $howTo = if (Test-Path $lastBuild) { Join-Path (Get-Content $lastBuild -Raw).Trim() 'HOW-TO-PLAY.txt' } else { '' }
 $built = if (Test-Path $howTo) { [regex]::Match((Get-Content $howTo -Raw), 'version (\S+)').Groups[1].Value } else { '' }
 if ($built -ne "$version+$short") { Stop-Release "The build is version '$built', not $version+$short (HEAD). Rebuild from a clean main with .\run-unity.ps1 -Build." }
+# A tester's zip never contains someone's playtest logs (#8: the Game Logs folder next to the exe).
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+try { $logs = @($archive.Entries | Where-Object { $_.FullName -match '(^|/)Game Logs/' }) } finally { $archive.Dispose() }
+if ($logs.Count -gt 0) { Stop-Release "$zip contains a Game Logs folder ($($logs.Count) files). Rebuild with .\run-unity.ps1 -Build." }
 
 Write-Host "Ready: tag $tag on $short, release '$name' with $zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB)."
 Write-Host "Release notes:`n$notes`n"

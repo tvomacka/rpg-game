@@ -60,6 +60,27 @@ namespace RpgGame.Investigation
             return false;
         }
 
+        /// <summary>
+        /// Everything there is to find in the case has been found (#8, M6: the journal's "nothing left to find" hint): every
+        /// clue, optional ones and side-by-side entries included, and every skill finding. False without a case or clues.
+        /// Only ever a yes or no: nothing says how much is left.
+        /// </summary>
+        public bool HasFoundEverything
+        {
+            get
+            {
+                if (Definition?.Clues == null || Definition.Clues.Count == 0) return false;
+                foreach (ClueDefinition clue in Definition.Clues)
+                {
+                    if (clue == null) continue;
+                    if (!HasClue(clue)) return false;
+                    if (clue.Check.HasCheck && !HasFinding(clue)) return false;
+                }
+
+                return true;
+            }
+        }
+
         public bool HasClue(string id) => id != null && _foundIds.Contains(id);
         public bool HasClue(ClueDefinition clue) => clue != null && HasClue(clue.Id);
 

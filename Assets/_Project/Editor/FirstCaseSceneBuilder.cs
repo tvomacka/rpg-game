@@ -33,7 +33,7 @@ namespace RpgGame.Editor
     /// The scene is an output of this script — hand edits are lost on rebuild.
     /// Batch mode: Unity.exe -batchmode -projectPath . -executeMethod RpgGame.Editor.FirstCaseSceneBuilder.BuildFromCommandLine
     /// </summary>
-    public static class FirstCaseSceneBuilder
+    public static partial class FirstCaseSceneBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/FirstCase.unity";
         private const string SceneDataFolder = "Assets/_Project/Scenes/FirstCase";
@@ -414,7 +414,9 @@ namespace RpgGame.Editor
                     Item("letters", "Look at the letters", "A small stack of business letters about orders and deliveries of cloth. Their edges are dry and brittle."),
                     Item("candle", "Look at the candle stub", "A tallow candle burnt down to a stub in a clay holder. The wax has cracked across the top.")),
                 interactionPoint: new Vector3(-3.9f, 0f, 1.0f));
-            Place("Prop_Bookshelf", bookshelf.transform, Vector3.zero); // wall-mounted beside the desk
+            var items = new ItemMaterials(); // #8: every thing a container lists has a model (FirstCaseSceneBuilder.Items.cs)
+            // Wall-mounted beside the desk: a board with its books, letters and candle stub, all in view (#8).
+            BuildBookshelf(bookshelf.transform, NorthInner, items);
             GameObject deskModel = Place("Prop_Desk", desk.transform, Vector3.zero);
             deskModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f); // the kit's long table is 2.25 m: too big for the study
             float deskTop = PlaceholderArtBuilder.RendererBounds(deskModel).max.y;
@@ -422,15 +424,21 @@ namespace RpgGame.Editor
             ledger.transform.localRotation = Quaternion.Euler(0f, 20f, 90f); // lying flat on the desk
             ledger.transform.localScale = Vector3.one * 1.4f;
             SitOn(ledger, deskTop, top: false);
+            MarkItem(ledger, "ledger");
             GameObject inkstand = Place("Prop_Inkstand", desk.transform, new Vector3(-0.45f, 0f, 0.2f));
             inkstand.name = "Inkstand"; // named in the inkstand clue's affected objects
             SitOn(inkstand, deskTop, top: false);
+            Paint(inkstand, Tinted(inkstand, "Trace_TarnishedInkstand", new Color(0.42f, 0.38f, 0.24f))); // brass gone dark
+            MarkItem(inkstand, "inkstand_quill");
+            Quill(desk.transform, new Vector3(-0.2f, 0f, 0.15f), items);
+            RestOn(desk.transform.Find("Quill"), deskTop);
 
             // The heart drops: a model on the desk, reached through the desk's menu ("Look at the bottle"), not an
             // interactable of their own (owner, PR #33). Clicking the bottle clicks the desk.
             GameObject bottle = Place("Prop_HeartDrops", desk.transform, Vector3.zero);
             bottle.name = "HeartDrops";
             bottle.transform.position = new Vector3(DeskPosition.x + 0.65f, deskTop, DeskPosition.z - 0.3f);
+            MarkItem(bottle, "bottle");
 
             Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-2.95f, 0f, NorthInner), // between the shelf and the window
                 Definition("Study_Clock", "Wall clock", InteractionKind.Inspect,
@@ -449,7 +457,9 @@ namespace RpgGame.Editor
                         "The potted herbs are withered and brown, and their leaves crumble at a touch.", Clue("withered_herbs")),
                     Item("jug", "Look at the water jug", "A clay jug, half full of water for the plants.")),
                 interactionPoint: new Vector3(windowX + 0.3f, 0f, 1.0f)); // the desk stands under the window
-            PlantRow(plants.transform);
+            // The back sill's herbs are withered: the same pots as the front sill's, their greens turned a dry brown.
+            Material withered = Withered(LoadPrefab($"{PropPrefabs}/Prop_PlantPot_Small.prefab"), "Trace_WitheredHerbs");
+            SillRow(plants.transform, withered, sill => WaterJug(sill, items));
 
             // The front sill (the gate's side), on top of the low south wall between the front door and the kitchen: the
             // player compares. Named by where it is in the house, never by what it means (owner, PR #34).
@@ -460,7 +470,7 @@ namespace RpgGame.Editor
                     Item("herbs", "Look at the herbs", "The potted herbs are green and healthy.", Clue("healthy_herbs")),
                     Item("bird", "Look at the wooden bird", "A small bird carved from pale wood, worn smooth by handling.")),
                 interactionPoint: new Vector3(FrontSillX, 0f, -2.1f));
-            PlantRow(frontSill.transform);
+            SillRow(frontSill.transform, null, sill => WoodenBird(sill, items));
             // Owner (PR #20): it can also be looked at from the yard, through the window. An explicit second point, not a
             // fallback: the player uses whichever of the two is the shorter walk.
             AddExtraInteractionPoint(frontSill, "InteractionPoint_Outside", new Vector3(FrontSillX, 0f, -3.9f));
@@ -474,9 +484,32 @@ namespace RpgGame.Editor
                     Item("book", "Look at the prayer book", "A small prayer book, its pages soft and thumbed from use.")),
                 interactionPoint: new Vector3(-3.4f, 0f, -0.6f));
             GameObject table = Place("Prop_SideTable", sideTable.transform, Vector3.zero);
-            GameObject brush = Place("Prop_Hairbrush", sideTable.transform, new Vector3(0.05f, 0f, 0f), yaw: 35f);
-            brush.name = "Hairbrush";
-            SitOn(brush, PlaceholderArtBuilder.RendererBounds(table).max.y, top: false);
+            GameObject brush = Hairbrush(sideTable.transform, items); // #8: the size of the things beside it (was the kit's cutting board)
+            table.transform.localScale = new Vector3(1.3f, 1f, 1.2f); // room for three things side by side (#8)
+            Bounds tableBounds = PlaceholderArtBuilder.RendererBounds(table);
+            float tableTop = tableBounds.max.y;
+            // #8: the three things side by side along the table's long side, none hiding another from the camera.
+            bool alongZ = tableBounds.size.z >= tableBounds.size.x;
+            Vector3 Slot(float f) => alongZ
+                ? new Vector3(tableBounds.center.x, 0f, tableBounds.center.z + f * tableBounds.extents.z)
+                : new Vector3(tableBounds.center.x + f * tableBounds.extents.x, 0f, tableBounds.center.z);
+            void CentreOn(GameObject go, Vector3 slot)
+            {
+                Bounds b = PlaceholderArtBuilder.RendererBounds(go);
+                go.transform.position += new Vector3(slot.x - b.center.x, 0f, slot.z - b.center.z);
+                SitOn(go, tableTop, top: false);
+            }
+
+            CentreOn(brush, Slot(0f));
+            Handkerchief(sideTable.transform, Vector3.zero, items);
+            CentreOn(sideTable.transform.Find("Item_handkerchief").gameObject, Slot(0.62f));
+            GameObject prayerBook = Place("Prop_Ledger", sideTable.transform, Vector3.zero);
+            prayerBook.name = "PrayerBook";
+            prayerBook.transform.localRotation = Quaternion.Euler(0f, -10f, 90f); // lying flat, like the ledger
+            prayerBook.transform.localScale = Vector3.one * 0.65f; // small: a prayer book, not a ledger
+            Paint(prayerBook, Tinted(prayerBook, "Item_PrayerBook", new Color(0.5f, 0.22f, 0.2f))); // a dark cover, not the ledger's
+            CentreOn(prayerBook, Slot(-0.62f));
+            MarkItem(prayerBook, "book");
 
             // The rug lies over the circle (#30). Looking at it shows it askew, with powder at its edge. Presenting "The rug"
             // or "The dust on Hollen's boots" to it unlocks "Lift the rug", which folds it back (towards the door) and
@@ -539,9 +572,22 @@ namespace RpgGame.Editor
             GameObject bread = Place("Prop_Bread", shelf.transform, new Vector3(-0.4f, 0f, 0.375f));
             bread.name = "Bread";
             FitOnShelf(bread, shelves, shelfY);
+            Paint(bread, Tinted(bread, "Trace_MouldyBread", new Color(0.62f, 0.74f, 0.56f))); // furred grey-green
+            MouldOn(bread, items);
+            MarkItem(bread, "bread");
             GameObject herbs = Place("Prop_Herbs", shelf.transform, new Vector3(0.3f, 0f, 0.375f), yaw: 60f);
             herbs.name = "Herbs";
             FitOnShelf(herbs, shelves, shelfY);
+            Paint(herbs, Withered(herbs, "Trace_DriedHerbs")); // dried to dust
+            MarkItem(herbs, "herbs");
+            // The salt crock and the jars stand on the other board: the draw took from the one shelf of bread and herbs.
+            float upperY = ClosestSurface(shelves, shelfLine, shelfY + 0.6f);
+            if (Mathf.Abs(upperY - shelfY) < 0.2f)
+                throw new InvalidOperationException($"Prop_KitchenShelves has no second board above {shelfY:0.00}.");
+            SaltCrock(shelf.transform, new Vector3(-0.35f, 0f, 0.375f), items);
+            FitOnShelf(shelf.transform.Find("Item_salt").gameObject, shelves, upperY);
+            Jars(shelf.transform, new Vector3(0.25f, 0f, 0.375f), items);
+            FitOnShelf(shelf.transform.Find("Item_jars").gameObject, shelves, upperY);
 
             // Yard.
             Interactable brazier = MakeInteractable("Yard_Brazier", props, new Vector3(-7f, 0f, -5f),
@@ -599,14 +645,6 @@ namespace RpgGame.Editor
                 h < 0 || h > 23 || m < 0 || m > 59)
                 throw new InvalidOperationException($"Clue '{clock.Id}' needs a '{StoppedAtFact}' fact like \"21:40\", has \"{value}\".");
             return (h, m);
-        }
-
-        /// <summary>Three potted plants in a row along a sill (local +x).</summary>
-        private static void PlantRow(Transform sill)
-        {
-            Place("Prop_PlantPot_Small", sill, new Vector3(-0.38f, 0f, 0f));
-            Place("Prop_PlantPot_Large", sill, Vector3.zero).transform.localScale = Vector3.one * 0.6f;
-            Place("Prop_PlantPot_Small", sill, new Vector3(0.38f, 0f, 0f), yaw: 40f);
         }
 
         /// <summary>
@@ -1284,6 +1322,9 @@ namespace RpgGame.Editor
 
             Text empty = UiText("EmptyHint", content, font, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
             empty.text = "Nothing noted yet. Inspect things and talk to people.";
+            // #8: once everything in the case has been found, a plain line at the top of the notes says so.
+            Text everythingFound = UiText("EverythingFound", content, font, FontStyle.Italic, gold);
+            everythingFound.gameObject.SetActive(false);
 
             // Close the case (M5): at the bottom of the journal, whichever tab is shown.
 
@@ -1323,6 +1364,7 @@ namespace RpgGame.Editor
             SetRef(journal, "_entryParent", content);
             SetRef(journal, "_entryTemplate", entryView);
             SetRef(journal, "_emptyHint", empty.gameObject);
+            SetRef(journal, "_everythingFoundText", everythingFound);
             SetRef(journal, "_openButton", openButton);
             SetRef(journal, "_closeButton", closeButton);
             SetRef(journal, "_notification", toast.gameObject);
@@ -2042,7 +2084,7 @@ namespace RpgGame.Editor
             UiStyle.Apply(canvasGo.GetComponent<CanvasScaler>()); // scales with the screen, like every UI canvas
 
             // Hover label: sized to its text, pivot at the bottom so it sits above the object. Never blocks clicks.
-            RectTransform label = UiPanel("HoverLabel", canvasGo.transform, new Color(0.08f, 0.08f, 0.1f, 1f), raycastTarget: false);
+            RectTransform label = UiPanel("HoverLabel", canvasGo.transform, UiStyle.PanelColor, raycastTarget: false); // the windows' colour (#8)
             label.pivot = new Vector2(0.5f, 0f);
             label.anchorMin = label.anchorMax = Vector2.zero;
             var labelLayout = label.gameObject.AddComponent<HorizontalLayoutGroup>();

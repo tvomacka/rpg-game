@@ -29,6 +29,12 @@ namespace RpgGame.Investigation
         [SerializeField] private Text _notificationText;
         [SerializeField, Min(0.5f)] private float _notificationSeconds = 3.5f;
 
+        [Header("Nothing left to find (#8, M6)")]
+        [Tooltip("At the top of the Notes tab once everything in the case has been found; hidden until then. Optional.")]
+        [SerializeField] private Text _everythingFoundText;
+        [Tooltip("How long the notification stays up when it also says that everything has been found.")]
+        [SerializeField, Min(0.5f)] private float _everythingFoundSeconds = 8f;
+
         [Header("Tabs (M4): Notes | Conversations")]
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("_notesTab")] private Button _notesTab;
         [SerializeField] private Button _conversationsTab;
@@ -67,6 +73,7 @@ namespace RpgGame.Investigation
         private InputAction _cancel;
         private float _notificationUntil;
         private bool _subscribed;
+        private bool _everythingFoundAnnounced;
         private (string Person, bool Enabled) _presentState; // what the Present buttons were last set for
         private readonly Dictionary<string, float> _conversationScroll = new(); // per person: where the tab was left
         private string _shownPerson; // whose history the Conversations tab shows now; null while it isn't shown
@@ -91,6 +98,15 @@ namespace RpgGame.Investigation
         public IReadOnlyList<string> HighlightedLineIds => _highlightedLines;
         /// <summary>How many "Journal updated" notifications have been shown (#29: one per event).</summary>
         public int NotificationCount => _notifications?.Count ?? 0;
+
+        /// <summary>
+        /// The "nothing left to find" line shows at the top of the Notes tab (#8): only once everything in the case has been
+        /// found (<see cref="CaseState.HasFoundEverything"/>).
+        /// </summary>
+        public bool IsEverythingFoundShown => _everythingFoundText != null && _everythingFoundText.gameObject.activeSelf;
+
+        /// <summary>The line's text, from the case data; empty while it isn't shown.</summary>
+        public string EverythingFoundText => IsEverythingFoundShown ? _everythingFoundText.text : string.Empty;
 
         private void Awake()
         {
@@ -172,6 +188,12 @@ namespace RpgGame.Investigation
         {
             if (_notifications != null && _notifications.Flush()) ShowNotification();
         }
+
+        /// <summary>The case's "nothing left to find" text, or null if it has none.</summary>
+        private string EverythingFoundMessage =>
+            _case != null && _case.Definition != null && !string.IsNullOrWhiteSpace(_case.Definition.EverythingFoundText)
+                ? _case.Definition.EverythingFoundText.Trim()
+                : null;
 
         /// <summary>
         /// What topics are presented to now: the person being talked to (#24), else the object whose action menu is
@@ -410,8 +432,21 @@ namespace RpgGame.Investigation
         {
             if (_notification == null || _notifications == null) return;
             _notificationText.text = _notifications.Text;
+            float seconds = _notificationSeconds;
+
+            // #8: the event that found the last thing also says, once, that there is nothing left to find. The same
+            // notification, a second line: no window of its own, nothing to dismiss.
+            if (!_everythingFoundAnnounced && _case != null && _case.State != null && _case.State.HasFoundEverything &&
+                EverythingFoundMessage is { } message)
+            {
+                _everythingFoundAnnounced = true;
+                _notificationText.text += "\n" + message;
+                seconds = Mathf.Max(seconds, _everythingFoundSeconds);
+                RpgGame.Playtest.PlaytestSession.Record("Journal", "Nothing left to find: " + message);
+            }
+
             _notification.SetActive(true);
-            _notificationUntil = Time.unscaledTime + _notificationSeconds;
+            _notificationUntil = Time.unscaledTime + seconds;
         }
 
         private void Rebuild()
@@ -433,6 +468,14 @@ namespace RpgGame.Investigation
             }
 
             if (_emptyHint != null) _emptyHint.SetActive(_entries.Count == 0);
+
+            if (_everythingFoundText != null)
+            {
+                string message = _case.State.HasFoundEverything ? EverythingFoundMessage : null;
+                _everythingFoundText.text = message ?? string.Empty;
+                _everythingFoundText.gameObject.SetActive(message != null);
+                _everythingFoundText.transform.SetAsFirstSibling(); // above the topics, where it is seen first
+            }
         }
     }
 }
