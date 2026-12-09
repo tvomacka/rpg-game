@@ -11,8 +11,8 @@ using UnityEngine.TestTools;
 namespace RpgGame.Tests.PlayMode
 {
     /// <summary>
-    /// Presenting journal topics (#24, #29) to Mira and Hollen, in the real FirstCase scene: the Present button and
-    /// dragging onto the dialogue window both start the person's reaction; contradictions are recorded once, as
+    /// Presenting journal topics (#24, #29) to Mira and Hollen, in the real FirstCase scene: dragging an entry (the whole
+    /// entry is the handle, owner PR #40) onto the dialogue window starts the person's reaction; contradictions are recorded once, as
     /// observations; irrelevant entries get fallbacks and, several in a row, end the talk (you can come back).
     /// </summary>
     public partial class FirstCaseDialogueTests
@@ -22,21 +22,23 @@ namespace RpgGame.Tests.PlayMode
         private const string ToldYouWhatIKnow = "I've told you what I know";
 
         [UnityTest, Timeout(60000)]
-        public IEnumerator ThePresentButton_StartsTheReaction_AndMarksTheEntryAsShown()
+        public IEnumerator DraggingAnEntry_StartsTheReaction_AndMarksTheEntryAsShown()
         {
             _case.Notice(_case.Definition.FindClue("brazier_papers"));
             _journal.Open();
             yield return null;
-            Assert.That(_journal.Entry("brazier_papers").IsPresentShown, Is.False, "Present shown with nobody to present to");
+            Assert.That(_journal.Entry("brazier_papers").HasPresentTarget, Is.False, "Presentable with nobody to present to");
 
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
             yield return null; // the journal follows the dialogue's state
             JournalEntryView entry = _journal.Entry("brazier_papers");
-            Assert.That(entry.IsPresentShown && entry.CanPresent, Is.True, "No pressable Present button while Hollen's questions are up");
+            Assert.That(entry.HasPresentTarget && entry.CanPresent, Is.True, "Not presentable while Hollen's questions are up");
+            Assert.That(entry.DragSource.Background.color, Is.EqualTo(PresentDragSource.HandleColor), "The entry doesn't look draggable");
             Assert.That(entry.IsMarkedPresented, Is.False);
+            Assert.That(entry.GetComponentsInChildren<UnityEngine.UI.Button>(true), Is.Empty, "A journal entry still has a button to click by mistake");
 
-            Assert.That(entry.ClickPresent(), Is.True);
+            Assert.That(DragOntoDialogue(entry.DragSource, Centre((RectTransform)entry.transform)), Is.True, "The drop didn't present the entry");
             yield return UntilReactionStarts();
             yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("going through the ashes"));
             Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "The papers in the brazier"), "Presenting isn't in the history");
@@ -47,12 +49,14 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             entry = _journal.Entry("brazier_papers");
             Assert.That(entry.IsMarkedPresented, Is.True, "Not marked as shown to Hollen");
-            Assert.That(entry.PresentButton.GetComponentInChildren<UnityEngine.UI.Text>().text, Does.Contain(JournalEntryView.PresentedMark));
+            Assert.That(entry.Title, Does.Contain(JournalEntryView.PresentedMark));
             Assert.That(entry.CanPresent, Is.True, "A shown entry can be shown again");
 
             yield return Choose("That's all for now");
             yield return UntilEnded();
-            Assert.That(_journal.Entry("brazier_papers").IsPresentShown, Is.False, "Present still shown after the talk");
+            Assert.That(_journal.Entry("brazier_papers").HasPresentTarget, Is.False, "Still presentable after the talk");
+            Assert.That(_journal.Entry("brazier_papers").DragSource.Background.color.a, Is.Zero, "Still looks draggable after the talk");
+            Assert.That(_journal.Entry("brazier_papers").Title, Does.Not.Contain(JournalEntryView.PresentedMark), "(shown) with nobody to show to");
 
             // To someone else, it hasn't been shown.
             yield return Talk("NPC_Mira");
@@ -74,11 +78,90 @@ namespace RpgGame.Tests.PlayMode
 
             PresentDragSource source = _journal.Entry("hairbrush").DragSource;
             Assert.That(source, Is.Not.Null, "Journal entries can't be dragged");
+            Assert.That(DragOntoDialogue(source, RectTransformUtility.WorldToScreenPoint(null, source.transform.position)), Is.True,
+                "The drop didn't present the entry");
+            yield return UntilReactionStarts();
+
+            yield return UntilLine(() => _ui.Speaker == "Mira" && _ui.LineText.StartsWith("His brush?"));
+            Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "Aldric's hairbrush"));
+        }
+
+        /// <summary>
+        /// Owner (PR #40): the whole note is the handle. A pointer anywhere on the entry (its title, its lines, the margin
+        /// around them) lands on the entry's drag handle, and a drag started there presents it; a click without a drag
+        /// does nothing to the conversation.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator ADragStartedAnywhereOnTheEntry_PresentsIt_AndAClickDoesNothing()
+        {
+            _case.Notice(_case.Definition.FindClue("picked_hairbrush"));
+            yield return Talk("NPC_Mira");
+            yield return UntilOptions();
+            _journal.Open();
+            yield return null;
+            yield return null;
+
+            JournalEntryView entry = _journal.Entry("hairbrush");
+            var row = (RectTransform)entry.transform;
+            Vector3[] c = new Vector3[4];
+            row.GetWorldCorners(c); // overlay canvas: world is screen
+            var title = (RectTransform)entry.GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Title").transform;
+            var body = (RectTransform)entry.GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Body").transform;
+            var points = new Dictionary<string, Vector2>
+            {
+                ["the title"] = Centre(title),
+                ["the lines"] = Centre(body),
+                ["the left margin"] = new Vector2(c[0].x + 3f, (c[0].y + c[1].y) / 2f),
+                ["the bottom right corner"] = new Vector2(c[2].x - 3f, c[0].y + 3f),
+            };
+
+            // Every point lands on the entry's handle: the UI raycast's first hit is the entry or inside it, and its drag
+            // goes to the entry's PresentDragSource.
+            foreach (KeyValuePair<string, Vector2> p in points)
+            {
+                var data = new PointerEventData(EventSystem.current) { position = p.Value };
+                var hits = new List<RaycastResult>();
+                EventSystem.current.RaycastAll(data, hits);
+                if (hits.Count == 0)
+                {
+                    // Batch mode without graphics may have no screen to raycast against: then check what the raycast would
+                    // find, the entry's own background covering its whole rect.
+                    Assert.That(Screen.width * Screen.height, Is.LessThan(64 * 64), $"Nothing under {p.Key} on a {Screen.width}x{Screen.height} screen");
+                    Assert.That(entry.DragSource.Background.raycastTarget && entry.DragSource.Background.rectTransform == row, Is.True,
+                        "The entry has no background over its whole rect for the pointer to hit");
+                    continue;
+                }
+
+                GameObject handler = ExecuteEvents.GetEventHandler<IBeginDragHandler>(hits[0].gameObject);
+                Assert.That(handler, Is.SameAs(entry.DragSource.gameObject), $"A drag on {p.Key} ({hits[0].gameObject.name}) doesn't drag the entry");
+            }
+
+            // A click on the entry does nothing to the conversation.
+            var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, position = points["the lines"] };
+            ExecuteEvents.ExecuteHierarchy(entry.gameObject, click, ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.ExecuteHierarchy(entry.gameObject, click, ExecuteEvents.pointerUpHandler);
+            ExecuteEvents.ExecuteHierarchy(entry.gameObject, click, ExecuteEvents.pointerClickHandler);
+            yield return null;
+            yield return null;
+            Assert.That(_ui.IsWaitingOnOptions, Is.True, "A click on the entry changed the conversation");
+            Assert.That(entry.IsMarkedPresented, Is.False, "A click on the entry presented it");
+
+            // A drag from the bottom right corner, the farthest from the text, presents it.
+            Assert.That(DragOntoDialogue(entry.DragSource, points["the bottom right corner"]), Is.True, "A drag from the entry's corner didn't present it");
+            yield return UntilReactionStarts();
+            yield return UntilLine(() => _ui.Speaker == "Mira" && _ui.LineText.StartsWith("His brush?"));
+        }
+
+        /// <summary>
+        /// Drags <paramref name="source"/> from <paramref name="from"/> and drops it where the UI raycast finds the dialogue
+        /// window; whether the drop presented it.
+        /// </summary>
+        private bool DragOntoDialogue(PresentDragSource source, Vector2 from)
+        {
             var panel = (RectTransform)_ui.GetComponentInChildren<PresentDropTarget>(true).transform;
             Vector3[] corners = new Vector3[4];
             panel.GetWorldCorners(corners); // overlay canvas: world is screen
             Vector2 over = Vector2.Lerp(corners[1], corners[2], 0.75f) + new Vector2(0f, -(corners[1].y - corners[0].y) * 0.3f);
-            Vector2 from = RectTransformUtility.WorldToScreenPoint(null, source.transform.position);
 
             var data = new PointerEventData(EventSystem.current)
             {
@@ -108,11 +191,14 @@ namespace RpgGame.Tests.PlayMode
 
             ExecuteEvents.ExecuteHierarchy(under, data, ExecuteEvents.dropHandler);
             ExecuteEvents.Execute(source.gameObject, data, ExecuteEvents.endDragHandler);
-            Assert.That(_ui.GetComponentInChildren<PresentDropTarget>(true).LastDropPresented, Is.True, "The drop didn't present the entry");
-            yield return UntilReactionStarts();
+            return _ui.GetComponentInChildren<PresentDropTarget>(true).LastDropPresented;
+        }
 
-            yield return UntilLine(() => _ui.Speaker == "Mira" && _ui.LineText.StartsWith("His brush?"));
-            Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "Aldric's hairbrush"));
+        private static Vector2 Centre(RectTransform rect)
+        {
+            Vector3[] c = new Vector3[4];
+            rect.GetWorldCorners(c); // overlay canvas: world is screen
+            return (c[0] + c[2]) / 2f;
         }
 
         /// <summary>
@@ -256,7 +342,7 @@ namespace RpgGame.Tests.PlayMode
                 yield return UntilOptions();
                 _journal.Open();
                 yield return null;
-                Assert.That(_journal.Entry("brazier_papers").ClickPresent(), Is.True);
+                Assert.That(_journal.Present("brazier_papers"), Is.True);
                 yield return UntilReactionStarts();
                 yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("going through the ashes"));
                 yield return null; // layout settles
@@ -335,7 +421,7 @@ namespace RpgGame.Tests.PlayMode
         private RectTransform JournalPanel() =>
             (RectTransform)_journal.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "JournalPanel");
 
-        /// <summary>Presents an entry the way both the button and a drop do, and waits for the reaction to start.</summary>
+        /// <summary>Presents an entry the way a drop does, and waits for the reaction to start.</summary>
         private IEnumerator PresentEntry(string topicId)
         {
             Assert.That(_ui.CanPresent, Is.True, "Can't present now; options: " + string.Join(" | ", _ui.OptionTexts));

@@ -6,9 +6,10 @@ using UnityEngine.UI;
 namespace RpgGame.Dialogue
 {
     /// <summary>
-    /// A journal entry that can be dragged onto the dialogue window to present it (#24). While presenting isn't
-    /// possible, drags go to the list's ScrollRect as usual, so the list still scrolls by dragging. While dragging, a
-    /// small label with the entry's title follows the pointer; it never blocks the drop.
+    /// A journal entry that can be dragged onto the dialogue window to present it (#24); the whole entry is the handle
+    /// (<see cref="Background"/>). A click without a drag does nothing. While presenting isn't possible, drags go to the
+    /// list's ScrollRect as usual, so the list still scrolls by dragging. While dragging, a small label with the entry's
+    /// title follows the pointer; it never blocks the drop.
     /// </summary>
     public sealed class PresentDragSource : MonoBehaviour,
         IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
@@ -31,6 +32,31 @@ namespace RpgGame.Dialogue
             Title = title;
             _canPresent = canPresent;
         }
+
+        /// <summary>How the entry looks while it can be dragged somewhere to present it: a faint card behind it.</summary>
+        public static readonly Color HandleColor = new(0.3f, 0.24f, 0.14f, 0.55f);
+
+        private Image _background;
+
+        /// <summary>
+        /// The background over the entry's whole rect. It is what the pointer hits (the entry's texts aren't raycast
+        /// targets), so a drag started anywhere on the entry starts here (owner, PR #40: the whole note is the handle).
+        /// Clear when there is nothing to present to; a drag then scrolls the list as before.
+        /// </summary>
+        public Image Background
+        {
+            get
+            {
+                if (_background != null) return _background;
+                if (!TryGetComponent(out _background)) _background = gameObject.AddComponent<Image>();
+                _background.raycastTarget = true;
+                _background.color = Color.clear;
+                return _background;
+            }
+        }
+
+        /// <summary>The entry reads as a handle (a faint card) while there is someone or something to present to.</summary>
+        public void ShowAsHandle(bool presentable) => Background.color = presentable ? HandleColor : Color.clear;
 
         private ScrollRect Scroll => _scroll != null ? _scroll : _scroll = GetComponentInParent<ScrollRect>(true);
 

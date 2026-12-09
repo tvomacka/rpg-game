@@ -50,7 +50,7 @@ namespace RpgGame.Investigation
         [SerializeField] private GameObject _noConversationsHint;
 
         [Header("Presenting (#24)")]
-        [Tooltip("The dialogue window entries are presented to. Optional: without it there are no Present buttons.")]
+        [Tooltip("The dialogue window entries are presented to. Optional: without it entries are never presented.")]
         [SerializeField] private RpgGame.Dialogue.DialogueUi _dialogueUi;
         [Tooltip("Objects' action menus (#30): topics can be presented to the open object. Optional.")]
         [SerializeField] private RpgGame.Interaction.PlayerInteractor _objectMenu;
@@ -74,7 +74,7 @@ namespace RpgGame.Investigation
         private float _notificationUntil;
         private bool _subscribed;
         private bool _everythingFoundAnnounced;
-        private (string Person, bool Enabled) _presentState; // what the Present buttons were last set for
+        private (string Person, bool Enabled) _presentState; // what the entries were last set for
         private readonly Dictionary<string, float> _conversationScroll = new(); // per person: where the tab was left
         private string _shownPerson; // whose history the Conversations tab shows now; null while it isn't shown
 
@@ -177,7 +177,7 @@ namespace RpgGame.Investigation
                 _notifications?.Expire();
             }
 
-            // A conversation opened or closed, or its question menu came up or went: the Present buttons follow.
+            // A conversation opened or closed, or its question menu came up or went: the entries follow.
             if (CurrentPresentState() != _presentState) RefreshPresent();
         }
 
@@ -210,7 +210,7 @@ namespace RpgGame.Investigation
         private (string Person, bool Enabled) CurrentPresentState() =>
             CurrentTarget() is { } t ? (t.PresentTo, t.CanPresent) : (null, false);
 
-        /// <summary>Present buttons on every entry while a conversation is open; "(shown)" on those already presented to that person.</summary>
+        /// <summary>Every entry a handle to drag while a conversation is open; "(shown)" on those already presented to that person.</summary>
         private void RefreshPresent()
         {
             _presentState = CurrentPresentState();
@@ -229,7 +229,7 @@ namespace RpgGame.Investigation
         {
             (string person, bool enabled) = _presentState;
             bool presented = person != null && CurrentTarget() is { } t && t.IsPresented(e.TopicId);
-            e.SetPresent(person != null, enabled, presented, id => Present(id));
+            e.SetPresent(person != null, enabled, presented);
         }
 
         /// <summary>Presents a topic to the person being talked to (#24, #29) or the open object (#30). False if that isn't possible right now.</summary>
@@ -387,12 +387,12 @@ namespace RpgGame.Investigation
                     _personButtons.Add(b);
                 }
 
-            // While talking, a line that recorded something can be presented from here too (its noted entry).
+            // While talking, a line that recorded something can be dragged from here too, to present its noted entry.
             if (_history != null && _dialogue != null)
             {
                 bool inPlace = _shownPerson != null && _shownPerson == SelectedPerson;
                 _history.Show(SelectedPerson != null ? _dialogue.Log.History(SelectedPerson) : null, ShowNote, false,
-                    _presentState.Person != null ? (System.Action<string>)(id => Present(id)) : null, _presentState.Enabled);
+                    _presentState.Person != null, _presentState.Enabled);
                 if (!inPlace && SelectedPerson != null)
                 {
                     if (ConversationScroll(SelectedPerson) is { } y) _history.SetScrollOffset(y);

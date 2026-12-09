@@ -65,7 +65,10 @@ folder and says where the fallback is. The build's zip never contains a `Game Lo
 out when it zips, and `publish-release.ps1` refuses a zip that has one, so a tester never gets someone else's logs.
 The log holds the version, then one line per event with the local time and the time since the start: notes
 added to the journal, object actions, conversations and the questions asked, presentations, opening and leaving the
-Close the case panel, the final answer, the ending, "Start again" and quitting. **Play with the log off** writes
+Close the case panel, the final answer, the ending, "Start again" and quitting, and (owner, PR #40) every error or
+exception inside the game, with its stack trace (each distinct one at most 20 times, then counted). The header names
+Unity's own log of the run (Player.log), to match a crash the game couldn't record. The user folder is always written
+as `%USERPROFILE%`. **Play with the log off** writes
 nothing. Nothing is ever sent anywhere; the tester decides whether to send the file back. The text of the disclaimer
 lives in `PlaytestConsent` and is used for both the first screen and HOW-TO-PLAY.txt, so a new kind of logged event
 must be added there too.

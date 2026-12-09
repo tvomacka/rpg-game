@@ -16,8 +16,8 @@ namespace RpgGame.Tests.PlayMode
     {
         /// <summary>
         /// One recorded clue gives exactly one "noted" marker, in the dialogue window and on the journal's
-        /// Conversations tab, also while talking, when the tab adds a Present button beside it (that button was a
-        /// copy of the marker that kept the marker's label: two "noted" markers for one clue).
+        /// Conversations tab, also while talking, when its lines can be dragged to present (a Present button beside it was a
+        /// copy of the marker that once kept the marker's label: two "noted" markers for one clue; since PR #40 there is none).
         /// </summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator OneRecordedClue_GivesExactlyOneMarker_InBothHistories()
@@ -26,14 +26,14 @@ namespace RpgGame.Tests.PlayMode
             yield return UntilOptions();
             AssertOneMarkerPerClue(_ui.History, "the dialogue window");
 
-            _journal.ShowPerson("Mira"); // while still talking: the tab adds Present buttons
+            _journal.ShowPerson("Mira"); // while still talking: its noted lines can be dragged
             yield return Settle();
             ConversationHistoryView tab = _journal.ConversationHistory;
             AssertOneMarkerPerClue(tab, "the Conversations tab");
             ConversationEntryView marked = tab.Entries.Single(e => e.MarkerTopicIds.Count > 0);
-            Assert.That(marked.PresentButtons.Count, Is.EqualTo(1));
-            Assert.That(marked.LinkLabels(), Is.EqualTo(new[] { ConversationHistoryView.MarkerLabel, ConversationEntryView.PresentLabel }),
-                "The marker and the Present button must read differently");
+            Assert.That(marked.DragSource, Is.Not.Null, "The line that noted something can't be dragged to present it");
+            Assert.That(marked.LinkLabels(), Is.EqualTo(new[] { ConversationHistoryView.MarkerLabel }),
+                "One link per noted clue, and no Present button (owner, PR #40)");
         }
 
         /// <summary>
@@ -119,7 +119,6 @@ namespace RpgGame.Tests.PlayMode
             _journal.ShowTab(JournalUi.Tab.Notes);
             JournalEntryView papers = _journal.Entry("brazier_papers");
             Assert.That(papers.Title.Contains("[brazier_papers]"), Is.EqualTo(shown), $"Journal entry id {state}: \"{papers.Title}\"");
-            Assert.That(papers.PresentLabelText.Contains("→ brazier_papers"), Is.EqualTo(shown), $"Present target {state}");
             // Owner (PR #25): ids at the size of the text around them, never shrunk.
             Assert.That(papers.Title, Does.Not.Contain("<size"), "The entry's id is drawn at another size than its title");
             if (shown) Assert.That(papers.Title, Does.Match(@"^<color=[^>]+>\[brazier_papers\]</color> The papers in the brazier$"), "The id is a bracketed prefix");

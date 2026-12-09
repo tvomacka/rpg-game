@@ -1288,7 +1288,7 @@ namespace RpgGame.Editor
             notesTab.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(42f);
             conversationsTab.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(42f);
 
-            // Who or what a Present button presents to right now (owner, PR #33): the person talked to or the object used.
+            // Who or what a dragged entry is presented to right now (owner, PR #33): the person talked to or the object used.
             Text presentTarget = UiText("PresentTarget", panel, font, FontStyle.Italic, gold);
             presentTarget.gameObject.SetActive(false);
 
@@ -1333,28 +1333,21 @@ namespace RpgGame.Editor
             entry.transform.SetParent(content, false);
             var entryLayout = entry.GetComponent<VerticalLayoutGroup>();
             entryLayout.spacing = UiStyle.Px(6f);
+            entryLayout.padding = UiStyle.Pad(8, 8, 6, 6); // room for the card it shows while it can be presented
             entryLayout.childControlWidth = entryLayout.childControlHeight = true;
             entryLayout.childForceExpandWidth = true;
             entryLayout.childForceExpandHeight = false;
             Text entryTitle = UiText("Title", entry.transform, font, FontStyle.Bold, gold);
             Text entryBody = UiText("Body", entry.transform, font, FontStyle.Normal, paper);
-            // Present (#24): a small button under the text, shown only while talking; the entry can be dragged too.
-            var presentRow = new GameObject("PresentRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            presentRow.transform.SetParent(entry.transform, false);
-            var presentRowLayout = presentRow.GetComponent<HorizontalLayoutGroup>();
-            presentRowLayout.childControlWidth = presentRowLayout.childControlHeight = true;
-            presentRowLayout.childForceExpandWidth = presentRowLayout.childForceExpandHeight = false;
-            (Button present, Text presentLabel) = UiButton("Present", presentRow.transform, JournalEntryView.PresentLabel, font);
-            var presentSize = present.gameObject.AddComponent<LayoutElement>();
-            presentSize.preferredWidth = 250f;
-            presentSize.preferredHeight = UiStyle.Px(34f);
-            present.gameObject.SetActive(false);
+            // Present (#24): the whole entry is dragged onto the dialogue or object window (owner, PR #40: no Present
+            // button; a click never presents). Its background, over the whole entry, is what the pointer hits.
+            var entryBackground = entry.AddComponent<Image>();
+            entryBackground.color = Color.clear;
+            entryBackground.raycastTarget = true;
             var drag = entry.AddComponent<PresentDragSource>();
             var entryView = entry.AddComponent<JournalEntryView>();
             SetRef(entryView, "_title", entryTitle);
             SetRef(entryView, "_body", entryBody);
-            SetRef(entryView, "_presentButton", present);
-            SetRef(entryView, "_presentLabel", presentLabel);
             SetRef(entryView, "_drag", drag);
             entry.SetActive(false);
 
@@ -1726,6 +1719,11 @@ namespace RpgGame.Editor
             var restartSize = restart.gameObject.AddComponent<LayoutElement>();
             restartSize.preferredWidth = 280f;
             restartSize.preferredHeight = UiStyle.Px(58f);
+            // Exit (owner, PR #40): quits the game, with no question first, since the case is over.
+            (Button exit, _) = UiButton("Exit", restartRow.transform, CloseCaseUi.ExitLabel, font);
+            var exitSize = exit.gameObject.AddComponent<LayoutElement>();
+            exitSize.preferredWidth = 280f;
+            exitSize.preferredHeight = UiStyle.Px(58f);
             ending.gameObject.SetActive(false);
 
             var ui = canvasGo.AddComponent<CloseCaseUi>();
@@ -1747,6 +1745,7 @@ namespace RpgGame.Editor
             SetRef(ui, "_endingText", endingText);
             SetRef(ui, "_restartButton", restart);
             SetRef(ui, "_creditsButton", endingCredits);
+            SetRef(ui, "_exitButton", exit);
             SetRef(ui, "_credits", credits);
             backdrop.gameObject.SetActive(false);
             return ui;

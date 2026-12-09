@@ -38,7 +38,7 @@ namespace RpgGame.Dialogue
         // What was shown last, to redraw it when the debug view is switched.
         private IReadOnlyList<ConversationEntry> _lastHistory;
         private Action<JournalNote> _lastOnMarker;
-        private Action<string> _lastOnPresent;
+        private bool _lastPresentable;
         private bool _lastPresentEnabled;
 
         /// <summary>The lines shown, as plain text ("Mira: …", "You: …", "· · ·"), top to bottom.</summary>
@@ -81,7 +81,7 @@ namespace RpgGame.Dialogue
             if (_lastHistory == null) return;
             bool follow = _followNewest;
             float offset = ScrollOffset;
-            Show(_lastHistory, _lastOnMarker, false, _lastOnPresent, _lastPresentEnabled);
+            Show(_lastHistory, _lastOnMarker, false, _lastPresentable, _lastPresentEnabled);
             if (!follow) SetScrollOffset(offset);
         }
 
@@ -102,15 +102,15 @@ namespace RpgGame.Dialogue
         /// <paramref name="jumpToNewest"/>: start at the newest line and follow it (a conversation or tab just opened).
         /// Otherwise the view follows new lines only if the player hasn't scrolled up.
         /// </summary>
-        /// <remarks><paramref name="onPresent"/> (the journal, during a conversation, #24): lines that recorded something also
-        /// get a Present button per entry, pressable when <paramref name="presentEnabled"/>, and can be dragged onto the
-        /// dialogue window.</remarks>
+        /// <remarks><paramref name="presentable"/> (the journal, during a conversation, #24): a line that recorded something
+        /// is a handle, the whole line, to drag onto the dialogue window; the drop presents it when
+        /// <paramref name="presentEnabled"/>. No Present button (owner, PR #40).</remarks>
         public void Show(IReadOnlyList<ConversationEntry> history, Action<JournalNote> onMarker, bool jumpToNewest = false,
-                         Action<string> onPresent = null, bool presentEnabled = false)
+                         bool presentable = false, bool presentEnabled = false)
         {
             _lastHistory = history;
             _lastOnMarker = onMarker;
-            _lastOnPresent = onPresent;
+            _lastPresentable = presentable;
             _lastPresentEnabled = presentEnabled;
             if (jumpToNewest) _followNewest = true;
             bool keep = !_live && !jumpToNewest && _views.Count > 0; // a history to read stays where it is
@@ -129,7 +129,7 @@ namespace RpgGame.Dialogue
             {
                 ConversationEntryView view = Instantiate(_template, _content);
                 view.name = "Entry" + _views.Count;
-                view.Show(Render(e, rich: true), e.Notes, onMarker, onPresent, presentEnabled);
+                view.Show(Render(e, rich: true), e.Notes, onMarker, presentable, presentEnabled);
                 view.gameObject.SetActive(true);
                 _views.Add(view);
                 Lines.Add(Render(e, rich: false));

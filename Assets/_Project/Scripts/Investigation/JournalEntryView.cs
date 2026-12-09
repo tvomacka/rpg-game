@@ -9,38 +9,31 @@ using UnityEngine.UI;
 namespace RpgGame.Investigation
 {
     /// <summary>
-    /// One topic in the journal (#29): its title and its lines, one bullet each. During a conversation it also has a
-    /// Present button and can be dragged onto the dialogue window (#24); a topic already presented to that person is
-    /// marked "(shown)". A "noted" marker opens it with the lines it noted highlighted.
+    /// One topic in the journal (#29): its title and its lines, one bullet each. While talking to someone or using an
+    /// object, the whole entry is the handle to drag onto that window to present it (#24; owner, PR #40: no Present
+    /// button, so a click never presents by mistake); a topic already presented there is marked "(shown)" after its title.
+    /// A "noted" marker opens it with the lines it noted highlighted.
     /// </summary>
     public sealed class JournalEntryView : MonoBehaviour
     {
-        public const string PresentLabel = "Present";
         public const string PresentedMark = "(shown)";
+        public const string PresentedColour = "#9E9A8F";
         public const string Bullet = "• ";
         public const string HighlightMark = "» ";
         public const string HighlightColour = "#FFE08A";
 
         [SerializeField] private Text _title;
         [SerializeField] private Text _body;
-        [Tooltip("Shown only during a conversation. Optional.")]
-        [SerializeField] private Button _presentButton;
-        [SerializeField] private Text _presentLabel;
+        [Tooltip("The whole entry: dragged onto the dialogue window or an object's window to present the topic.")]
         [SerializeField] private PresentDragSource _drag;
-        [SerializeField] private Color _presentColor = new(1f, 0.92f, 0.7f, 1f);
-        [SerializeField] private Color _presentedColor = new(0.62f, 0.6f, 0.56f, 1f);
 
-        private Action<string> _onPresent;
         private string _plainTitle = string.Empty;
-        private bool _presented;
         private List<JournalLine> _lines = new();
         private readonly HashSet<string> _highlighted = new(); // clue ids whose lines are highlighted
 
         public string TopicId { get; private set; }
         /// <summary>The title as shown (with the debug view's id, if on).</summary>
         public string Title => _title != null ? _title.text : null;
-        /// <summary>The Present button's label as shown.</summary>
-        public string PresentLabelText => _presentLabel != null ? _presentLabel.text : null;
         /// <summary>The lines as shown (rich text: bullets, highlight, ids while the debug view is on).</summary>
         public string Body => _body != null ? _body.text : null;
         /// <summary>The topic's lines, in the order shown.</summary>
@@ -62,13 +55,12 @@ namespace RpgGame.Investigation
             return texts.Count == 0 ? null : string.Join("\n", texts);
         }
 
-        /// <summary>The Present button is on screen (a conversation is open).</summary>
-        public bool IsPresentShown => _presentButton != null && _presentButton.gameObject.activeSelf;
-        /// <summary>The Present button can be pressed now.</summary>
-        public bool CanPresent => IsPresentShown && _presentButton.interactable;
+        /// <summary>There is someone or something to present to (a conversation or an object's window is open).</summary>
+        public bool HasPresentTarget { get; private set; }
+        /// <summary>Dragging the entry onto that window presents it now (the person's questions are up).</summary>
+        public bool CanPresent { get; private set; }
         /// <summary>Marked as already presented to the person being talked to.</summary>
         public bool IsMarkedPresented { get; private set; }
-        public Button PresentButton => _presentButton;
         public PresentDragSource DragSource => _drag;
 
         public void Show(string topicId, string title, IReadOnlyList<JournalLine> lines)
@@ -78,7 +70,11 @@ namespace RpgGame.Investigation
             _lines = lines != null ? new List<JournalLine>(lines) : new List<JournalLine>();
             ShowTitle();
             ShowBody();
-            if (_drag != null) _drag.Set(topicId, title, () => CanPresent);
+            if (_drag != null)
+            {
+                _drag.Set(topicId, title, () => CanPresent);
+                _drag.ShowAsHandle(HasPresentTarget);
+            }
         }
 
         /// <summary>
@@ -95,10 +91,15 @@ namespace RpgGame.Investigation
             ShowBody();
         }
 
-        /// <summary>The title, marked if highlighted, with the topic's id while the debug view is on.</summary>
+        /// <summary>
+        /// The title, marked if highlighted, with the topic's id while the debug view is on, and "(shown)" after it once
+        /// presented to whoever is presented to now.
+        /// </summary>
         private void ShowTitle()
         {
-            if (_title != null) _title.text = (IsHighlighted ? HighlightMark : "") + DebugIds.Tag(TopicId) + _plainTitle;
+            if (_title == null) return;
+            string shown = IsMarkedPresented ? $"  <color={PresentedColour}>{PresentedMark}</color>" : "";
+            _title.text = (IsHighlighted ? HighlightMark : "") + DebugIds.Tag(TopicId) + _plainTitle + shown;
         }
 
         /// <summary>One bullet per line, a highlighted line marked and coloured; each line's id while the debug view is on.</summary>
@@ -117,16 +118,6 @@ namespace RpgGame.Investigation
             _body.text = sb.ToString();
         }
 
-        private void ShowPresentLabel()
-        {
-            if (_presentLabel == null) return;
-            string label = DebugIds.Link(PresentLabel, TopicId);
-            _presentLabel.text = _presented ? $"{label}  {PresentedMark}" : label;
-            _presentLabel.color = _presented ? _presentedColor : _presentColor;
-            if (_presentButton != null && _presentButton.TryGetComponent(out LayoutElement size))
-                size.preferredWidth = Mathf.Max(190f, _presentLabel.preferredWidth + 24f); // the debug view's longer label fits
-        }
-
         private void OnEnable()
         {
             DebugIds.Changed += Redraw;
@@ -138,35 +129,20 @@ namespace RpgGame.Investigation
         {
             ShowTitle();
             ShowBody();
-            ShowPresentLabel();
         }
 
         /// <summary>
-        /// The Present button: hidden outside a conversation (<paramref name="shown"/>), pressable only while the
-        /// person's questions are up (<paramref name="enabled"/>), dimmed and marked once presented to them.
+        /// Presenting: <paramref name="target"/> is someone or something to present to (the entry then reads as a handle
+        /// to drag), <paramref name="enabled"/> whether a drop presents it now, <paramref name="presented"/> whether it was
+        /// already presented there ("(shown)" after the title).
         /// </summary>
-        public void SetPresent(bool shown, bool enabled, bool presented, Action<string> onPresent)
+        public void SetPresent(bool target, bool enabled, bool presented)
         {
-            _onPresent = onPresent;
-            IsMarkedPresented = shown && presented;
-            if (_presentButton == null) return;
-            _presentButton.gameObject.SetActive(shown);
-            _presentButton.interactable = enabled;
-            _presented = presented;
-            ShowPresentLabel();
-        }
-
-        private void Awake()
-        {
-            if (_presentButton != null) _presentButton.onClick.AddListener(() => ClickPresent());
-        }
-
-        /// <summary>What pressing Present does (also for tests, without faking a pointer). False if it can't be pressed now.</summary>
-        public bool ClickPresent()
-        {
-            if (!CanPresent || _onPresent == null) return false;
-            _onPresent(TopicId);
-            return true;
+            HasPresentTarget = target;
+            CanPresent = target && enabled;
+            IsMarkedPresented = target && presented;
+            if (_drag != null) _drag.ShowAsHandle(target);
+            ShowTitle();
         }
     }
 }

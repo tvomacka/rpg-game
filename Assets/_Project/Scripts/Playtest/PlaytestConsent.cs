@@ -24,7 +24,7 @@ namespace RpgGame.Playtest
             "What the log records, each with the time: when you start and quit, whether you read the introduction or " +
             "skipped it, each note added to your journal, what " +
             "you choose to do with objects, who you talk to and the questions you ask, what you present and to whom, " +
-            "your final answer and the ending you get. Nothing else: not your name, not your keystrokes, nothing about " +
+            "your final answer and the ending you get, and any error inside the game, so we can fix it. Nothing else: not your name, not your keystrokes, nothing about " +
             "your computer.\n\n" +
             "Where it is: " + folder + " (a new file each time you play).\n\n" +
             "Nothing is sent anywhere: the game never uses the internet. Whether you send the file back to the person " +
