@@ -87,7 +87,8 @@ notification gets a second line with the case's `EverythingFoundText`, the same 
 notes, and the playtest log records "Journal: Nothing left to find: …" once.
 `FirstCaseVisibleTracesTests` (PlayMode) checks that every listed thing has a visible model of a similar size, the
 withered herbs look different from the healthy ones, the hover label equals the window title for every object (and the
-name people talk as), the label stays on screen, and the hint appears only with the last find and is logged once;
+name people talk as), the conversation window's title equals the hover label for every person, in the object window
+title's place and style, and doesn't move when the conversation scrolls (#39), the label stays on screen, and the hint appears only with the last find and is logged once;
 `EverythingFoundTests` (EditMode) that every clue can be found in one run, that with any one clue or a skill finding
 missing it isn't everything, and that the text counts and names nothing. `ScreenshotCapture.CaptureTracesInPlayMode`
 writes `008-Study.png`, `008-StudyRugLifted.png`, `008-Kitchen.png` and `008-Yard.png` (1920×1080, default camera).

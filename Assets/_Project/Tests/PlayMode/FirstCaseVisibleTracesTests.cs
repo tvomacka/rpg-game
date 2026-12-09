@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
 using RpgGame.Playtest;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace RpgGame.Tests.PlayMode
 {
@@ -185,6 +187,67 @@ namespace RpgGame.Tests.PlayMode
             }
 
             ui.HideHover();
+        }
+
+        /// <summary>
+        /// #39: the conversation window has a title like the object window's: the person's name, identical to their hover
+        /// label, in the same place and style (the window's first line, bold, the same colour and the one text size), and it
+        /// stays put while the conversation scrolls. For each person: talk to them, then hover them.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator TheConversationsTitle_IsTheHoverLabel_ForEveryPerson()
+        {
+            var interactor = Object.FindAnyObjectByType<PlayerInteractor>();
+            var hover = Object.FindAnyObjectByType<InteractionHover>();
+            var ui = Object.FindAnyObjectByType<InteractionUi>(FindObjectsInactive.Include);
+            var talk = Object.FindAnyObjectByType<DialogueUi>(FindObjectsInactive.Include);
+            var dialogue = Object.FindAnyObjectByType<CaseDialogue>();
+            hover.enabled = false; // the test's pointer, not the (absent) mouse
+
+            Text title = talk.TitleText, objects = ui.PopupTitleText;
+            Assert.That(title, Is.Not.Null, "The conversation window has no title");
+            Assert.That(title.fontSize, Is.EqualTo(UiStyle.FontSize).And.EqualTo(objects.fontSize), "Not the one text size");
+            Assert.That(title.font, Is.SameAs(objects.font));
+            Assert.That(title.fontStyle, Is.EqualTo(objects.fontStyle));
+            Assert.That(title.color, Is.EqualTo(objects.color), "Not the object window title's colour");
+            Assert.That(title.transform.GetSiblingIndex(), Is.EqualTo(0).And.EqualTo(objects.transform.GetSiblingIndex()),
+                "The title isn't the window's first line, as the object window's is");
+            Assert.That(title.GetComponentInParent<ScrollRect>(true), Is.Null, "The title is inside the scrolling history");
+
+            int count = 0;
+            foreach (Interactable it in AllInteractables().Where(i => i.isActiveAndEnabled && i.Action == InteractionKind.Talk)
+                                                          .OrderBy(i => i.name).ToList())
+            {
+                Assert.That(interactor.Interact(it), Is.True, $"Couldn't start walking to {it.name}");
+                float deadline = Time.time + 30f;
+                while (!talk.IsOpen && Time.time < deadline) yield return null;
+                Assert.That(talk.IsOpen, Is.True, $"The conversation with {it.name} didn't open");
+                yield return new WaitForSeconds(0.5f); // the camera settles on the player
+
+                Vector2? point = PointOver(it);
+                Assert.That(point, Is.Not.Null, $"{it.name} can't be hovered from where the player stands to talk");
+                Assert.That(hover.Refresh(point.Value), Is.SameAs(it));
+                Assert.That(ui.IsHoverLabelVisible, Is.True, $"{it.name}: no hover label");
+                Assert.That(talk.Title, Is.EqualTo(ui.HoverLabelText), $"{it.name}: the conversation's title isn't the hover label");
+                Assert.That(talk.Title, Is.EqualTo(it.DisplayName));
+
+                // Scrolling the conversation leaves the title where it is.
+                Canvas.ForceUpdateCanvases();
+                Vector3 before = title.rectTransform.position;
+                talk.History.SetScrollOffset(0f);
+                Canvas.ForceUpdateCanvases();
+                talk.History.ScrollToBottom();
+                Canvas.ForceUpdateCanvases();
+                Assert.That(title.rectTransform.position, Is.EqualTo(before), $"{it.name}: the title moved with the scroll");
+
+                dialogue.End();
+                deadline = Time.time + 5f;
+                while (talk.IsOpen && Time.time < deadline) yield return null;
+                Assert.That(talk.IsOpen, Is.False);
+                count++;
+            }
+
+            Assert.That(count, Is.GreaterThanOrEqualTo(2), "Fewer people than the case has: the check ran on nothing");
         }
 
         /// <summary>A screen point whose ray hits <paramref name="it"/> first, sampled over its colliders; null if none does.</summary>
