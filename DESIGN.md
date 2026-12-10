@@ -39,6 +39,54 @@ What every feature is measured against. If a feature serves none of these, it wa
 - **One window at a time:** a window opened from another (the gate's window, Close the case, "Are you sure?", the ending) hides the one underneath, or closes it when there is no way back; cancelling brings it back. Every window has the same fully opaque background, so nothing in the world or the HUD shows through text, and clicks never reach the world behind it.
 - **The interface never leaks information:** asked options are dimmed, never removed or re-lit.
 
+## Decisions
+
+> The owner's decisions, each with a short name (#44). Code comments, tests and docs point to one by its name, like `(decision: opening-looks, PR #34)`, instead of retelling it. Where a principle above already says it, the line points there. The decision log (§13) keeps when and why; this list says what holds now. A new decision gets its line here in the PR that makes it. A decision about one case goes under that case's heading below, not in Docs/MVP-plan.md.
+
+| Name | The decision | From |
+|---|---|---|
+| `spell-not-working` | Players only ever read "spell", never "working"; this document and the code may say "working". | Log 2026-12-08, PR #37 |
+| `observations-only` | See the principle *Observations only*. | Principles |
+| `neutral-titles` | See the principle *Neutral titles*. | Principles; log 2026-12-01 |
+| `facts-live-once` | See the principle *Facts live once*. | Principles |
+| `findings-add-only` | See the principle *Skill findings add only what the skill reveals*. | Principles |
+| `skill-look-replaces-plain-look` | See the principle *A skill look replaces the plain look*. | Principles; log 2026-12-07, PR #34 |
+| `ordinary-after-abnormal` | An ordinary sight (healthy herbs) is recorded only after an abnormal trace it waits for has been found (part of *Gradual build-up*). | PR #20 |
+| `no-pixel-hunting` | See the principle *No pixel-hunting*: a surface holding small things lists them, and each is looked at on its own. | Principles; PR #33 |
+| `four-per-container` | A container lists at most four things, and one that holds a clue always lists an ordinary thing too. | PR #34 |
+| `art-never-leaks` | Every thing a container lists, ordinary ones included, has a model of similar size and detail; traces differ only in how they look, never in whether they are modelled. | PR #38 (#8) |
+| `opening-looks` | Opening an object's window looks at it, every time; left and right click do the same; there is no "Look" option. | PR #34 |
+| `object-window-is-dialogue-window` | The object window is the dialogue window, built by the same code: titled with the name on the hover label, with a scrolling history of what was shown and the options below. | Principles (*Consistency*); PR #33; log 2026-12-09 |
+| `step-away-last` | An object window's last option is always "Step away", in the slot of the dialogue's "That's all for now"; it closes the window and ends presenting to that object. | PR #33 |
+| `done-is-dimmed` | Asked questions and done actions are dimmed, stay clickable and keep their place, never removed; only questions add "(asked)". | Principles; PR #33, PR #34 |
+| `one-window-at-a-time` | See the principle *One window at a time*. | Principles |
+| `one-text-size` | All UI text uses one font (Noto Sans) and one size (20 at 1920×1080), set once in `UiStyle`. | Principles (*Consistency*); PR #33, PR #34 |
+| `no-fake-exits` | See the principle *No fake exits or doors*. | Principles; PR #15 |
+| `close-at-the-gate` | A case closes where the investigator leaves: in the MVP at the gate, never from the journal. | Log 2026-12-06 |
+| `panel-never-gives-answer` | The Close the case panel builds the method from parts, every option there from the start; only the ending says what happened. | Log 2026-12-03 (#7) |
+| `ending-exit` | The ending's Exit quits at once, with no question. | Log 2026-12-09, PR #40 |
+| `present-by-drag` | Presenting is by dragging the whole journal entry or Conversations line; there is no Present button. | Log 2026-12-09, PR #40 |
+| `two-named-then-counted` | A "Journal updated" notification names at most two topics, then "and N more". | PR #32 |
+| `conversations-keep-place` | The journal's Conversations tab stays where the player left it, for each person; only the live dialogue window follows the newest line. | PR #25 |
+| `quit-asks-once` | A Quit Game button beside the Journal button, in the same style, asks "Quit the game?" once (Quit or Cancel). | PR #34 |
+| `skills-start-trained` | The demo starts with Arcane Sense and Medicine trained, since a tester can't switch skills on in a release build. | PR #34 |
+| `intro-teaches-known-rules` | The intro teaches only the chosen known rules, in the Close the case panel's words, and names nothing from the case beyond its premise. | Log 2026-12-08, PR #37 |
+| `credits-from-first-screen-and-ending` | The credits open from the first screen and the ending, not from the intro. | Log 2026-12-08, PR #37 |
+| `playtest-log-consent` | The tester turns the playtest log on or off on the first screen; it is never sent anywhere. | Log 2026-12-04 (#31) |
+| `logs-next-to-game` | Playtest logs go to a "Game Logs" folder next to rpg-game.exe, made only with the log on; if that can't be written, to the game's LocalLow folder. | PR #38 (#8) |
+| `errors-in-log-capped` | With the log on, errors in the game are logged, each distinct one at most 20 times, then counted. | Log 2026-12-09, PR #40 |
+| `full-screen-default` | The first start of each version opens borderless full screen at the display's native resolution; Alt+Enter switches to a window, later starts keep the tester's choice, and start arguments win. | PR #34 |
+| `fresh-build-folder` | Each build goes to a fresh folder under `Builds/staging`, so a copy of the game someone is playing never blocks a build. | PR #34 |
+| `debug-panel` | A Debug panel under the Journal button (the button or F4), collapsed by default, only in the editor and development builds; its id view (F3) is off by default and shows ids at full text size. | PR #25 |
+| `run-not-walk` | Characters move at 3.5 m/s, which is a run, so they use the run clip. | PR #15 (#11) |
+
+### First case
+
+| Name | The decision | From |
+|---|---|---|
+| `fenced-yard` | The yard is fenced on every side, so the player can't walk off; the gate is how the investigator came in and where the case is closed. | PR #33 |
+| `back-and-front-sills` | The study's sills are "back" and "front", never "far" or "near"; the circle is about 1.8 m from the back sill and 4.3 m from the front one. | Log 2026-12-07, PR #34 |
+
 ## 3. Rules of magic
 
 > Agreed with the owner 2026-11-27. Every case must be solvable using only these rules, and no case may rely on magic that breaks them. If a story needs a new rule, add it here first.
@@ -279,6 +327,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-09 | The conversation window has a title, the same as an object window (owner, PR #38; #39): the person's name, identical to their hover label, in the same place and style, fixed above the scrolling conversation. |
 | 2026-12-09 | Owner, PR #40: the ending has an **Exit** button (after Credits and Start again) that quits at once, with no question, since the case is over. Presenting is by **dragging the whole journal entry** (or the whole Conversations line); the Present button is gone, because it was easy to click by mistake and a click never presents. With the log on, the playtest log also records **errors** inside the game (each distinct one at most 20 times, then counted), and names Unity's own log for a crash; the first screen says so. |
 | 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Close the case and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
+| 2026-12-10 | "Decisions" list added after the principles (#44): every owner decision has a short name there, and code, tests and docs point to it by that name instead of retelling it. |
 
 ## 14. Influences
 
