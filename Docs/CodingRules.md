@@ -17,8 +17,8 @@ How the rules change is at the end. A rule may be wrong: say so in the PR instea
 **C2. Dependencies point one way (S1); lower layers announce changes through events.**
 - Why: when A uses B and B uses A, neither can change alone, and every feature touches everything. Events let the
   journal or the playtest log listen to the game model without it knowing about them.
-- Checked by: not yet. Later: one assembly definition (asmdef) per layer, so Unity refuses a reference in the wrong
-  direction.
+- Checked by: review. Later: one assembly definition (asmdef) per layer, so Unity refuses a reference in the wrong
+  direction (S1).
 
 **C3. Content is data; code knows no particular case, person or place.**
 - Why: a second case or a new place should be new data and dialogue, not new code. It also keeps all wording in one
@@ -28,6 +28,10 @@ How the rules change is at the end. A rule may be wrong: say so in the PR instea
 
 **C4. Player-facing text never appears as a literal in code.**
 - Why: a sentence in code is one the translation misses and the banned-words tests can't see.
+- Not player-facing, so exempt: the playtest log, the debug panel, case validation and other developer messages.
+  They're for the owner, and logs stay comparable when they aren't translated.
+- Spoken times and numbers ("twenty to ten") can't be pure data, because grammar differs per language. They may be
+  built by one formatter class per language, all in one place.
 - Checked by: not yet; part of #43.
 
 **C5. One source for each fact.**
@@ -44,7 +48,8 @@ How the rules change is at the end. A rule may be wrong: say so in the PR instea
 
 **C7. Comments explain why the code is as it is; owner decisions live in DESIGN.md.**
 - Why: a decision retold in comments, tests and docs drifts apart. Each decision has a short name in DESIGN.md's
-  decision list, and a comment or test points to it by that name.
+  decision list. A comment or test points to it by that name and keeps the PR it came from:
+  `(decision: opening-looks, PR #34)`.
 - Checked by: review.
 
 ## Testing
@@ -74,7 +79,9 @@ How the rules change is at the end. A rule may be wrong: say so in the PR instea
 
 **T6. A test describes itself; docs only say how to run tests.**
 - Why: a description of a test in a separate doc goes out of date the day the test changes.
-- Checked by: review. `Docs/Testing.md` holds commands, smoke test flags and setup.
+- `Docs/Testing.md` holds commands, smoke test flags and setup, and how to test by hand: the debug panel, the smoke
+  test flags and screenshots.
+- Checked by: review.
 
 ## Project structure
 
@@ -82,34 +89,46 @@ How the rules change is at the end. A rule may be wrong: say so in the PR instea
 
 ```mermaid
 flowchart TB
-    Tools["Tools: scene builders, playtest log, smoke test"] --> Screens
+    Tools["Tools: scene builders, playtest log, playtest first screen, debug panel, smoke test"] --> Screens
     Screens["Screens: journal, conversation and object windows, Close the case, intro, credits, UiStyle"] --> Systems
-    Systems["Play systems: movement, interaction, running dialogue, camera, characters, roof hiding"] --> Model
+    Systems["Play systems: movement, interaction, dialogue runner and Yarn bridge, camera, characters, roof hiding"] --> Model
     Model["Game model: the world's rules - investigation (case state, clues, endings), skills, later magic and more"]
-    Content[("Content data: cases, people, dialogue")] -.read by.-> Model
+    Content[("Content data: cases, clues, people")] -.read by.-> Model
+    Yarn[("Yarn scripts: dialogue")] -.read by.-> Systems
 ```
 
 - Arrows mean "uses". Changes travel up as events (C2).
 - The game model is the whole game's rules; investigation is one part of it. A new kind of play becomes a new part
   of that layer. New content (a case, a place) changes only data.
+- Where things go: the debug panel and the playtest first screen are Tools (they exist for testing). The bridge
+  between Yarn and the game model is Play systems, and the Yarn scripts are read by the dialogue runner there. An
+  interface used by two layers (like `IPresentTarget`) lives in the lower one.
 - Why: a new feature lands in one layer instead of rippling through all of them.
-- Checked by: not yet. Later: one asmdef per layer.
+- Checked by: review. One asmdef per layer, so Unity checks it, waits until a second game system is built (#53).
 
 **S2. One folder is one namespace: `Scripts/<Area>` is `RpgGame.<Area>`.**
 - Why: you find a class from its namespace, and the reverse.
+- Exception: `Scripts/Camera` is `RpgGame.CameraControl`, so it doesn't hide `UnityEngine.Camera`.
+- Folders stay `Scripts/<Area>` while the layer asmdefs wait (S1).
 - Checked by: not yet.
 
 **S3. Generated files are outputs; never edit them by hand.**
 - Why: the scene and the prefabs are rebuilt by `FirstCaseSceneBuilder` and `PlaceholderArtBuilder`, so a hand edit is
   lost. Their sources are the builders and the data assets in `Data/`, which are edited by hand.
 - Content facts (where a clue's object stands, the clock's time) belong in the content data, not in the builder (C3).
+  A builder never seeds content either: it only reads data. Text it writes "the first time" is a second copy nobody
+  reads.
 - Checked by: the builders, and `DialogueUi`'s warning when the scene is out of date.
 
 **S4. Every kind of document has one home.**
 - DESIGN.md: what the game is, and the owner's decisions, each with a short name.
 - `Docs/CodingRules.md`: this file.
 - `Docs/Testing.md`: how to run tests, builds and the smoke test.
+- `Docs/MVP-plan.md`: the first case's content draft and milestone history, no decisions.
+- `Docs/Releasing.md`: how a playtest build is made, versioned and published.
 - CHANGELOG.md: what changed for players, per version.
+- README.md: what the project is and how to open it, linking to DESIGN.md.
+- CREDITS.md: third-party assets and their licences.
 - A GitHub issue: the spec for one piece of work, from the template in `.github/ISSUE_TEMPLATE/feature.md`.
 - AGENTS.md: how agents work here, linking to all of the above.
 - Why: an agent can only follow what it finds.
@@ -118,6 +137,7 @@ flowchart TB
 **S5. Third-party assets stay in `Assets/ThirdParty` and are never changed.**
 - Why: an update then replaces them cleanly. Our changes go into copies or generated files under `_Project`.
   Licences are in CREDITS.md.
+- Allowed: the import settings (`.meta`) that `PlaceholderArtBuilder` writes for the models it uses.
 - Checked by: review.
 
 ## How the rules change
