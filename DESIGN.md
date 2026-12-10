@@ -41,7 +41,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 
 ## Decisions
 
-> The owner's decisions, each with a short name (#44). Code comments, tests and docs point to one by its name, like `(decision: opening-looks, PR #34)`, instead of retelling it. Where a principle above already says it, the line points there. The decision log (§13) keeps when and why; this list says what holds now. A new decision gets its line here in the PR that makes it. Decisions about one case stay with that case's content (Docs/MVP-plan.md for the first case).
+> The owner's decisions, each with a short name (#44). Code comments, tests and docs point to one by its name, like `(decision: opening-looks, PR #34)`, instead of retelling it. Where a principle above already says it, the line points there. The decision log (§13) keeps when and why; this list says what holds now. A new decision gets its line here in the PR that makes it. A decision about one case goes under that case's heading below, not in Docs/MVP-plan.md.
 
 | Name | The decision | From |
 |---|---|---|
@@ -62,8 +62,6 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `one-window-at-a-time` | See the principle *One window at a time*. | Principles |
 | `one-text-size` | All UI text uses one font (Noto Sans) and one size (20 at 1920×1080), set once in `UiStyle`. | Principles (*Consistency*); PR #33, PR #34 |
 | `no-fake-exits` | See the principle *No fake exits or doors*. | Principles; PR #15 |
-| `fenced-yard` | The yard is fenced on every side, so the player can't walk off; the gate is how the investigator came in and where the case is closed. | PR #33 |
-| `back-and-front-sills` | The study's sills are "back" and "front", never "far" or "near"; the circle is about 1.8 m from the back sill and 4.3 m from the front one. | Log 2026-12-07, PR #34 |
 | `close-at-the-gate` | A case closes where the investigator leaves: in the MVP at the gate, never from the journal. | Log 2026-12-06 |
 | `panel-never-gives-answer` | The Close the case panel builds the method from parts, every option there from the start; only the ending says what happened. | Log 2026-12-03 (#7) |
 | `ending-exit` | The ending's Exit quits at once, with no question. | Log 2026-12-09, PR #40 |
@@ -81,6 +79,13 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `fresh-build-folder` | Each build goes to a fresh folder under `Builds/staging`, so a copy of the game someone is playing never blocks a build. | PR #34 |
 | `debug-panel` | A Debug panel under the Journal button (the button or F4), collapsed by default, only in the editor and development builds; its id view (F3) is off by default and shows ids at full text size. | PR #25 |
 | `run-not-walk` | Characters move at 3.5 m/s, which is a run, so they use the run clip. | PR #15 (#11) |
+
+### First case
+
+| Name | The decision | From |
+|---|---|---|
+| `fenced-yard` | The yard is fenced on every side, so the player can't walk off; the gate is how the investigator came in and where the case is closed. | PR #33 |
+| `back-and-front-sills` | The study's sills are "back" and "front", never "far" or "near"; the circle is about 1.8 m from the back sill and 4.3 m from the front one. | Log 2026-12-07, PR #34 |
 
 ## 3. Rules of magic
 
