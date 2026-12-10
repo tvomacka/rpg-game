@@ -16,8 +16,9 @@ namespace RpgGame.Playtest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ApplyOnFirstLaunch()
         {
-            if (Application.isEditor || Application.isBatchMode || HasScreenArguments()) return;
-            if (PlayerPrefs.GetString(PrefKey, string.Empty) == Application.version) return;
+            if (!ShouldApply(Application.isEditor, Application.isBatchMode, System.Environment.GetCommandLineArgs(),
+                    PlayerPrefs.GetString(PrefKey, string.Empty), Application.version))
+                return;
 
             int width = Display.main.systemWidth, height = Display.main.systemHeight;
             if (width > 0 && height > 0) Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow);
@@ -26,9 +27,17 @@ namespace RpgGame.Playtest
             PlayerPrefs.Save();
         }
 
-        private static bool HasScreenArguments()
+        /// <summary>
+        /// Whether this start applies the full-screen defaults: only in a built game started without screen arguments,
+        /// the first time <paramref name="version"/> starts (<paramref name="appliedForVersion"/> is the last version they
+        /// were applied for).
+        /// </summary>
+        public static bool ShouldApply(bool isEditor, bool isBatchMode, string[] args, string appliedForVersion, string version) =>
+            !isEditor && !isBatchMode && !HasScreenArguments(args) && appliedForVersion != version;
+
+        private static bool HasScreenArguments(string[] args)
         {
-            foreach (string arg in System.Environment.GetCommandLineArgs())
+            foreach (string arg in args ?? System.Array.Empty<string>())
                 if (arg.StartsWith("-screen-", System.StringComparison.OrdinalIgnoreCase) || arg.Equals("-popupwindow", System.StringComparison.OrdinalIgnoreCase))
                     return true;
             return false;
