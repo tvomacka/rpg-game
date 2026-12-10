@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
@@ -23,7 +22,8 @@ namespace RpgGame.Investigation
     /// <item><c>{layers:working}</c>: how many workings left a trace at that working's diagram ("two").</item>
     /// <item><c>{time:key}</c>: the fact <c>key</c>, an "H:MM" time, spoken period style ("twenty to ten").</item>
     /// </list>
-    /// Unknown placeholders are left as they are, so validation can find them.
+    /// Unknown placeholders are left as they are, so validation can find them. The words themselves (times, ages,
+    /// numbers) come from <see cref="SpokenWords.Current"/>, one class per language (C4).
     /// </summary>
     public static class ClueFacts
     {
@@ -64,7 +64,7 @@ namespace RpgGame.Investigation
             foreach (string w in workings)
             {
                 yield return Derived("age", w, caseDef);
-                yield return Derived("layers", w, caseDef) + " layers";
+                yield return SpokenWords.Current.Layers(LayerCount(TraceOf(w, caseDef), caseDef));
             }
         }
 
@@ -78,55 +78,14 @@ namespace RpgGame.Investigation
             return SpokenTime(h, m);
         }
 
-        /// <summary>
-        /// Period style, from a 24-hour time: "nine o'clock", "a quarter past nine", "half past nine", "twenty to ten",
-        /// "seven minutes past nine". Midnight and noon by name: "midnight", "a quarter to noon", "ten past midnight".
-        /// </summary>
-        public static string SpokenTime(int hour, int minute)
-        {
-            if (minute == 0) return hour == 0 ? "midnight" : hour == 12 ? "noon" : $"{HourWord(hour)} o'clock";
-            bool past = minute <= 30;
-            int minutes = past ? minute : 60 - minute;
-            string hourWord = HourWord(past ? hour : (hour + 1) % 24);
-            string amount = minutes switch
-            {
-                15 => "a quarter",
-                30 => "half",
-                1 => "one minute",
-                _ => minutes % 5 == 0 ? NumberWord(minutes) : $"{NumberWord(minutes)} minutes",
-            };
-            return $"{amount} {(past ? "past" : "to")} {hourWord}";
-        }
+        /// <summary>A 24-hour time spoken in the game's language (<see cref="SpokenWords.Time"/>): "twenty to ten".</summary>
+        public static string SpokenTime(int hour, int minute) => SpokenWords.Current.Time(hour, minute);
 
-        private static string HourWord(int hour) => hour switch
-        {
-            0 => "midnight",
-            12 => "noon",
-            _ => NumberWord(hour % 12),
-        };
+        /// <summary>Rough, as Arcane Sense reads it, in the game's language (<see cref="SpokenWords.RoughAge"/>).</summary>
+        public static string RoughAge(float hours) => SpokenWords.Current.RoughAge(hours);
 
-        /// <summary>Rough, as Arcane Sense reads it: hours, then half days.</summary>
-        public static string RoughAge(float hours)
-        {
-            if (hours < 1.5f) return "about an hour";
-            if (hours < 6f) return $"about {NumberWord(Mathf.RoundToInt(hours))} hours";
-            int halfDays = Mathf.Max(1, Mathf.RoundToInt(hours / 12f));
-            int days = halfDays / 2;
-            bool half = halfDays % 2 == 1;
-            if (days == 0) return "about half a day";
-            string whole = days == 1 ? "a day" : $"{NumberWord(days)} days";
-            return half ? $"about {whole} and a half" : $"about {whole}";
-        }
-
-        public static string NumberWord(int n) => n switch
-        {
-            0 => "no", 1 => "one", 2 => "two", 3 => "three", 4 => "four", 5 => "five",
-            6 => "six", 7 => "seven", 8 => "eight", 9 => "nine", 10 => "ten",
-            11 => "eleven", 12 => "twelve", 13 => "thirteen", 14 => "fourteen", 15 => "fifteen",
-            16 => "sixteen", 17 => "seventeen", 18 => "eighteen", 19 => "nineteen", 20 => "twenty",
-            > 20 and < 30 => "twenty-" + NumberWord(n - 20),
-            _ => n.ToString(CultureInfo.InvariantCulture),
-        };
+        /// <summary>A whole number in words, in the game's language (<see cref="SpokenWords.Number"/>).</summary>
+        public static string NumberWord(int n) => SpokenWords.Current.Number(n);
 
         private static string Fact(string key, CaseDefinition caseDef, IEnumerable<ClueDefinition> local)
         {
@@ -156,15 +115,21 @@ namespace RpgGame.Investigation
                 case "age":
                     return RoughAge(trace.AgeHours);
                 case "layers":
-                    var here = new HashSet<string>();
-                    foreach (ClueDefinition c in caseDef.Clues)
-                        if (c != null && c.IsMagical && c.Trace != null &&
-                            Vector3.Distance(c.Trace.DiagramPosition, trace.DiagramPosition) < 0.01f)
-                            here.Add(c.Trace.WorkingId);
-                    return NumberWord(here.Count);
+                    return NumberWord(LayerCount(trace, caseDef));
                 default:
                     return null;
             }
+        }
+
+        /// <summary>How many workings left a trace at <paramref name="trace"/>'s diagram.</summary>
+        private static int LayerCount(TraceData trace, CaseDefinition caseDef)
+        {
+            var here = new HashSet<string>();
+            foreach (ClueDefinition c in caseDef.Clues)
+                if (c != null && c.IsMagical && c.Trace != null &&
+                    Vector3.Distance(c.Trace.DiagramPosition, trace.DiagramPosition) < 0.01f)
+                    here.Add(c.Trace.WorkingId);
+            return here.Count;
         }
 
         private static TraceData TraceOf(string working, CaseDefinition caseDef)
