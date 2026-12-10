@@ -23,3 +23,18 @@ we are in a windows system unless otherwise noted. ALWAYS use powershell for you
 To get an understanding of the project, read [DESIGN.md](DESIGN.md) — the single source of truth for the game.
 For running tests, see [Docs/Testing.md](Docs/Testing.md).
 Before changing code, read [Docs/CodingRules.md](Docs/CodingRules.md): the rules for writing code, testing and project structure.
+
+## Issue workflow
+
+Work is tracked as GitHub issues on the [rpg-game board](https://github.com/users/tvomacka/projects/5). An issue's Status
+shows where it really stands, and moves as soon as that changes:
+
+| Status | When |
+| --- | --- |
+| Todo | The issue exists and nobody has started. New issues go on the board: `gh issue create --project rpg-game`. |
+| In Progress | The moment someone (a person or an agent) starts working on it. |
+| In Review | The moment its PR opens (the PR body says `Closes #n`). It stays here while review comments are fixed. |
+| Done | It's merged or finished. GitHub sets this when the issue closes. |
+
+Set it with `.\tools\Set-IssueStatus.ps1 -Issue <n> -Status '<status>'`. That needs the `project` scope on the GitHub
+login (`gh auth refresh -s project`). New issues use the spec template in `.github/ISSUE_TEMPLATE/feature.md`.
