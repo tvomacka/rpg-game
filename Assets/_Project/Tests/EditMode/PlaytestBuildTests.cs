@@ -11,7 +11,11 @@ namespace RpgGame.Tests.EditMode
 {
     /// <summary>
     /// The playtest build (#31): the version's one source of truth, the playtest log's format and opt-out, and the
-    /// disclaimer, the same on screen and in HOW-TO-PLAY.txt, which gives nothing about the case away.
+    /// disclaimer, the same on screen and in HOW-TO-PLAY.txt, which gives nothing about the case away. Also where the log
+    /// goes (decision: logs-next-to-game, PR #38): the folder choice and its fallback, that choosing makes no folder, that
+    /// the first screen names the folder actually used and that no Game Logs folder is made with the log off; and the error
+    /// entries (decision: errors-in-log-capped, PR #40): their format, the cap and the counts, the user folder written as
+    /// %USERPROFILE%.
     /// </summary>
     public class PlaytestBuildTests
     {

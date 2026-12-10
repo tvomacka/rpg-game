@@ -13,7 +13,7 @@ namespace RpgGame.Tests.PlayMode
     /// <summary>
     /// Closing the case (M5) in the real scene: the panel opens at the gate (owner, PR #33), confirming asks once more, the ending
     /// shows on screen, and restarting reloads the scene with a fresh case (no stale Yarn registry). The Debug panel's
-    /// Case section.
+    /// Case section. Looking at the gate or leaving it ends nothing.
     /// </summary>
     public partial class FirstCaseDialogueTests
     {

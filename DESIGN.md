@@ -86,6 +86,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 |---|---|---|
 | `fenced-yard` | The yard is fenced on every side, so the player can't walk off; the gate is how the investigator came in and where the case is closed. | PR #33 |
 | `back-and-front-sills` | The study's sills are "back" and "front", never "far" or "near"; the circle is about 1.8 m from the back sill and 4.3 m from the front one. | Log 2026-12-07, PR #34 |
+| `heart-question-ordinary` | Hollen's "Did you know about his heart?" is an ordinary question from the start, and his answer isn't journaled; presenting Mira's word records it, side by side. | PR #25 |
 
 ## 3. Rules of magic
 

@@ -11,7 +11,9 @@ namespace RpgGame.Tests.EditMode
 {
     /// <summary>
     /// The intro screens (#36): their order, Next and Skip, that the playtest log records how they ended, that they
-    /// explain the world's terms used in play, and that they give nothing about the case away beyond its premise.
+    /// explain the world's terms used in play, and that they give nothing about the case away beyond its premise
+    /// (decision: intro-teaches-known-rules, PR #37). Also that no player-facing text says "working" (decision:
+    /// spell-not-working, PR #37), that the controls are HOW-TO-PLAY's word for word, and the credits.
     /// </summary>
     public class IntroScreensTests
     {

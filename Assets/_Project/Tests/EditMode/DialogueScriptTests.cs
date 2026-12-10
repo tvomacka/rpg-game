@@ -12,7 +12,8 @@ namespace RpgGame.Tests.EditMode
 {
     /// <summary>
     /// The Yarn scripts (Assets/_Project/Dialogue) against the case data and the owner's rules for dialogue:
-    /// every clue and fact they name exists, and no fact is typed into a line by hand (facts live once, in the case).
+    /// every clue and fact they name exists, only the case bridge's functions are called, and no fact (a time, an amount,
+    /// a label) or any digit is typed into a line by hand (decision: facts-live-once).
     /// </summary>
     public class DialogueScriptTests
     {

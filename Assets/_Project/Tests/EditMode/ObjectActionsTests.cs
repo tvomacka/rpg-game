@@ -10,7 +10,10 @@ namespace RpgGame.Tests.EditMode
 {
     /// <summary>
     /// Object actions and presenting to objects (#30), without a scene: the rules of <see cref="ObjectActions"/>, and the
-    /// first case's objects' data (the rug, the heart drops).
+    /// first case's objects' data (the rug, the heart drops). Hidden actions unlock only through their topics, skill actions
+    /// show only while trained, a skill look replaces the plain look (decision: skill-look-replaces-plain-look, PR #34),
+    /// the rug's circle is reachable only by "Lift the rug", and surfaces with small things are containers (decisions:
+    /// no-pixel-hunting, PR #33; four-per-container, PR #34).
     /// </summary>
     public class ObjectActionsTests
     {

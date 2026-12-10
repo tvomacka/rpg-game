@@ -15,7 +15,8 @@ namespace RpgGame.Tests.PlayMode
     /// <summary>
     /// The playtest build's first screen (#31): not in the editor unless asked for; when shown, it has the version and
     /// the disclaimer with the real folder, keeps the game's keys off until answered, and its two answers either start a
-    /// log that records what happens or record nothing at all.
+    /// log that records what happens or record nothing at all. Also the intro screens in the scene, and the credits from the
+    /// first screen and the ending (decision: credits-from-first-screen-and-ending, PR #37).
     /// </summary>
     public class PlaytestConsentTests
     {

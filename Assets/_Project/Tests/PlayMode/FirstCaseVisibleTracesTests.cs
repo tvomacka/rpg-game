@@ -16,6 +16,8 @@ namespace RpgGame.Tests.PlayMode
     /// <summary>
     /// #8 (M6) in the FirstCase scene: every thing a container lists has a model, the traces look different from their
     /// ordinary counterparts, the hover label is the window's title, and the journal says when nothing is left to find.
+    /// A person's conversation window has the same title as their hover label, in the object window title's place and
+    /// style, and it doesn't move when the conversation scrolls (#39).
     /// </summary>
     public class FirstCaseVisibleTracesTests
     {
