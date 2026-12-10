@@ -110,7 +110,7 @@ flowchart TB
 - `Docs/CodingRules.md`: this file.
 - `Docs/Testing.md`: how to run tests, builds and the smoke test.
 - CHANGELOG.md: what changed for players, per version.
-- A GitHub issue: the spec for one piece of work.
+- A GitHub issue: the spec for one piece of work, from the template in `.github/ISSUE_TEMPLATE/feature.md`.
 - AGENTS.md: how agents work here, linking to all of the above.
 - Why: an agent can only follow what it finds.
 - Checked by: review.
