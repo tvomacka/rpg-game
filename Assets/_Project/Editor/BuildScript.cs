@@ -135,19 +135,27 @@ namespace RpgGame.Editor
         private static string StagingFolder(string version, string commit)
         {
             string staging = Path.Combine(RepoRoot, BuildsFolder, "staging");
-            if (Directory.Exists(staging))
-                foreach (string old in Directory.GetDirectories(staging))
-                    try
-                    {
-                        Directory.Delete(old, recursive: true);
-                    }
-                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                    {
-                        Debug.Log($"[BuildScript] Kept {old}: it is in use ({e.Message}).");
-                    }
+            RemoveOldStagingFolders(staging);
+            return StagingPath(staging, version, commit, DateTime.Now);
+        }
 
-            string stamp = (commit ?? "local") + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
-            return Path.Combine(staging, stamp, BuildName(version));
+        /// <summary>A new build's folder under <paramref name="staging"/>: one per commit and second, then the build's name.</summary>
+        public static string StagingPath(string staging, string version, string commit, DateTime time) =>
+            Path.Combine(staging, (commit ?? "local") + "-" + time.ToString("yyyyMMdd-HHmmss"), BuildName(version));
+
+        /// <summary>Removes earlier builds' folders under <paramref name="staging"/>, keeping any that something has open.</summary>
+        public static void RemoveOldStagingFolders(string staging)
+        {
+            if (!Directory.Exists(staging)) return;
+            foreach (string old in Directory.GetDirectories(staging))
+                try
+                {
+                    Directory.Delete(old, recursive: true);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    Debug.Log($"[BuildScript] Kept {old}: it is in use ({e.Message}).");
+                }
         }
 
         /// <summary>

@@ -3,6 +3,7 @@
     "rootNamespace": "RpgGame.Tests",
     "references": [
         "RpgGame",
+        "RpgGame.Editor",
         "YarnSpinner.Unity",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
