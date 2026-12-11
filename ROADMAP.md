@@ -5,9 +5,9 @@ says in what order we build it.
 
 ## How the game grows
 
-- **One milestone per case.** Each case brings one main new thing (a mechanic or a piece of world) and reuses or
-  deepens at least one mechanic we already have. Some cases bring only world building.
-- **A new system comes with the case that needs it**, never ahead of it.
+- **One milestone per case.**
+- **A new mechanic comes in through a case that uses it**, never ahead of it. A case doesn't have to bring one.
+- **Cases also broaden or deepen the mechanics we have**, and some bring only world building.
 - **GitHub milestones hold only the next milestone or two.** This page holds the longer view. When a milestone is
   done, the next one moves from here to GitHub.
 
