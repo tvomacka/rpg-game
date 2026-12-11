@@ -9,7 +9,13 @@ using UnityEngine.TestTools;
 
 namespace RpgGame.Tests.PlayMode
 {
-    /// <summary>Clues and the journal in the real FirstCase scene (M3).</summary>
+    /// <summary>
+    /// Clues and the journal in the real FirstCase scene (M3), and the object window (#30): opening an object looks at it,
+    /// left or right click alike (decision: opening-looks, PR #34), the current Present target and walking away, every clue
+    /// on a surface reachable from its window, the drained objects nearer the circle than the front sill (decision:
+    /// back-and-front-sills, PR #34), done actions dimmed and still usable (decision: done-is-dimmed, PR #34), and
+    /// "Step away" always last (decision: step-away-last, PR #33).
+    /// </summary>
     public class FirstCaseClueTests
     {
         private PlayerInteractor _interactor;

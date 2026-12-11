@@ -9,8 +9,9 @@ using UnityEngine.TestTools;
 namespace RpgGame.Tests.PlayMode
 {
     /// <summary>
-    /// Issue #11: a KayKit character prefab dropped on the FirstCase NavMesh plays Walk while its agent moves
-    /// and goes back to Idle when it stops.
+    /// Issue #11: a KayKit character prefab dropped on the FirstCase NavMesh plays Run while its agent moves
+    /// (decision: run-not-walk, PR #15) and goes back to Idle when it stops. The run clip plays at a rate matching the
+    /// agent's speed, so the feet don't slide.
     /// </summary>
     public class CharacterAnimationTests
     {

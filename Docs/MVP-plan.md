@@ -1,6 +1,7 @@
 # MVP implementation plan — "The first case"
 
-> Agreed 2026-11-26. Implements DESIGN.md §10. Once agreed, this goes into the repo as `Docs/MVP-plan.md`.
+> Agreed 2026-11-26. Implements DESIGN.md §10. The first case's content draft and milestone history. It records no
+> decisions: those are in DESIGN.md's Decisions list, and `(decision: name)` below points there.
 
 ## Goal
 
@@ -22,7 +23,7 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 |---|---|---|---|
 | **Withered herbs (back windowsill):** the potted herbs on the back windowsill, above the desk, are withered | Study | Inspect | A trace. Together with the inkstand, the clock and the front windowsill, the player works out that the draw was centred near the desk |
 | **Tarnished inkstand:** the brass inkstand on the desk has tarnished | Study (desk) | Inspect | Metal close to the centre of the draw tarnishes |
-| **Healthy herbs (front windowsill):** the herbs on the front windowsill (the gate's side, in the study's front wall between the front door and the kitchen) are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found. Seen before that, they are remembered silently and added ("Journal updated") the moment the first abnormal trace is found | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
+| **Healthy herbs (front windowsill):** the herbs on the front windowsill (the gate's side, in the study's front wall between the front door and the kitchen) are green and untouched | Study (or the yard, through the window) | Inspect. Recorded in the journal (decision: ordinary-after-abnormal) only once an abnormal trace (the withered herbs, the inkstand or the clock) has been found. Seen before that, they are remembered silently and added ("Journal updated") the moment the first abnormal trace is found | The comparison: the damage fades away from the desk. No clue says so; the player draws the gradient |
 | Wall clock beside the desk stopped at 9:40 pm, spring seized | Study | Inspect; **Arcane Sense** shows "seized by a draw, not broken" | Time the working fired = time of death |
 | The rug lies slightly askew, with a trace of fine white powder at its edge (the same powder fact as the boots and the circle) | Study | Look at the rug: open its window (#30) | Someone has had it up since it was laid straight |
 | Mira: she beat the rug last week and laid it straight | Kitchen, dialogue | Present "The rug" to her (#30) | So it was moved after she laid it straight |
@@ -49,7 +50,7 @@ The study is richly furnished (plants, books, a wooden desk, a rug), so the circ
 
 **Left for later cases:** the mage who drew the circle, and the lender.
 
-Clue titles are neutral and describe what and where, never what it means (owner decision 2026-12-01).
+Clue titles are neutral (decision: neutral-titles).
 
 This stays at **two NPCs** and about ten clues to inspect (nine plus one optional), plus four things the NPCs say and two side-by-side entries (M4b). #30 adds the rug's own line, Mira's word on the rug and three optional skill readings (Medicine on the drops and on Hollen, Arcane Sense on Mira). It teaches the core rules through play: centre of the draw, cost tiers, stopped clock, triggers, targeting, Mind symptoms, and money.
 
@@ -80,7 +81,7 @@ Each milestone is one PR, playable in the editor when merged.
 - ScriptableObjects: `ClueDefinition` (id, title, text, optional skill check), `CaseDefinition` (clues, suspects, methods, endings).
 - Runtime `CaseState`: found clues, fires `OnClueFound`. Fixed `PlayerSkills` (Arcane Sense, Medicine) + debug toggle.
   The two checks show pillar 1 without a full skill system; the toggle flips them. Since PR #34 both skills start trained
-  (owner): a tester can't switch them on in a release build, so the demo shows every skill finding.
+  (decision: skills-start-trained).
 - Inspecting an object can grant a clue; skill-gated clues show extra text only when the check passes
   (Arcane Sense on the stopped clock: "seized by a draw, not broken"; optional: Arcane Sense on the circle reads its two layers).
 - Inspectable clues in the house and yard: the withered herbs on the back windowsill, the tarnished inkstand and the healthy herbs on the front windowsill (separate clues; the healthy herbs only once an abnormal trace is found),
@@ -118,7 +119,7 @@ Each milestone is one PR, playable in the editor when merged.
   sides are in the journal. Two in the case: Aldric's heart (Hollen vs Mira) and the dust on Hollen's boots (his
   "tailor's chalk" vs the dust).
 - **Replaced:** the clue-gated questions (Mira: the drops, the hairbrush, the circle, the shelf; Hollen: the loan note,
-  the chalk dust). Hollen's "Did you know about his heart?" stays as an ordinary question from the start; his answer isn't journaled (owner, PR #25). Ordinary questions stay; an option may still need a clue together with a skill
+  the chalk dust). Hollen's heart question stays (decision: heart-question-ordinary). Ordinary questions stay; an option may still need a clue together with a skill
   (Medicine on Mira, Arcane Sense on the dust). *(Since PR #34 Arcane Sense on the dust is no separate option: "[Arcane Sense] (Look him over.)" replaces "(Look him over.)" while trained and adds the finding to the look.)*
 - Tests: EditMode — every authored pair names an entry and a person that exist, fallbacks per person, side-by-side
   entries quote data facts only and conclude nothing, no question unlocked by a clue alone. PlayMode — the Present
@@ -138,7 +139,7 @@ Each milestone is one PR, playable in the editor when merged.
 - Line kinds: observation; statement (names who said it); skill finding ("[Skill] …", its own line, kept once recorded);
   contradiction ("Side by side:" and the two statements, one per line, no verdict).
 - **One "Journal updated: <topic>" notification per event**, however many lines it adds; a topic that gains another line
-  while its notification shows keeps it up; a new event replaces the notification instead of piling onto it. It names at most two topics, then "and N more" (owner, PR #32), so it never overflows. The journal's tabs are **Notes** and **Conversations**. Gradual build-up still applies (the far-window herbs join with the first
+  while its notification shows keeps it up; a new event replaces the notification instead of piling onto it. Decision: two-named-then-counted. The journal's tabs are **Notes** and **Conversations**. Gradual build-up still applies (the far-window herbs join with the first
   abnormal trace: two topics, one notification).
 - Presenting presents a topic; a reaction may depend on which lines it has ("Aldric's heart" with Mira's word in it gets
   Hollen's answer to her; with only the drops, his answer to the drops). The Conversations tab's "noted" markers open
@@ -146,17 +147,16 @@ Each milestone is one PR, playable in the editor when merged.
 - Tests: EditMode `TopicJournalTests` (grouping, neutral titles, no retyped facts, one topic and one notification per
   action, the boot-dust presentation); PlayMode the boot-dust presentation, line-dependent reactions, markers.
 **#30 — Object actions, presenting to objects, more skill use ([#30](https://github.com/tvomacka/rpg-game/issues/30))**
-- Objects have **actions** (`InteractableDefinition.Actions`). **Opening an object's window looks at it**, every time,
-  left or right click alike (owner, PR #34; until then a left click looked only when Look was all there was, and a right
-  click showed a menu with "Look" first). The window shows the object's current look (with any skill finding, and its
-  changed text after an action such as lifting the rug), then lists what else it offers (an unlocked action, a skill
-  look, the things on a surface) and "Step away". There is no "Look" option: it would always be done already. Talking
-  to people is unchanged.
+- Objects have **actions** (`InteractableDefinition.Actions`). **Opening an object's window looks at it** (decision:
+  opening-looks; until PR #34 a left click looked only when Look was all there was, and a right click showed a menu with
+  "Look" first). The window shows the object's current look (with any skill finding, and its changed text after an
+  action such as lifting the rug), then lists what else it offers (an unlocked action, a skill look, the things on a
+  surface) and "Step away". Talking to people is unchanged.
 - The object used is the **current Present target**, like the person talked to; the journal shows it ("Presenting to:
   Rug"). It stops being current when the player walks away or clicks something else.
-- **No pixel-hunting** (owner, PR #33): a surface holding small things is a container. Its Look describes it neutrally
+- **No pixel-hunting** (decision: no-pixel-hunting): a surface holding small things is a container. Its Look describes it neutrally
   and lists what's on it (recording nothing); each thing is then an action of its own ("Look at the bottle"), ordinary
-  things included so the list doesn't single out the clue, and they record nothing. Containers (at most four things each, and one holding a clue always lists an ordinary thing too; owner, PR #34): the desk (ledger,
+  things included so the list doesn't single out the clue, and they record nothing. Containers (decision: four-per-container): the desk (ledger,
   inkstand and quill as one thing, bottle), the bookshelf above it (books, letters, candle stub), the side table (hairbrush, handkerchief, prayer book), the kitchen
   shelf (bread, herbs, salt crock, jars), the back windowsill (herbs, water jug) and the front windowsill (herbs,
   wooden bird). The heart drops are a model on the desk, reached only through it ("Look at the bottle", "[Medicine]
@@ -165,19 +165,12 @@ Each milestone is one PR, playable in the editor when merged.
   matter): the ledger's pages dry and stiff, the quill brittle, the books' spines cracked, the candle's wax cracked, the
   letters' edges brittle. Observations only, recorded
   nowhere. Ordinary things away from the circle (the side table, the front windowsill) are normal.
-- **Using an object works like talking** (owner, PR #33). The object window is the dialogue window, built by the same
-  code: fixed in size and place, with the object's name, a scrollable history of everything shown about it ("You: Look
-  at the ledger" and its description; newest at the bottom, the dialogue's scroll rules), the actions as the options
-  below, and the Present line. The one-time hint is a line in that history.
-  Its options are styled by the dialogue's code (`OptionStyle`): numbered, and an action already done on that object is
-  dimmed, stays clickable and keeps its place; unlike an asked question it has no "(asked)", because nothing was asked
-  (owner, PR #34). The last option is always **"Step away"** (the slot of the
-  dialogue's "That's all for now"): it closes the window and ends the object being the Present target. Esc still works.
-- **One font size for all UI text** (owner, PR #33): the dialogue's size, set once in `UiStyle` (with the canvases'
-  shared scaling), and read by the scene builder and the few texts made at runtime.
-- **The yard is fenced on every side** (owner, PR #33): the NavMesh ends at the fence (walkable ground only inside it,
-  invisible blockers behind every run, no gaps), so the player can't walk off. The gate the investigator came in by is
-  closed, and it is where the case is closed: "Close the case and give your account" (M5).
+- **Using an object works like talking** (decisions: object-window-is-dialogue-window, done-is-dimmed, step-away-last):
+  a history of everything shown about the object ("You: Look at the ledger" and its description), the actions as the
+  options below, and the Present line. The one-time hint is a line in that history. Esc still works.
+- **One font size for all UI text** (decision: one-text-size).
+- **The yard is fenced on every side** (decision: fenced-yard): the NavMesh ends at the fence (walkable ground only
+  inside it, invisible blockers behind every run, no gaps). The gate is closed: "Close the case and give your account" (M5).
 - **Presenting to objects:** while an object's menu is open, a journal topic can be presented to it, with the same
   Present button and drag and drop as with people (`IPresentTarget`). An authored pair unlocks a hidden action for good;
   anything else shows "Nothing comes of it.", with no cost and nothing recorded. The journal's "(shown)" marks follow the
@@ -196,16 +189,14 @@ Each milestone is one PR, playable in the editor when merged.
 
 **M5 — Conclusion and endings**
 - "Close the case" panel: pick culprit + method, confirm. Confirming asks once more ("Are you sure? The case will be closed.").
-  **Opened at the gate** (owner, PR #33), not from the journal, which has no such button: the gate's window offers
+  **Opened at the gate** (decision: close-at-the-gate): the gate's window offers
   "Close the case and give your account", which opens the panel. Looking at the gate ("The lane back to town. When I've seen
   enough, this is where I leave and give my account."), walking near it or choosing "Step away" never ends anything. The
   debug panel's Case section can still open the panel directly.
-- **The panel must not give the answer away** (owner, #7). No list of whole methods: the method is built from four
-  independent parts, each with all its options from the start, never unlocked by clues:
+- **The panel must not give the answer away** (decision: panel-never-gives-answer). The method's four parts:
   *how it fired* (someone was there and cast it / set to go off on its own / no magic), *school* (Life, Mind, Matter,
   Sight, none), *who it was aimed at* (Aldric / whoever set it off / no one), *what killed him* (the spell alone /
-  the spell, through a weakness he had / natural causes; plain words since PR #34, owner). Culprits: Hollen, Mira, nobody, someone I haven't met. Neither
-  list changes as the case goes on.
+  the spell, through a weakness he had / natural causes; plain words since PR #34). Culprits: Hollen, Mira, nobody, someone I haven't met.
 - Ending lookup: ordered rules in the case data (`EndingRules`), first match wins → ending text screen → restart (reloads the scene).
   - **Right:** Hollen + triggered + Life + aimed at Aldric + through a weakness.
   - **Partial:** Hollen + someone was there and cast it (his alibi breaks it in court); Hollen + triggered with any other part wrong.
@@ -222,31 +213,34 @@ Each milestone is one PR, playable in the editor when merged.
   beside the desk, faint chalk circle under the rug, heart tonic on the desk, hairbrush on the side table, mouldy shelf in the kitchen — placeholder but distinct.
 - Intro text (the sister's request; she is a text intro, not an NPC): done as the intro screens (#36, `IntroText`). Clear hover labels, journal hint when nothing is left.
 - Done in the M6 PR (#8): the traces above are visible (withered against healthy herbs, the dark inkstand, the stopped
-  clock, the faint circle under the rug, the bottle, the brush, the mouldy bread and dried herbs), and every thing a
-  container lists, decoys included, has a model of the same detail (owner: the art never leaks which item matters).
+  clock, the faint circle under the rug, the bottle, the brush, the mouldy bread and dried herbs), with a model for every
+  thing a container lists (decision: art-never-leaks).
   The hover label is the window's title. Once everything is found the journal says plainly that there is nothing more
-  to find and the case is closed at the gate; never earlier, never a count; logged once. Playtest logs moved to a
-  `Game Logs` folder next to the exe (LocalLow as the fallback), never packaged in the zip.
+  to find and the case is closed at the gate; never earlier, never a count; logged once. Playtest logs moved next to
+  the exe (decision: logs-next-to-game).
 - Playtest with someone who hasn't seen it; fix what confuses them. This is the MVP "done" check.
 
 **#31 — Playable build and playtest log ([#31](https://github.com/tvomacka/rpg-game/issues/31))**
-- The playtester must not need Unity (owner, 2026-12-04): `run-unity.ps1 -Build` makes a Windows 64-bit **release** build
+- The playtester must not need Unity (DESIGN.md log 2026-12-04): `run-unity.ps1 -Build` makes a Windows 64-bit **release** build
   of FirstCase (no debug panel, no F1–F4), smoke-tests it (the exe starts in batch mode, loads FirstCase, quits cleanly)
   and zips it with HOW-TO-PLAY.txt (how to start, controls, no spoilers). Published as a GitHub Release once the owner
   has played the zip (`publish-release.ps1`, [Releasing.md](Releasing.md)).
 - **Versioning:** semantic, pre-1.0; the first playtest build is 0.1.0. One source of truth, the `VERSION` file; the
   build adds the short commit (`0.1.0+abc1234`). Shown on the first screen and in the debug panel, at the top of the
   playtest log, in the zip's name; each release gets a tag `v0.1.0`, a GitHub Release and a `CHANGELOG.md` entry.
-- **First screen** (data disclaimer, owner): before play, it says plainly what the playtest log records, where the file
-  is, that nothing is sent anywhere and that sending it back is the tester's choice. **Play with the log on** or
-  **off**; the same text is in HOW-TO-PLAY.txt. Built games only, once per run.
+- **First screen** (decision: playtest-log-consent): before play, it says plainly what the playtest log records, where
+  the file is, and that sending it back is the tester's choice. **Play with the log on** or **off**; the same text is in
+  HOW-TO-PLAY.txt. Built games only, once per run.
 - **Playtest log:** a local text file per run with the time of each note added to the journal, object action,
   conversation and question, presentation, the final answer and the ending. No network; nothing at all with the log off.
-- **Owner feedback on the zip (PR #34):** full screen at native resolution; one bundled font (Noto Sans, real bold and
-  italic); a **Quit Game** button next to the Journal button ("Quit the game?" → Quit / Cancel; records "Game closed");
-  **Medicine trained from the start**, like Arcane Sense; done object actions dimmed without "(asked)"; **at most four
-  things per container**: the desk keeps the ledger, the inkstand and quill (one thing to look at) and the bottle, and the letters and candle stub moved
-  to the bookshelf above it (with a row of books). No clue moved: every clue in the table above is where it was. **A skill look replaces the plain look** (DESIGN.md principles): with Medicine the desk offers "[Medicine] Examine the bottle" instead of "Look at the bottle" (the look's text, then the finding), and with Arcane Sense Hollen's "(Look him over.)" becomes "[Arcane Sense] (Look him over.)" (his separate "look closer at the dust" option is gone). The desk's menu is Look, Look at the ledger, Look at the inkstand and quill, [Medicine] Examine the bottle, Step away. Mira's [Medicine] look now comes after her [Arcane Sense] option, so it never moves an option that was there first.
+- **Owner feedback on the zip (PR #34)** (decisions: full-screen-default, one-text-size, quit-asks-once,
+  skills-start-trained, done-is-dimmed, four-per-container, skill-look-replaces-plain-look): the desk keeps the ledger,
+  the inkstand and quill (one thing to look at) and the bottle, and the letters and candle stub moved to the bookshelf
+  above it (with a row of books). No clue moved: every clue in the table above is where it was. With Medicine the desk
+  offers "[Medicine] Examine the bottle" instead of "Look at the bottle", and with Arcane Sense Hollen's "(Look him
+  over.)" becomes "[Arcane Sense] (Look him over.)" (his separate "look closer at the dust" option is gone). The desk's
+  menu is Look at the ledger, Look at the inkstand and quill, [Medicine] Examine the bottle, Step away. Mira's [Medicine]
+  look now comes after her [Arcane Sense] option, so it never moves an option that was there first.
 - Tests: EditMode `PlaytestBuildTests` (version file, log format and opt-out, disclaimer, HOW-TO-PLAY without spoilers);
   PlayMode `PlaytestConsentTests` (hidden in the editor; version, disclaimer and paused keys when shown; off writes
   nothing, on records notes, the final answer and the ending); the smoke test on every build.

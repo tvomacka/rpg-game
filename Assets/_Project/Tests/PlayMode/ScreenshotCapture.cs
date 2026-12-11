@@ -17,6 +17,7 @@ namespace RpgGame.Tests.PlayMode
     [Explicit("Captures a screenshot; needs a graphics device. Run by name.")]
     public class ScreenshotCapture
     {
+        /// <summary>M1: the player walked into the study and clicked the kitchen; writes FirstCase-play.png.</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator CaptureFirstCaseInPlayMode()
         {

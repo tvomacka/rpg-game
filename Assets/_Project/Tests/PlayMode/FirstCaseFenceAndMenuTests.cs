@@ -12,7 +12,8 @@ namespace RpgGame.Tests.PlayMode
 {
     /// <summary>
     /// Owner requests on PR #33: the yard is fenced on every side with no way out (the gate is closed, with a Look of its
-    /// own), and the action menu stays readable and on screen at small window sizes.
+    /// own), and the action menu stays readable and on screen at small window sizes. Every UI text uses
+    /// <c>UiStyle.FontSize</c>, and every canvas scales the same way (decision: one-text-size, PR #33).
     /// </summary>
     public class FirstCaseFenceAndMenuTests
     {
