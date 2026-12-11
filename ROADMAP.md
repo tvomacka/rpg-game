@@ -11,9 +11,11 @@ says in what order we build it.
 - **GitHub milestones hold only the next milestone or two.** This page holds the longer view. When a milestone is
   done, the next one moves from here to GitHub.
 
-## Done
+## Now: [MVP — The first case](https://github.com/tvomacka/rpg-game/milestone/1) (nearly done)
 
-- **MVP — The first case** (v0.1.0): one playable crime scene. Content and history in [Docs/MVP-plan.md](Docs/MVP-plan.md).
+One playable crime scene. v0.1.0 is released and waits on the first playtest
+([#8](https://github.com/tvomacka/rpg-game/issues/8)); the milestone closes when #8 does. Content and history in
+[Docs/MVP-plan.md](Docs/MVP-plan.md).
 
 ## Next: [M2 — Solid ground](https://github.com/tvomacka/rpg-game/milestone/2)
 
