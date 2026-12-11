@@ -15,7 +15,7 @@ namespace RpgGame.Investigation
         [Tooltip("Stable id, unique within the case: the journal line's id. Dialogue (M4) refers to clues by it.")]
         public string Id;
 
-        [Tooltip("Who said it, for a statement (\"Mira\"); its text names them too. Empty: an observation.")]
+        [Tooltip("Who said it, for a statement (a witness's name); its text names them too. Empty: an observation.")]
         public string Speaker;
 
         [Tooltip("What the journal line says once it's found. A side-by-side entry: its two statements, one per line.")]
@@ -45,7 +45,7 @@ namespace RpgGame.Investigation
         public TraceData Trace = new();
 
         [Header("Side by side (#24)")]
-        [Tooltip("A contradiction entry: the two entries whose statements it puts side by side (\"Hollen said …; Mira said …\"). " +
+        [Tooltip("A contradiction entry: the two entries whose statements it puts side by side (\"one witness said …; another said …\"). " +
                  "Recorded only once both are in the journal, and only when a reaction in dialogue records it. It observes, never " +
                  "concludes. Empty: an ordinary clue.")]
         public List<ClueDefinition> SideBySide = new();

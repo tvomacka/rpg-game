@@ -119,13 +119,12 @@ namespace RpgGame.Tests.EditMode
             Assert.That(found, Is.Empty, "C3: content is data; runtime code knows no particular case, person or place.\n" + string.Join("\n", found));
         }
 
-        /// <summary>The C3 check sees string literals only, never comments or tooltips.</summary>
+        /// <summary>The C3 check sees string literals only, never comments.</summary>
         [Test]
-        public void StringLiterals_SkipsCommentsAndTooltips_AndReadsEscapesAndVerbatimStrings()
+        public void StringLiterals_SkipsComments_AndReadsEscapesAndVerbatimStrings()
         {
-            const string code = "// \"in a comment\"\n/* \"also\" */ var a = \"one \\\"two\\\"\"; var b = @\"c:\\x \"\"y\"\"\"; var c = '\"'; var d = $\"{x}e\";" +
-                                "\n[Tooltip(\"help (\\\"x\\\")\" +\n \"more\")] [SerializeField] string f = \"after\";";
-            Assert.That(StringLiterals(code), Is.EqualTo(new[] { "one \"two\"", "c:\\x \"y\"", "{x}e", "after" }));
+            const string code = "// \"in a comment\"\n/* \"also\" */ var a = \"one \\\"two\\\"\"; var b = @\"c:\\x \"\"y\"\"\"; var c = '\"'; var d = $\"{x}e\";";
+            Assert.That(StringLiterals(code), Is.EqualTo(new[] { "one \"two\"", "c:\\x \"y\"", "{x}e" }));
         }
 
         private static void AddIfAny(HashSet<string> set, string value)
@@ -136,31 +135,15 @@ namespace RpgGame.Tests.EditMode
         private static string Relative(string path, string root) =>
             path.Replace('\\', '/').Substring(root.Length).TrimStart('/');
 
-        /// <summary>
-        /// The contents of every string literal in C# source. Comments, char literals and <c>[Tooltip(...)]</c> arguments are
-        /// skipped: a tooltip is inspector help for developers (exempt like other developer text, C4), and may name an
-        /// example.
-        /// </summary>
+        /// <summary>The contents of every string literal in C# source, comments and char literals skipped.</summary>
         internal static List<string> StringLiterals(string code)
         {
-            const string tooltip = "[Tooltip(";
             var literals = new List<string>();
-            int tooltipDepth = 0;
             int i = 0;
             while (i < code.Length)
             {
                 char c = code[i];
-                if (string.CompareOrdinal(code, i, tooltip, 0, tooltip.Length) == 0)
-                {
-                    tooltipDepth = 1;
-                    i += tooltip.Length;
-                }
-                else if (tooltipDepth > 0 && (c == '(' || c == ')'))
-                {
-                    tooltipDepth += c == '(' ? 1 : -1;
-                    i++;
-                }
-                else if (c == '/' && i + 1 < code.Length && code[i + 1] == '/')
+                if (c == '/' && i + 1 < code.Length && code[i + 1] == '/')
                 {
                     while (i < code.Length && code[i] != '\n') i++;
                 }
@@ -187,7 +170,7 @@ namespace RpgGame.Tests.EditMode
                         else if (!verbatim && code[i] == '\\' && i + 1 < code.Length) { text.Append(code[i + 1] == 'n' ? '\n' : code[i + 1]); i += 2; }
                         else text.Append(code[i++]);
                     }
-                    if (tooltipDepth == 0) literals.Add(text.ToString());
+                    literals.Add(text.ToString());
                 }
                 else i++;
             }
