@@ -38,16 +38,25 @@ not chosen yet: [#26](https://github.com/tvomacka/rpg-game/issues/26) (the milkl
 
 ## Later cases
 
-Bigger new systems, each tied to the case that needs it: for example travel between regions
-([#10](https://github.com/tvomacka/rpg-game/issues/10)) or magic traces worked out from the rules of magic
-(DESIGN.md §3) instead of placed by hand. The systems still to come are listed in
+Bigger new systems, each tied to the case that needs it: for example travel between regions (below) or magic traces
+worked out from the rules of magic (DESIGN.md §3) instead of placed by hand. The systems still to come are listed in
 DESIGN.md §9.
+
+Travel between regions (DESIGN.md §8, [#10](https://github.com/tvomacka/rpg-game/issues/10)) comes in steps. Each is
+a candidate for a case that needs it:
+
+1. **Roads only, between two or three places:** a case where the time spent travelling matters, because traces fade
+   or people move while the investigator is on the way.
+2. **Off-road and wilderness speed:** a case whose place lies off the roads, or where cutting across is worth it.
+3. **Noticing odd things on the way, and hidden locations:** a case found through something seen on the road (a
+   withered grove) or a rumour that points to a hidden place.
+4. **Dangerous roads and encounters, once combat exists:** a case where the shorter, more dangerous road may prevent
+   a crime.
 
 ## Open decisions, and when they must be made
 
 | Decision | Made by |
 |---|---|
 | Races, attributes and skills ([#9](https://github.com/tvomacka/rpg-game/issues/9)) | The first case that needs them |
-| How the player travels between regions ([#10](https://github.com/tvomacka/rpg-game/issues/10)) | The first case that needs it |
 | The game's title ([#35](https://github.com/tvomacka/rpg-game/issues/35)) | Before testing goes beyond friends |
 | A Mac build for playtesters ([#59](https://github.com/tvomacka/rpg-game/issues/59)) | Not scheduled yet |
