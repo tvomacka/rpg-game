@@ -34,7 +34,8 @@ No new gameplay. It makes the base ready for a second case.
 
 Mostly the first case's mechanics with new content, to prove that a new case is new data, not new code. Candidates,
 not chosen yet: [#26](https://github.com/tvomacka/rpg-game/issues/26) (the milkless cow) and
-[#27](https://github.com/tvomacka/rpg-game/issues/27) (the flea-less dog).
+[#27](https://github.com/tvomacka/rpg-game/issues/27) (the flea-less dog). It is also the test of the authoring
+tools (below): the first case a person could author without writing code.
 
 ## Later cases
 
@@ -52,6 +53,13 @@ a candidate for a case that needs it:
    withered grove) or a rumour that points to a hidden place.
 4. **Dangerous roads and encounters, once combat exists:** a case where the shorter, more dangerous road may prevent
    a crime.
+
+## Before the main story: authoring tools
+
+The main story and the game's main features are designed by people: a story writer and a level designer, with agents
+helping on the same files. Their tools ([#64](https://github.com/tvomacka/rpg-game/issues/64)) must be ready before
+the main story arc is written. The first step is in M2: content in hand-editable files and scenes laid out in Unity
+([#52](https://github.com/tvomacka/rpg-game/issues/52)).
 
 ## Open decisions, and when they must be made
 
