@@ -122,6 +122,7 @@ flowchart TB
 
 **S4. Every kind of document has one home.**
 - DESIGN.md: what the game is, and the owner's decisions, each with a short name.
+- ROADMAP.md: the order we build in, past the next milestone; GitHub milestones hold only the next one or two.
 - `Docs/CodingRules.md`: this file.
 - `Docs/Testing.md`: how to run tests, builds and the smoke test.
 - `Docs/MVP-plan.md`: the first case's content draft and milestone history, no decisions.
