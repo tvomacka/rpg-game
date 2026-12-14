@@ -79,6 +79,14 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `fresh-build-folder` | Each build goes to a fresh folder under `Builds/staging`, so a copy of the game someone is playing never blocks a build. | PR #34 |
 | `debug-panel` | A Debug panel under the Journal button (the button or F4), collapsed by default, only in the editor and development builds; its id view (F3) is off by default and shows ids at full text size. | PR #25 |
 | `run-not-walk` | Characters move at 3.5 m/s, which is a run, so they use the run clip. | PR #15 (#11) |
+| `travel-world-map` | See §8, *Travel between regions*, 1 and 2. | Log 2026-12-14 (#10) |
+| `roads-discovered` | See §8, *Travel between regions*, 3. | Log 2026-12-14 (#10) |
+| `off-road-slower` | See §8, *Travel between regions*, 4. | Log 2026-12-14 (#10) |
+| `travel-time-matters` | See §8, *Travel between regions*, 5. | Log 2026-12-14 (#10) |
+| `danger-waits-for-combat` | See §8, *Travel between regions*, 6. | Log 2026-12-14 (#10) |
+| `hidden-need-discovery` | See §8, *Travel between regions*, 7. | Log 2026-12-14 (#10) |
+| `parchment-world-map` | See §8, *Travel between regions*, 8. | Log 2026-12-14 (#10) |
+| `travel-in-steps` | See §8, *Travel between regions*, 9. | Log 2026-12-14 (#10) |
 
 ### First case
 
@@ -232,9 +240,33 @@ side case or reward → it feeds back into skills, reputation or future cases.
 - **Hand-built terrain** using Unity's terrain tools (heightmaps painted or imported, not generated).
 - Isometric constraint: you can't see landmarks on the horizon, so discovery comes from
   information (rumours, maps, clues), local detail, and fog-of-war — not from vistas.
-- World is a set of **connected regions** (each its own scene), joined by exits/travel points and
+- World is a set of **connected regions** (each its own scene), joined by the world map (below) and
   loaded as needed. Lets each region be hand-built and tested on its own.
 - Day/night cycle: in scope after MVP (NPC schedules make it matter for investigations).
+
+### Travel between regions
+
+> Owner, 2026-12-14 (#10), inspired by the Fallout 2 world map. Not in the MVP.
+
+1. **Walking out opens the world map.** Within a region the player walks. Walking to its edge opens the world map,
+   and travel between regions happens there.
+2. **Roads join places.** The map is a network of places (towns, crossroads) joined by roads, each with a length.
+   Clicking a destination makes the character follow the quickest route along the roads the player knows.
+3. **Roads are discovered.** Only known roads are on the map. The player learns a road by walking it, from people,
+   or from a map they buy or find.
+4. **Off-road is slower.** The player can leave the road (click a spot in the wilderness, or head straight for a
+   place), but wilderness is slower per distance than road. So roads are the way between towns; off-road pays only
+   where the road winds, or to reach a place no road leads to.
+5. **Travel time is a stake.** Every trip costs time, and the world goes on meanwhile: traces fade (§3, 9), people
+   move, crimes happen. The main story uses this for hard choices (§12).
+6. **Danger waits for combat.** Dangerous roads and encounters come once combat exists, and there is no filler
+   danger before. Then comes the choice of a shorter, more dangerous road to prevent a crime.
+7. **Hidden places need discovery.** A hidden location gets onto the map only through information (a rumour, a
+   clue, a map) or something odd the player notices on the way, where skills decide what they see (a withered grove
+   is a magic trace). Walking near one doesn't reveal it, except in rare deliberate cases.
+8. **A parchment map.** The world map is a parchment that fills in as the player learns the land: medieval, or in
+   the style of baroque two-hemisphere world maps (the style only, not the whole world).
+9. **It comes in steps,** each through a case that uses it. The steps are in ROADMAP.md, *Later cases*.
 
 ## 9. Systems
 
@@ -251,6 +283,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
 | Reputation | Affects dialogue and outcomes | After MVP |
 | Inventory | Items, evidence | After MVP (evidence first) |
 | Day/night | NPC schedules, lighting | After MVP |
+| Travel | World map between regions: known roads, travel time (§8) | After MVP, in steps |
 | Seasons/weather, crafting, trading | — | Deferred |
 
 ## 10. MVP — "The first case"
@@ -281,7 +314,11 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 
 1. **Final lists** of races, attributes and skills (investigation skills first).
 2. ~~**Deduction UI:** how the player states a conclusion~~ Decided: the "Close the case" panel (Docs/MVP-plan.md, M5), opened at the gate in the MVP.
-3. **Region travel:** walk to the edge, or a travel map between known places?
+3. ~~**Region travel:** walk to the edge, or a travel map between known places?~~ Decided: both. Walking to a
+   region's edge opens a world map of the roads and places the player knows (§8, *Travel between regions*).
+4. **Main story:** not written yet. Owner's note (2026-12-14): it should use travel time (§8, *Travel between
+   regions*, 5) for hard choices, e.g. saving a loved one from certain death or losing a clue needed to find the main
+   villain.
 
 ## 13. Decision log
 
@@ -329,6 +366,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-09 | Owner, PR #40: the ending has an **Exit** button (after Credits and Start again) that quits at once, with no question, since the case is over. Presenting is by **dragging the whole journal entry** (or the whole Conversations line); the Present button is gone, because it was easy to click by mistake and a click never presents. With the log on, the playtest log also records **errors** inside the game (each distinct one at most 20 times, then counted), and names Unity's own log for a crash; the first screen says so. |
 | 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Close the case and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
 | 2026-12-10 | "Decisions" list added after the principles (#44): every owner decision has a short name there, and code, tests and docs point to it by that name instead of retelling it. |
+| 2026-12-14 | Travel between regions (owner, #10), inspired by the Fallout 2 world map: walking to a region's edge opens a parchment world map; the character follows known roads, which are discovered; off-road is slower; every trip costs time while the world goes on; danger waits for combat; hidden places need discovery; it comes in steps, each through a case. The rules are in §8; the main story's use of travel time is noted in §12. |
 
 ## 14. Influences
 
