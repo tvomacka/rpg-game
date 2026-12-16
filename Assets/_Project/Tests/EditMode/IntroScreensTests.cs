@@ -304,7 +304,7 @@ namespace RpgGame.Tests.EditMode
                 "boot", "brazier", "ledger", "debt", "loan", "lender", "guild", "alibi", "bell", "floor", "under", "hidden",
                 // the case's method, and rules the screens leave out
                 "Mira's scroll", "memory scroll", "Mind scroll", "stepped", "strain", "poison", "layer", "on site",
-                "night before", "tier", "fuel", "conduit",
+                "night before", "tier", "fuel", "conduit", "wick",
                 // the player-facing word is "spell" (owner, PR #37)
                 "working",
                 // discoverable rules (DESIGN.md §3.7): how far a draw reaches, how fast traces fade

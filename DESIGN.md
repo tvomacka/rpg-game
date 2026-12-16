@@ -17,6 +17,8 @@ What every feature is measured against. If a feature serves none of these, it wa
    (memory tampering → nausea, confusion; strong magic → withered plants, deformed wildlife,
    prematurely aged materials). This is the game's signature mechanic, not just flavour.
    What magic can and can't do, and exactly which traces it leaves, is fixed in §3 Rules of magic.
+   It is presented as *magic leaves evidence*, never as *magic has a cost*: the intro, store text and trailers lead
+   with the forensics.
 2. **Many ways through.** Every case, quest or obstacle has more than one solution — talk, sneak, fight,
    use magic, or find evidence. Not every route is open to every character, but there is never only one.
 3. **A world worth wandering.** No pressure to follow the main case. Side cases, hidden ruins and
@@ -91,6 +93,13 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `case-editor-in-unity` | The case editor is a Unity editor window (Tools › Case Report), since its main user for now is the owner, who knows Unity: a read-only report with checks first, editing after. | Owner, 2026-12-16 (#66) |
 | `arcane-sense-is-smell` | Arcane Sense tells only whether something was touched by magic, how strongly and how freshly; reading a diagram (its school, target, trigger) is a separate skill, Diagram lore (working name), not in the MVP (§3.14). | Owner, 2026-12-16 (#69) |
 | `case-tool-apart` | The case model and the case editor stay apart from this game's code: their own folder (`Assets/CaseEditor`) and namespace, no game-specific names, the game giving its cases through `ICaseSource`. So they could be extracted later; nothing is built for the asset store now. | Owner, 2026-12-16 (#66) |
+| `lead-with-forensics` | See §2, pillar 1: the magic is presented as leaving evidence, never as having a cost. | Owner, 2026-12-16 (#72) |
+| `withering-found-after` | See §3, 15, 1. | Owner, 2026-12-16 (#72) |
+| `sense-is-text` | See §3, 15, 2. | Owner, 2026-12-16 (#72) |
+| `no-carried-detector` | See §3, 15, 3. | Owner, 2026-12-16 (#72) |
+| `iron-is-folk-belief` | See §3, 15, 4. | Owner, 2026-12-16 (#72) |
+| `our-own-words` | See §3, 15, 5. | Owner, 2026-12-16 (#72) |
+| `mage-is-wick` | A mage is a "wick", never a "conduit" (§3, 5). | Owner, 2026-12-16 (#72) |
 
 ### First case
 
@@ -133,10 +142,10 @@ Workings are measured in rough tiers. Each tier needs about ten times the quinte
 - What a working takes from its own target is lost, never recovered, so magic is never a free source of energy.
 - Drained places recover only as new life grows back: weeks, not hours.
 
-### 5. The conduit: mages, scrolls and danger
-- **Mage training is learning to be a conduit:** letting the drawn quintessence flow through you into the working without it being taken from you.
-- If the surroundings can't pay for a working, the conduit becomes the source. **A mage who runs short is drained, often fatally.** A trained mage feels the flow running dry and **can stop the working** before that happens.
-- A **scroll** has a crude conduit built into its diagram by the mage who made it. That shields an untrained user at first, but **a scroll cannot be stopped**: if the surroundings run dry, the rest is taken from the person using it.
+### 5. The wick: mages, scrolls and danger
+- **Mage training is learning to be a wick:** letting the drawn quintessence flow through you into the working without it being taken from you.
+- If the surroundings can't pay for a working, the wick itself burns. **A mage who runs short is drained, often fatally.** A trained mage feels the flow running dry and **can stop the working** before that happens.
+- A **scroll** has a crude wick built into its diagram by the mage who made it. That shields an untrained user at first, but **a scroll cannot be stopped**: if the surroundings run dry, the rest is taken from the person using it.
 - A **triggered circle** has nobody at its centre. If its surroundings can't pay, it takes from whoever set it off.
 - **Any working strong enough can kill:** by design (a diagram made to draw from people: murder), or by carelessness (casting where there is too little else to draw from: manslaughter).
 
@@ -193,6 +202,20 @@ A working that hides traces draws quintessence too and leaves its own fainter tr
 **Diagram lore** (working name; a planned skill, not in the MVP) reads a diagram itself: its school, its target and its trigger.
 
 **Medicine** reads the signs on a body or a witness.
+
+### 15. Our own magic
+> Owner, 2026-12-16 (#72). These keep the magic and the investigation the game's own.
+
+1. **Withering is evidence, not a show.** Drained plants and objects are found afterwards: uneven, measurable,
+   pointing back to where the draw was. The player never watches living things wither as a working fires.
+2. **Arcane Sense is text and reasoning,** never a highlight overlay: no glowing traces, no colour-filtered sense view,
+   no footprints to follow.
+3. **No carried magic detector.** No amulet, ring or medallion reacts to magic. Detectors are public and mundane:
+   clocks and tickers (§4). A clock may be carried (the pocket watch in 7): mundane clockwork that only stops is not
+   a magic detector.
+4. **Iron stays a folk belief** (7). Nothing in the world truly blocks magic the way a special metal would.
+5. **Our own words:** quintessence, working, draw, trace, diagram, scroll, wick (players read "spell", see
+   `spell-not-working`). Never Chaos, Source, conduit, Places of Power, or a sorceress academy.
 
 ## 4. The world
 
@@ -356,7 +379,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-11-27 | Chalk circles can be triggered (fire with nobody present) and targeted (needs a piece of the target's body); both cost far more than a plain scroll. |
 | 2026-11-27 | First case reworked around a triggered, targeted chalk circle drawn by a mage Hollen hired. |
 | 2026-11-28 | Cost tiers, each about ten times the one below; richness order; living creatures are drained last unless a diagram is made to draw from them. |
-| 2026-11-28 | Mage training means being a conduit and being able to stop a working; scrolls can't be stopped; running short is fatal. |
+| 2026-11-28 | Mage training means being a wick and being able to stop a working; scrolls can't be stopped; running short is fatal. |
 | 2026-11-28 | Mages carry fuel, required by law near people; mages live apart. |
 | 2026-11-28 | Late medieval technology, no gunpowder. |
 | 2026-11-28 | Discoverable rules are a reward only, never required for main cases. |
@@ -383,6 +406,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-14 | Travel between regions (owner, #10), inspired by the Fallout 2 world map: walking to a region's edge, a dialogue or an exit point opens a parchment world map; the character follows known roads, which are discovered; off-road is slower; every trip costs time while the world goes on, and the map shows that time before setting off; danger waits for combat; hidden places need discovery; it comes in steps, each through a case. The rules are in §8; the main story's use of travel time is noted in §12. |
 | 2026-12-16 | Arcane Sense is like a sense of smell (owner, #69): it tells whether something was touched by magic, how strongly and how freshly, never a diagram's school, target or trigger; that is a later skill, Diagram lore (working name). The intro teaches the signs each school leaves; the first case gets Mira's account of how Aldric looked when she found him, and its traces now point to how the spell fired. |
 | 2026-12-16 | Case editor (owner, #66): a Unity editor window, report first and editing after; the tool and its case model are kept apart from the game's code so they could be extracted. |
+| 2026-12-16 | Our own magic (owner, #72): the magic is presented as leaving evidence, not as having a cost; withering is found afterwards, never watched; Arcane Sense is text, never a highlight overlay; no carried magic detector, though a carried clock is fine; iron stays a folk belief; the game uses its own words, so the mage of §3, 5 is now a "wick" (it was "conduit"). Why: players shouldn't read the magic and investigation as a copy of the Witcher (the books, the Netflix series, The Witcher 3's witcher senses) or of Arcanum. The rules are in §2 (pillar 1) and §3, 15. |
 
 ## 14. Influences
 
