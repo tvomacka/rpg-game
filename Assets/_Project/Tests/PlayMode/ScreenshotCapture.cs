@@ -502,7 +502,10 @@ namespace RpgGame.Tests.PlayMode
             yield return Capture(cam, "M5-Ending.png", width: 1920, height: 1080);
         }
 
-        /// <summary>#36: the intro screens after the first screen, one shot each (036-Intro-1.png … -5.png), 1920×1080.</summary>
+        /// <summary>
+        /// #36: the intro screens after the first screen, one shot each (036-Intro-1.png … -5.png), 1920×1080, and each
+        /// again at 1280×720 (036-Intro-1-1280x720.png …; #69: the longer world screen must fit).
+        /// </summary>
         [UnityTest, Timeout(90000)]
         public IEnumerator CaptureIntroScreensInPlayMode()
         {
@@ -524,6 +527,7 @@ namespace RpgGame.Tests.PlayMode
                 {
                     yield return null;
                     yield return Capture(cam, $"036-Intro-{i}.png", width: 1920, height: 1080);
+                    yield return Capture(cam, $"036-Intro-{i}-1280x720.png", width: 1280, height: 720);
                     consent.Intro.Next();
                 }
             }
