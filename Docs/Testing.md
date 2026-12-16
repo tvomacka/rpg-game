@@ -124,7 +124,7 @@ A screenshot of the window needs a normal editor (batch mode shows no windows); 
   -captureTab Graph -captureFile TestResults\070-CaseGraph.png -logFile TestResults\capture.log
 ```
 
-Add `-captureMiss p:Desk -captureSkillOff Medicine` for a "what if". It reads the window's own buffer, not the
+Add `-captureMiss p:Desk -captureSkillOff Medicine` for a "what if", or `-captureSelect "k:Which school of magic? Life"` to select a node (its panel lists its check results). It reads the window's own buffer, not the
 screen, so nothing else on the desktop gets into the picture (the window still opens for a moment). As above, `&`
 returns before Unity finishes.
 

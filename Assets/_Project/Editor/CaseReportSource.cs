@@ -54,8 +54,8 @@ namespace RpgGame.Editor
                 if (clue.Facts != null)
                     foreach (ClueFact f in clue.Facts.Where(f => f != null))
                         m.Facts.Add(new FactModel { Key = f.Key?.ToLowerInvariant(), Value = f.Value, DefinedBy = clue.Id });
-                AddText(m, $"Clue {clue.Id}", clue.Text);
-                AddText(m, $"Clue {clue.Id} (finding)", clue.CheckText);
+                AddText(m, $"Clue {clue.Id}", clue.Text, clue.Id);
+                AddText(m, $"Clue {clue.Id} (finding)", clue.CheckText, clue.Id);
             }
 
             foreach (JournalTopic t in c.Topics.Where(t => t != null)) AddText(m, $"Topic {t.Id}", t.Title);
@@ -166,14 +166,14 @@ namespace RpgGame.Editor
         }
 
         /// <summary>The fact keys a text inserts: <c>{key}</c>, <c>{Key}</c>, <c>{time:key}</c>; not the derived <c>{age:…}</c>, <c>{layers:…}</c>.</summary>
-        private static void AddText(CaseModel m, string where, string text)
+        private static void AddText(CaseModel m, string where, string text, string clueId = null)
         {
             if (string.IsNullOrEmpty(text)) return;
             var keys = Placeholder.Matches(text)
                 .Select(x => !x.Groups[2].Success ? x.Groups[1].Value
                     : x.Groups[1].Value.Equals("time", StringComparison.OrdinalIgnoreCase) ? x.Groups[2].Value : null)
                 .Where(k => k != null).Select(k => k.ToLowerInvariant()).ToList();
-            if (keys.Count > 0) m.Texts.Add(new TextUse { Where = where, Text = text, FactKeys = keys });
+            if (keys.Count > 0) m.Texts.Add(new TextUse { Where = where, Text = text, FactKeys = keys, ClueId = clueId });
         }
 
         private static List<string> TopicClues(CaseDefinition c, string topicId) =>

@@ -74,7 +74,7 @@ namespace CaseEditor
             if (on && _model != null && _graphView.userData != _model)
             {
                 _graphView.userData = _model;
-                _graphView.Show(CaseGraph.Build(_model));
+                _graphView.Show(CaseGraph.Build(_model, _findings));
             }
         }
 

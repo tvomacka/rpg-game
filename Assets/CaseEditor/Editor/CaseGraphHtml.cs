@@ -32,6 +32,7 @@ namespace CaseEditor
             ".edge{fill:none;stroke:#8a8a8a;stroke-width:1.2;opacity:.75}.edge.skill{stroke-dasharray:5 3}.edge.herring{stroke-dasharray:2 3;opacity:.35}" +
             ".edge.hl{stroke:#2563eb;opacity:1;stroke-width:1.8}.edge.dim{opacity:.06}.edge.lost{opacity:.08}.lock{font-size:9.5px;font-weight:700;fill:#737373}" +
             ".gpanel{margin-top:10px;border:1px solid #ccc;border-radius:6px;padding:10px 14px;min-height:44px;white-space:pre-line}.gpanel h4{margin:0 0 4px}" +
+            ".finding{display:block;margin:2px 0}.icon-Warning{color:#d97706}.icon-Error{color:#dc2626}.node text.icon{font-size:11px}.node text.icon-Warning{fill:#d97706}.node text.icon-Error{fill:#dc2626}" +
             ".glegend{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;color:#737373;font-size:12px}";
 
         public static void Write(StringBuilder sb, CaseGraph g)
@@ -64,6 +65,7 @@ namespace CaseEditor
                 string cls = "node" + (n.Orphan ? " orphan" : "") + (n.Herring ? " herring" : "");
                 sb.AppendLine($"<g id=\"gn{i}\" class=\"{cls}\" transform=\"translate({F(n.X)},{F(n.Y)})\"><title>{E(n.Detail)}</title>" +
                               $"<rect width=\"{F(n.W)}\" height=\"{F(n.H)}\" rx=\"5\"/><text x=\"7\" y=\"14.5\">{E(n.Label)}</text>" +
+                              (n.Worst is { } worst ? $"<text class=\"icon icon-{worst}\" x=\"{F(n.W - CaseGraph.BadgeWidth(n.Column) - CaseGraph.IconWidth + 2)}\" y=\"14.5\">{Icon(worst)}</text>" : "") +
                               (n.Column >= GraphColumn.Conclusion ? $"<text class=\"badge\" text-anchor=\"end\" x=\"{F(n.W - 6)}\" y=\"14.5\"></text>" : "") + "</g>");
             }
 
@@ -72,7 +74,7 @@ namespace CaseEditor
                           E(string.Join(", ", g.Skills.Select(s => $"{CaseGraph.Mark(s)} = {s}"))) +
                           ")</span><span>· · · points to a wrong answer or ending</span><span>◆ side by side (needs both)</span>" +
                           "<span><b style=\"color:#16a34a\">✓3+</b> <b style=\"color:#d97706\">⚠ 1–2</b> <b style=\"color:#dc2626\">✕ 0</b> clues the player can still find</span>" +
-                          "<span>dashed box: points to no answer</span></div>");
+                          "<span>dashed box: points to no answer</span><span><b class=\"icon-Warning\">⚠</b> / <b class=\"icon-Error\">⛔</b> on a node: check results, listed when you click it</span></div>");
             sb.AppendLine("<div class=\"gpanel\" id=\"gpanel\"></div>");
             sb.AppendLine("<script>");
             sb.AppendLine("const G=" + Data(g) + ";");
@@ -86,7 +88,7 @@ namespace CaseEditor
             j.Append("\"skills\":").Append(Arr(g.Skills));
             j.Append(",\"nodes\":[").Append(string.Join(",", g.Nodes.Select(n =>
                 $"{{\"id\":{S(n.Id)},\"col\":{(int)n.Column},\"label\":{S(n.Label)},\"detail\":{S(n.Detail)},\"herring\":{B(n.Herring)},\"outcome\":{S(n.Outcome)}," +
-                $"\"sup\":{Arr(n.SupportedBy)},\"ways\":[{string.Join(",", n.Ways.Select(w => "[" + string.Join(",", w.Select(Arr)) + "]"))}]}}"))).Append(']');
+                $"\"sup\":{Arr(n.SupportedBy)},\"findings\":[{string.Join(",", n.Findings.Select(f => $"{{\"sev\":{S(f.Severity.ToString())},\"icon\":{S(Icon(f.Severity))},\"msg\":{S(f.Message)}}}"))}],\"ways\":[{string.Join(",", n.Ways.Select(w => "[" + string.Join(",", w.Select(Arr)) + "]"))}]}}"))).Append(']');
             j.Append(",\"edges\":[").Append(string.Join(",", g.Edges.Select(e => $"{{\"a\":{S(e.From)},\"b\":{S(e.To)},\"sk\":{Arr(e.Skills)}}}"))).Append(']');
             j.Append(",\"conditions\":[").Append(string.Join(",", g.Conditions.Select(c =>
                 $"{{\"clue\":{S(c.Clue)},\"ways\":[{string.Join(",", c.Ways.Select(w => $"{{\"p\":{S(w.Place)},\"s\":{Arr(w.Skills)},\"g\":[{string.Join(",", w.AnyOf.Select(Arr))}]}}"))}]}}"))).Append(']');
@@ -133,12 +135,16 @@ function update(){const skills=new Set(G.skills.filter((_,i)=>boxes[i].checked))
     e.el.classList.toggle('lost',l);e.el.classList.toggle('hl',on&&!l);e.el.classList.toggle('dim',!!hl&&!on)});
   const right=nodes.filter(n=>n.col===4&&!n.herring),p=$('gpanel');p.textContent='';
   if(sel){const h=document.createElement('h4');h.textContent=sel.label;p.appendChild(h);p.appendChild(document.createTextNode(sel.detail+'\n'));
-    if(sel.col===3)p.appendChild(document.createTextNode(sel.sup.length+' clue(s) point here; the player can still find '+left[sel.id]+'.\n'))}
+    if(sel.col===3)p.appendChild(document.createTextNode(sel.sup.length+' clue(s) point here; the player can still find '+left[sel.id]+'.\n'));
+    sel.findings.forEach(f=>{const d=document.createElement('span');d.className='finding';const i=document.createElement('b');i.className='icon-'+f.sev;i.textContent=f.icon+' ';d.appendChild(i);d.appendChild(document.createTextNode(f.msg));p.appendChild(d)});}
   const s=document.createElement('span');s.className='hint';
   const off=G.skills.filter(k=>!skills.has(k));
   s.textContent=(missed.size?'Missed: '+[...missed].map(m=>byId[m].label).join(', ')+'. ':'')+(off.length?'Skills off: '+off.join(', ')+'. ':'')+
     'Right ending: '+(right.length&&right.every(ok)?'reachable':'blocked')+'.';p.appendChild(s)}
 hint();update()})();";
+
+        /// <summary>The icon a check result starts with: a warning sign or a stop sign.</summary>
+        public static string Icon(Severity s) => s == Severity.Error ? "⛔" : "⚠";
 
         private static string E(string s) => WebUtility.HtmlEncode(s ?? string.Empty);
         private static string F(float f) => f.ToString("0.#", CultureInfo.InvariantCulture);

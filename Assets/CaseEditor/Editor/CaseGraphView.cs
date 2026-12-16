@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,7 +17,9 @@ namespace CaseEditor
             BoxHerring = new(0.18f, 0.18f, 0.18f), Ring = new(0.25f, 0.5f, 1f), Ok = new(0.2f, 0.75f, 0.35f), Warn = new(0.9f, 0.6f, 0.1f), Err = new(0.9f, 0.25f, 0.25f);
 
         private readonly VisualElement _bar = new(), _canvas = new();
-        private readonly Label _hint = new(), _panel = new();
+        private readonly Label _hint = new(), _panel = new(), _status = new();
+        private readonly VisualElement _panelBox = new(), _findingRows = new();
+        private readonly Dictionary<string, Image> _icons = new();
         private readonly ScrollView _scroll = new(ScrollViewMode.VerticalAndHorizontal);
         private readonly Dictionary<string, (Label Name, Label Badge)> _labels = new();
         private readonly HashSet<string> _missed = new();
@@ -38,14 +41,21 @@ namespace CaseEditor
             _scroll.style.flexGrow = 1;
             _scroll.Add(_canvas);
             Add(_scroll);
-            _panel.style.whiteSpace = WhiteSpace.Normal;
-            _panel.style.minHeight = 60;
-            _panel.style.flexShrink = 0;
-            _panel.style.paddingLeft = _panel.style.paddingRight = _panel.style.paddingTop = _panel.style.paddingBottom = 6;
-            _panel.style.borderTopWidth = 1;
-            _panel.style.borderTopColor = Muted;
-            _panel.selection.isSelectable = true;
-            Add(_panel);
+            _panelBox.style.minHeight = 60;
+            _panelBox.style.flexShrink = 0;
+            _panelBox.style.paddingLeft = _panelBox.style.paddingRight = _panelBox.style.paddingTop = _panelBox.style.paddingBottom = 6;
+            _panelBox.style.borderTopWidth = 1;
+            _panelBox.style.borderTopColor = Muted;
+            foreach (Label l in new[] { _panel, _status })
+            {
+                l.style.whiteSpace = WhiteSpace.Normal;
+                l.selection.isSelectable = true;
+            }
+
+            _panelBox.Add(_panel);
+            _panelBox.Add(_findingRows);
+            _panelBox.Add(_status);
+            Add(_panelBox);
             _canvas.generateVisualContent += Draw;
             _canvas.RegisterCallback<PointerDownEvent>(e => Click(e.localPosition));
         }
@@ -54,6 +64,8 @@ namespace CaseEditor
         public IReadOnlyCollection<string> Lit => _lit;
         public GraphState State => _state;
         public CaseGraph Graph => _graph;
+        /// <summary>The check results the panel lists for the selected node, for tests.</summary>
+        public IEnumerable<string> FindingLines => _findingRows.Query<Label>().ToList().Select(l => l.text);
         /// <summary>The badge a node shows now, for tests.</summary>
         public string Badge(string id) => _labels[id].Badge?.text;
 
@@ -110,6 +122,7 @@ namespace CaseEditor
         {
             _canvas.Clear();
             _labels.Clear();
+            _icons.Clear();
             _canvas.style.width = _graph.Width + 10;
             _canvas.style.height = _graph.Height;
             for (int i = 0; i < CaseGraph.ColumnTitles.Length; i++)
@@ -125,6 +138,14 @@ namespace CaseEditor
                 }
 
                 _labels[n.Id] = (name, badge);
+                if (n.Worst is not { } worst) continue;
+                var icon = new Image { image = IconOf(worst), pickingMode = PickingMode.Ignore };
+                icon.style.position = Position.Absolute;
+                icon.style.left = n.X + n.W - CaseGraph.BadgeWidth(n.Column) - CaseGraph.IconWidth;
+                icon.style.top = n.Y + 3;
+                icon.style.width = icon.style.height = 14;
+                _canvas.Add(icon);
+                _icons[n.Id] = icon;
             }
 
             // The skill a line needs, marked at its end ("KS"), as in the export.
@@ -203,6 +224,7 @@ namespace CaseEditor
                 bool lost = _state.IsLost(n), dim = _lit != null && !_lit.Contains(n.Id);
                 name.style.color = lost ? Muted : Ink;
                 name.style.opacity = dim ? 0.25f : 1;
+                if (_icons.TryGetValue(n.Id, out Image icon)) icon.style.opacity = dim ? 0.25f : 1;
                 if (badge == null) continue;
                 badge.style.opacity = dim ? 0.25f : 1;
                 if (n.Column == GraphColumn.Conclusion)
@@ -219,19 +241,33 @@ namespace CaseEditor
                 }
             }
 
-            _panel.text = PanelText();
+            ShowPanel();
             _canvas.MarkDirtyRepaint();
         }
 
-        private string PanelText()
+        /// <summary>The selected node's detail, then each check result about it (icon and message), then the status line.</summary>
+        private void ShowPanel()
         {
             var lines = new List<string>();
+            _findingRows.Clear();
             if (_selected != null)
             {
                 GraphNode n = _graph.Find(_selected);
                 lines.Add(n.Detail);
                 if (n.Column == GraphColumn.Conclusion) lines.Add($"{n.SupportedBy.Count} clue(s) point here; the player can still find {_state.CluesLeft[n.Id]}.");
+                foreach (CaseFinding f in n.Findings)
+                {
+                    var row = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.FlexStart, marginTop = 2 } };
+                    row.Add(new Image { image = IconOf(f.Severity), style = { width = 16, height = 16, flexShrink = 0, marginRight = 4 } });
+                    var text = new Label(f.Message) { style = { whiteSpace = WhiteSpace.Normal, flexShrink = 1 } };
+                    text.selection.isSelectable = true;
+                    row.Add(text);
+                    _findingRows.Add(row);
+                }
             }
+
+            _panel.text = string.Join("\n", lines);
+            _panel.style.display = lines.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
 
             var status = new List<string>();
             if (_missed.Count > 0) status.Add("Missed: " + string.Join(", ", _missed.Select(id => _graph.Find(id).Label)) + ".");
@@ -239,9 +275,12 @@ namespace CaseEditor
             if (off.Count > 0) status.Add("Skills off: " + string.Join(", ", off) + ".");
             var right = _graph.Nodes.Where(n => n.Column == GraphColumn.Ending && !n.Herring).ToList();
             status.Add("Right ending: " + (right.Count > 0 && right.All(n => _state.Reachable[n.Id]) ? "reachable." : "blocked."));
-            lines.Add(string.Join(" ", status));
-            return string.Join("\n", lines);
+            _status.text = string.Join(" ", status);
         }
+
+        /// <summary>Unity's own console icons, as in its warnings and errors.</summary>
+        private static Texture IconOf(Severity s) =>
+            EditorGUIUtility.IconContent(s == Severity.Error ? "console.erroricon.sml" : "console.warnicon.sml").image;
 
         private void Draw(MeshGenerationContext ctx)
         {

@@ -125,6 +125,40 @@ namespace CaseEditor.Tests
             Assert.That(CaseReportHtml.Write(c, CaseChecks.Run(c)), Does.Contain("n.herring?n.outcome"));
         }
 
+        /// <summary>
+        /// Each kind of check result lands on the nodes it is about: few clues on the answer, an unfindable clue on the
+        /// clue, an undefined fact on the clue whose text uses it, a skill-blocked right ending on the answer and the ending.
+        /// </summary>
+        [Test]
+        public void CheckResults_LandOnTheNodesTheyAreAbout_AndTheWindowListsThem()
+        {
+            CaseModel c = Small();
+            c.Clues.Add(new ClueModel { Id = "lost", Text = "Nobody finds this." });
+            c.Texts.Add(new TextUse { Where = "Clue b", Text = "at {hour}", FactKeys = { "hour" }, ClueId = "b" });
+            c.Conclusions[1].SupportedBy = new List<string> { "d" };
+            List<CaseFinding> findings = CaseChecks.Run(c);
+            CaseGraph g = CaseGraph.Build(c, findings);
+            string[] Codes(string id) => g.Find(id).Findings.Select(f => f.Code).Distinct().ToArray();
+
+            Assert.That(Codes("k:" + How), Is.EquivalentTo(new[] { CaseChecks.FewClues, CaseChecks.BlockedForSkills }), "Poison has one clue, d, which needs Keen Sense");
+            Assert.That(Codes("e:right"), Is.EqualTo(new[] { CaseChecks.BlockedForSkills }));
+            Assert.That(Codes("c:lost"), Is.EqualTo(new[] { CaseChecks.UnfindableClue }));
+            Assert.That(Codes("c:b"), Is.EqualTo(new[] { CaseChecks.UndefinedFact }));
+            Assert.That(g.Find("c:a").Findings, Is.Empty, "A node with no findings shows nothing extra");
+            Assert.That(g.Find("k:" + How).Worst, Is.EqualTo(Severity.Error));
+            Assert.That(g.Find("k:" + How).Label.Length, Is.LessThanOrEqualTo(g.Find("k:" + Who).Label.Length + 40));
+
+            var view = new CaseGraphView();
+            view.Show(g);
+            view.ClickNode("c:lost");
+            Assert.That(view.FindingLines, Is.EqualTo(g.Find("c:lost").Findings.Select(f => f.Message)), "The check's own message, as in the Checks tab");
+            view.ClickNode("c:a");
+            Assert.That(view.FindingLines, Is.Empty);
+
+            string html = CaseReportHtml.Write(c, findings);
+            Assert.That(html, Does.Contain("class=\"icon icon-Error\"").And.Contain("\"sev\":\"Warning\""));
+        }
+
         [Test]
         public void TheLayout_KeepsClueNextToTheirPlace_WithBarycenterOrdering()
         {

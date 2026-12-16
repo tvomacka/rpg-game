@@ -121,6 +121,8 @@ namespace CaseEditor
         public string Where;
         public string Text;
         public List<string> FactKeys = new();
+        /// <summary>The clue the text belongs to (its text or its finding); empty for other texts.</summary>
+        public string ClueId;
     }
 
     /// <summary>One answer to one question of the Close the case panel, and the clues that point to it.</summary>

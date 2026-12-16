@@ -49,7 +49,7 @@ namespace CaseEditor
                 sb.AppendLine("</table>");
                 if (s.Title != CaseReport.Checks) continue;
                 sb.AppendLine($"<h2 id=\"{CaseGraphHtml.Anchor}\">{E(CaseGraph.Title)}</h2>");
-                CaseGraphHtml.Write(sb, CaseGraph.Build(c));
+                CaseGraphHtml.Write(sb, CaseGraph.Build(c, findings));
             }
 
             sb.AppendLine("</body></html>");

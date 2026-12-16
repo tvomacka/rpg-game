@@ -11,7 +11,7 @@ namespace CaseEditor
     /// this runs in a normal editor that quits when done:
     /// <c>Unity.exe -projectPath . -executeMethod CaseEditor.CaseReportCapture.FromCommandLine -captureTab Graph -captureFile shot.png</c>.
     /// On the graph, <c>-captureMiss &lt;node id&gt;</c> (e.g. <c>p:Desk</c>) takes a place or clue away first, and
-    /// <c>-captureSkillOff &lt;skill&gt;</c> unticks a skill. It reads the window's own buffer, not the screen.
+    /// <c>-captureSkillOff &lt;skill&gt;</c> unticks a skill, and <c>-captureSelect &lt;node id&gt;</c> selects a node. It reads the window's own buffer, not the screen.
     /// </summary>
     public static class CaseReportCapture
     {
@@ -30,6 +30,7 @@ namespace CaseEditor
                 {
                     window.ShowTab(tab);
                     if (Arg("-captureSkillOff") is { } skill) window.GraphView.SetSkill(skill, false);
+                    if (Arg("-captureSelect") is { } selected) window.GraphView.ClickNode(selected);
                     if (Arg("-captureMiss") is { } missed)
                     {
                         window.GraphView.SetMissMode(true);

@@ -33,6 +33,10 @@ namespace CaseEditor
         public string Outcome;
         /// <summary>For an answer: the clues pointing to it.</summary>
         public List<string> SupportedBy = new();
+        /// <summary>The check results about this node (#70): shown in the panel when it is selected, and as an icon on it.</summary>
+        public List<CaseFinding> Findings = new();
+        /// <summary>The worst of <see cref="Findings"/>; null when there are none.</summary>
+        public Severity? Worst => Findings.Count == 0 ? null : Findings.Min(f => f.Severity);
         /// <summary>For an ending: its ways, each a list of groups of answer node ids, one of each group needed.</summary>
         public List<List<List<string>>> Ways = new();
         public float X, Y, W, H;
@@ -92,11 +96,18 @@ namespace CaseEditor
 
         public GraphNode Find(string id) => Nodes.Find(n => n.Id == id);
 
-        public static CaseGraph Build(CaseModel c)
+        /// <summary>The graph of <paramref name="c"/>, with each of <paramref name="findings"/> on the nodes it is about.</summary>
+        public static CaseGraph Build(CaseModel c, IEnumerable<CaseFinding> findings = null)
         {
             var g = new CaseGraph { Skills = c.Skills.ToList(), Conditions = CaseReachability.Compile(c) };
             var shown = c.Conclusions.Where(x => x.NeededForRightEnding || x.SupportedBy.Count > 0).ToList();
             string ClueNode(string id) => c.FindClue(id) is { } clue ? (clue.IsContradiction ? "x:" : "c:") + id : null;
+            foreach (CaseFinding f in findings ?? Enumerable.Empty<CaseFinding>())
+            foreach (string id in f.Clues.Select(ClueNode).Concat(f.Answers.Select(a => "k:" + a)).Concat(f.Endings.Select(e => "e:" + e)).Where(id => id != null))
+            {
+                if (!g._findings.TryGetValue(id, out List<CaseFinding> list)) g._findings[id] = list = new List<CaseFinding>();
+                if (!list.Contains(f)) list.Add(f);
+            }
 
             foreach (ClueConditions cc in g.Conditions)
             foreach (ClueWay w in cc.Ways)
@@ -142,9 +153,16 @@ namespace CaseEditor
             return g;
         }
 
+        private readonly Dictionary<string, List<CaseFinding>> _findings = new();
+
         private GraphNode Add(string id, GraphColumn column, string label, string detail)
         {
-            var n = new GraphNode { Id = id, Column = column, Label = Fit(label, ColumnW[(int)column] - BadgeWidth(column)), Detail = detail };
+            List<CaseFinding> about = _findings.TryGetValue(id, out List<CaseFinding> f) ? f : new List<CaseFinding>();
+            var n = new GraphNode
+            {
+                Id = id, Column = column, Detail = detail, Findings = about,
+                Label = Fit(label, ColumnW[(int)column] - BadgeWidth(column) - (about.Count > 0 ? IconWidth : 0)),
+            };
             Nodes.Add(n);
             return n;
         }
@@ -225,6 +243,9 @@ namespace CaseEditor
 
             return all;
         }
+
+        /// <summary>The room a node with check results keeps for their icon, left of its badge.</summary>
+        public const float IconWidth = 16;
 
         /// <summary>The room a node keeps at its right for its badge ("✓3", "reachable").</summary>
         public static float BadgeWidth(GraphColumn column) => column switch

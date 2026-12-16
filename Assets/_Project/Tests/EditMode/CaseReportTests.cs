@@ -154,6 +154,20 @@ namespace RpgGame.Tests.EditMode
             Assert.That(s.Found, Is.EquivalentTo(CaseReachability.Findable(m, m.Skills)));
         }
 
+        /// <summary>The first case's known warnings (few clues) show on their answers' nodes in the graph, and nowhere else (#70).</summary>
+        [Test]
+        public void TheFirstCasesWarnings_LandOnTheirAnswersInTheGraph()
+        {
+            CaseModel m = FirstCase();
+            List<CaseFinding> findings = CaseChecks.Run(m);
+            CaseGraph g = CaseGraph.Build(m, findings);
+            Assert.That(findings.Select(f => f.Key), Is.EquivalentTo(KnownFirstCaseFindings.Keys));
+            foreach (CaseFinding f in findings.Where(f => f.Code == CaseChecks.FewClues))
+                Assert.That(g.Find("k:" + f.Subject)?.Findings, Does.Contain(f), $"'{f.Subject}' shows its warning");
+            Assert.That(g.Nodes.Where(n => n.Findings.Count > 0).Select(n => n.Id),
+                Is.EquivalentTo(findings.Where(f => f.Code == CaseChecks.FewClues).Select(f => "k:" + f.Subject)));
+        }
+
         [Test]
         public void EveryClueTheFirstCasesAnswersList_IsAClueOfTheCase()
         {
