@@ -85,7 +85,7 @@ namespace CaseEditor
             var j = new StringBuilder("{");
             j.Append("\"skills\":").Append(Arr(g.Skills));
             j.Append(",\"nodes\":[").Append(string.Join(",", g.Nodes.Select(n =>
-                $"{{\"id\":{S(n.Id)},\"col\":{(int)n.Column},\"label\":{S(n.Label)},\"detail\":{S(n.Detail)},\"herring\":{B(n.Herring)}," +
+                $"{{\"id\":{S(n.Id)},\"col\":{(int)n.Column},\"label\":{S(n.Label)},\"detail\":{S(n.Detail)},\"herring\":{B(n.Herring)},\"outcome\":{S(n.Outcome)}," +
                 $"\"sup\":{Arr(n.SupportedBy)},\"ways\":[{string.Join(",", n.Ways.Select(w => "[" + string.Join(",", w.Select(Arr)) + "]"))}]}}"))).Append(']');
             j.Append(",\"edges\":[").Append(string.Join(",", g.Edges.Select(e => $"{{\"a\":{S(e.From)},\"b\":{S(e.To)},\"sk\":{Arr(e.Skills)}}}"))).Append(']');
             j.Append(",\"conditions\":[").Append(string.Join(",", g.Conditions.Select(c =>
@@ -128,7 +128,7 @@ function update(){const skills=new Set(G.skills.filter((_,i)=>boxes[i].checked))
   const hl=sel&&mode==='hl'?walk(sel.id):null;
   nodes.forEach(n=>{n.el.classList.toggle('lost',lost(n));n.el.classList.toggle('sel',sel===n);n.el.classList.toggle('dim',!!hl&&!hl.has(n.id));
     if(n.col===3){const c=left[n.id];n.badge.textContent=(c>=3?'✓':c>0?'⚠':'✕')+c;n.badge.setAttribute('class','badge '+(n.herring?'':c>=3?'ok':c>0?'warn':'err'))}
-    if(n.col===4){const r=ok(n);n.badge.textContent=r?'reachable':'blocked';n.badge.setAttribute('class','badge '+(n.herring?'':r?'ok':'err'))}});
+    if(n.col===4){const r=ok(n);n.badge.textContent=n.herring?n.outcome:r?'reachable':'blocked';n.badge.setAttribute('class','badge '+(n.herring?'':r?'ok':'err'))}});
   G.edges.forEach(e=>{const l=lost(byId[e.a])||lost(byId[e.b])||!e.sk.every(s=>skills.has(s));const on=!!hl&&hl.has(e.a)&&hl.has(e.b);
     e.el.classList.toggle('lost',l);e.el.classList.toggle('hl',on&&!l);e.el.classList.toggle('dim',!!hl&&!on)});
   const right=nodes.filter(n=>n.col===4&&!n.herring),p=$('gpanel');p.textContent='';

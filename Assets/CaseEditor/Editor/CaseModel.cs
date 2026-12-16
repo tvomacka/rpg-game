@@ -33,6 +33,8 @@ namespace CaseEditor
     {
         public string Id;
         public string Text;
+        /// <summary>The text as the player reads it, facts filled in by the game; empty when the game gives none (#70).</summary>
+        public string ShownText;
         /// <summary>Who said it, for a statement; empty for an observation.</summary>
         public string Speaker;
         /// <summary>The journal topic the clue is a line of, for reading the report.</summary>
@@ -50,6 +52,8 @@ namespace CaseEditor
 
         public bool IsStatement => !string.IsNullOrWhiteSpace(Speaker);
         public bool IsContradiction => SideBySide.Count > 0;
+        /// <summary><see cref="ShownText"/>, else <see cref="Text"/>.</summary>
+        public string Readable => string.IsNullOrWhiteSpace(ShownText) ? Text : ShownText;
     }
 
     /// <summary>One place a clue is given: an object (its look or an action) or a conversation line.</summary>

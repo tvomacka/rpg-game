@@ -147,6 +147,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(g.Nodes.Where(n => n.Column == GraphColumn.Place).Select(n => n.Label), Has.None.Contains("›").And.None.Contains("Conversation"),
                 "Places are objects and people, not every action");
             Assert.That(m.Endings.Single(e => e.IsRight).Ways, Is.Not.Empty, "The ending rules are read as answers");
+            Assert.That(g.Nodes.Select(n => n.Label), Has.None.Contains("{"), "Facts are filled in, as the player reads them");
 
             GraphState s = g.Evaluate(m.Skills, new string[0]);
             Assert.That(s.Reachable.Single(r => !g.Find(r.Key).Herring).Value, "The right ending with every skill");

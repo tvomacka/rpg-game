@@ -124,8 +124,9 @@ A screenshot of the window needs a normal editor (batch mode shows no windows); 
   -captureTab Graph -captureFile TestResults\070-CaseGraph.png -logFile TestResults\capture.log
 ```
 
-Add `-captureMiss p:Desk -captureSkillOff Medicine` for a "what if". It reads the screen, so the desktop must be
-unlocked. As above, `&` returns before Unity finishes.
+Add `-captureMiss p:Desk -captureSkillOff Medicine` for a "what if". It reads the window's own buffer, not the
+screen, so nothing else on the desktop gets into the picture (the window still opens for a moment). As above, `&`
+returns before Unity finishes.
 
 ## Debug panel (development builds and the editor)
 

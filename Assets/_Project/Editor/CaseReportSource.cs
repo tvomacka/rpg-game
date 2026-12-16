@@ -45,7 +45,7 @@ namespace RpgGame.Editor
             {
                 m.Clues.Add(new ClueModel
                 {
-                    Id = clue.Id, Text = clue.Text, Speaker = clue.Speaker, Topic = c.TopicOf(clue)?.Id, Optional = clue.Optional,
+                    Id = clue.Id, Text = clue.Text, ShownText = ClueFacts.Resolve(clue.Text, c, new[] { clue }), Speaker = clue.Speaker, Topic = c.TopicOf(clue)?.Id, Optional = clue.Optional,
                     CheckSkill = clue.Check.HasCheck ? SkillNames.Of(clue.Check.Skill) : null,
                     FoundOnlyIfCheckPasses = clue.FoundOnlyIfCheckPasses,
                     RecordedOnlyAfterAnyOf = Ids(clue.RecordedOnlyAfterAnyOf),

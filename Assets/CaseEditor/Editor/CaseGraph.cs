@@ -26,6 +26,11 @@ namespace CaseEditor
         public bool Orphan;
         /// <summary>A wrong answer, or an ending that isn't the right one.</summary>
         public bool Herring;
+        /// <summary>
+        /// For an ending that isn't the right one, its outcome ("partial", "wrong"): shown instead of reachable or blocked,
+        /// since no clue leading there isn't a problem.
+        /// </summary>
+        public string Outcome;
         /// <summary>For an answer: the clues pointing to it.</summary>
         public List<string> SupportedBy = new();
         /// <summary>For an ending: its ways, each a list of groups of answer node ids, one of each group needed.</summary>
@@ -107,7 +112,7 @@ namespace CaseEditor
                 var to = shown.Where(x => x.SupportedBy.Contains(clue.Id)).ToList();
                 bool side = c.Clues.Any(x => x.SideBySide.Contains(clue.Id));
                 GraphNode n = g.Add(ClueNode(clue.Id), clue.IsContradiction ? GraphColumn.Contradiction : GraphColumn.Clue,
-                    (clue.IsContradiction ? "◆ " : "") + Short(clue.Text, clue.Id), ClueDetail(c, clue, to));
+                    (clue.IsContradiction ? "◆ " : "") + Short(clue.Readable, clue.Id), ClueDetail(c, clue, to));
                 n.Orphan = to.Count == 0 && !side;
                 foreach (string s in clue.SideBySide.Where(s => c.FindClue(s) != null))
                     g.Edges.Add(new GraphEdge { From = ClueNode(s), To = n.Id });
@@ -127,6 +132,7 @@ namespace CaseEditor
                 GraphNode n = g.Add("e:" + e.Id, GraphColumn.Ending, string.IsNullOrWhiteSpace(e.Title) ? e.Id : e.Title,
                     $"{e.Title} ({e.Outcome})\n{(e.Needs.Count == 0 ? "No answer leads here." : string.Join("\n", e.Needs))}");
                 n.Herring = !e.IsRight;
+                if (n.Herring) n.Outcome = (e.Outcome ?? "not right").ToLowerInvariant();
                 n.Ways = e.Ways.Select(w => w.OneOfEach.Select(grp => grp.Select(a => "k:" + a).ToList()).ToList()).ToList();
                 foreach (string k in n.Ways.SelectMany(w => w).SelectMany(grp => grp).Distinct().Where(k => g.Find(k) != null))
                     g.Edges.Add(new GraphEdge { From = k, To = n.Id, Herring = n.Herring });
@@ -251,7 +257,7 @@ namespace CaseEditor
         {
             var lines = new List<string>
             {
-                (clue.IsStatement ? clue.Speaker + ": " : "") + clue.Text,
+                (clue.IsStatement ? clue.Speaker + ": " : "") + clue.Readable,
                 $"Clue {clue.Id}" + (string.IsNullOrEmpty(clue.Topic) ? "" : $", journal topic {clue.Topic}") + (clue.Optional ? ", optional" : ""),
             };
             foreach (ClueSource s in c.SourcesOf(clue.Id))

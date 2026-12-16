@@ -54,6 +54,8 @@ namespace CaseEditor
         public IReadOnlyCollection<string> Lit => _lit;
         public GraphState State => _state;
         public CaseGraph Graph => _graph;
+        /// <summary>The badge a node shows now, for tests.</summary>
+        public string Badge(string id) => _labels[id].Badge?.text;
 
         public void Show(CaseGraph graph)
         {
@@ -212,7 +214,7 @@ namespace CaseEditor
                 else
                 {
                     bool ok = _state.Reachable[n.Id];
-                    badge.text = ok ? "reachable" : "blocked";
+                    badge.text = n.Herring ? n.Outcome : ok ? "reachable" : "blocked";
                     badge.style.color = n.Herring ? Muted : ok ? Ok : Err;
                 }
             }

@@ -36,7 +36,7 @@ namespace CaseEditor.Tests
             c.Conclusions.Add(new ConclusionModel { Question = "How?", Answer = "Fall", SupportedBy = { "b" } });
             c.Conclusions.Add(new ConclusionModel { Question = "How?", Answer = "Nobody points here" });
             c.Endings.Add(new EndingModel { Id = "right", Title = "Solved", IsRight = true, Ways = { Way(new[] { Who }, new[] { How }) } });
-            c.Endings.Add(new EndingModel { Id = "wrong", Title = "An accident", Ways = { Way(new[] { Wrong }) } });
+            c.Endings.Add(new EndingModel { Id = "wrong", Title = "An accident", Outcome = "Wrong", Ways = { Way(new[] { Wrong }) } });
             return c;
         }
 
@@ -104,6 +104,25 @@ namespace CaseEditor.Tests
             Assert.That(g.Find("k:" + How).Label, Is.EqualTo("Poison"));
             Assert.That(g.Find("e:right").Label, Is.EqualTo("Solved"));
             Assert.That(g.Find("c:lonely").Detail, Does.Contain("Points to no answer"));
+        }
+
+        [Test]
+        public void AClueLabel_IsTheTextThePlayerReads_AndAnEndingThatIsntRight_ShowsItsOutcome()
+        {
+            CaseModel c = Small();
+            c.FindClue("a").Text = "Mud on the floor, {age:x} old.";
+            c.FindClue("a").ShownText = "Mud on the floor, a day old.";
+            CaseGraph g = CaseGraph.Build(c);
+            Assert.That(g.Find("c:a").Label, Is.EqualTo("Mud on the floor, a day old."));
+            Assert.That(g.Find("c:a").Detail, Does.Not.Contain("{"));
+            Assert.That(g.Find("e:wrong").Outcome, Is.EqualTo("wrong"));
+            Assert.That(g.Find("e:right").Outcome, Is.Null);
+
+            var view = new CaseGraphView();
+            view.Show(g);
+            Assert.That(view.Badge("e:wrong"), Is.EqualTo("wrong"), "Not reachable or blocked, which would read like a problem");
+            Assert.That(view.Badge("e:right"), Is.EqualTo("reachable"));
+            Assert.That(CaseReportHtml.Write(c, CaseChecks.Run(c)), Does.Contain("n.herring?n.outcome"));
         }
 
         [Test]
