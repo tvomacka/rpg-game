@@ -80,7 +80,7 @@ namespace RpgGame.Editor
                 string who = whose.TryGetValue(a.Node, out HashSet<string> w) ? string.Join(", ", w.OrderBy(x => x)) : "nobody (node not reached)";
                 result.Sources.Add(new ClueSource
                 {
-                    ClueId = a.Target, Kind = SourceKind.Conversation, Where = $"Conversation with {who}: {a.Where}",
+                    ClueId = a.Target, Kind = SourceKind.Conversation, Where = $"Conversation with {who}: {a.Where}", Place = who,
                     Routes = routes.TryGetValue(a.Node, out List<Route> list) ? list : new List<Route>(),
                 });
             }

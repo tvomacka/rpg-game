@@ -100,6 +100,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `iron-is-folk-belief` | See §3, 15, 4. | Owner, 2026-12-16 (#72) |
 | `our-own-words` | See §3, 15, 5. | Owner, 2026-12-16 (#72) |
 | `mage-is-wick` | A mage is a "wick", never a "conduit" (§3, 5). | Owner, 2026-12-16 (#72) |
+| `case-graph-drawn` | The case report's Graph tab is the evidence flow (where → clue → side by side → answer → ending) in fixed columns, with highlight, "what if missed" and a skill filter, drawn by the tool itself (UI Toolkit in the window, inline SVG in the export), not Unity's GraphView or Mermaid. Its reachability is the report checks' own (`CaseReachability`). | Owner, 2026-12-16 (#70) |
 
 ### First case
 
@@ -407,6 +408,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-16 | Arcane Sense is like a sense of smell (owner, #69): it tells whether something was touched by magic, how strongly and how freshly, never a diagram's school, target or trigger; that is a later skill, Diagram lore (working name). The intro teaches the signs each school leaves; the first case gets Mira's account of how Aldric looked when she found him, and its traces now point to how the spell fired. |
 | 2026-12-16 | Case editor (owner, #66): a Unity editor window, report first and editing after; the tool and its case model are kept apart from the game's code so they could be extracted. |
 | 2026-12-16 | Our own magic (owner, #72): the magic is presented as leaving evidence, not as having a cost; withering is found afterwards, never watched; Arcane Sense is text, never a highlight overlay; no carried magic detector, though a carried clock is fine; iron stays a folk belief; the game uses its own words, so the mage of §3, 5 is now a "wick" (it was "conduit"). Why: players shouldn't read the magic and investigation as a copy of the Witcher (the books, the Netflix series, The Witcher 3's witcher senses) or of Arcanum. The rules are in §2 (pillar 1) and §3, 15. |
+| 2026-12-16 | Case graph (owner, #70, after trying a mockup): the case report gets a Graph tab, the evidence-flow graph with highlight, "what if missed" and a skill filter, drawn by the tool itself (decision `case-graph-drawn`). |
 
 ## 14. Influences
 

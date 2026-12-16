@@ -1,0 +1,179 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Case graph mockup</title>
+<style>
+  body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font-family:var(--font-sans,system-ui,sans-serif);font-size:13px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 10px}
+  .bar label{display:flex;gap:5px;align-items:center;cursor:pointer}
+  .seg{display:inline-flex;border:1px solid var(--border,#e5e5e5);border-radius:var(--radius,8px);overflow:hidden}
+  .seg button{border:0;background:transparent;color:inherit;padding:4px 10px;font:inherit;cursor:pointer}
+  .seg button.on{background:var(--primary,#171717);color:var(--primary-foreground,#fff)}
+  button.reset{border:1px solid var(--border,#e5e5e5);background:transparent;color:inherit;border-radius:var(--radius,8px);padding:4px 10px;font:inherit;cursor:pointer}
+  button.reset:hover,.seg button:not(.on):hover{background:var(--accent,#f5f5f5);color:var(--accent-foreground,#171717)}
+  .hint{color:var(--muted-foreground,#737373)}
+  svg{width:100%;height:auto;display:block}
+  .colh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;fill:var(--muted-foreground,#737373)}
+  .node rect,.node path{fill:var(--card,#fff);stroke:var(--border,#d4d4d4);stroke-width:1}
+  .node text{fill:var(--foreground,#171717);font-size:11.5px;pointer-events:none}
+  .node{cursor:pointer}
+  .node.dim{opacity:.18}
+  .node.lost rect,.node.lost path{fill:var(--muted,#f5f5f5);stroke-dasharray:3 3}
+  .node.lost text{fill:var(--muted-foreground,#a3a3a3);text-decoration:line-through}
+  .node.sel rect,.node.sel path{stroke:var(--ring,#2563eb);stroke-width:2.2}
+  .node.orphan rect{stroke-dasharray:2 3}
+  .node.herring rect{fill:var(--muted,#f5f5f5)}
+  .badge{font-size:10.5px;font-weight:600}
+  .node text.ok{fill:#16a34a}.node text.warn{fill:#d97706}.node text.err{fill:var(--destructive,#dc2626)}
+  .edge{fill:none;stroke:var(--muted-foreground,#8a8a8a);stroke-width:1.2;opacity:.75}
+  .edge.skill{stroke-dasharray:5 3}
+  .edge.herring{stroke-dasharray:2 3;opacity:.35}
+  .edge.hl{stroke:var(--ring,#2563eb);opacity:1;stroke-width:1.8}
+  .edge.dim{opacity:.06}
+  .edge.lost{opacity:.08}
+  .lock{font-size:9.5px;font-weight:700;fill:var(--muted-foreground,#737373)}
+  .panel{margin-top:10px;border:1px solid var(--border,#e5e5e5);border-radius:var(--radius,8px);padding:12px 16px;min-height:44px}
+  .panel h4{margin:0 0 4px;font-size:13px}
+  .panel p{margin:2px 0}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;color:var(--muted-foreground,#737373);font-size:12px}
+  .legend svg{width:34px;height:10px;display:inline;vertical-align:middle}
+</style></head><body>
+<div class="bar">
+  <span class="seg" id="mode"><button data-m="hl" class="on">Highlight</button><button data-m="miss">What if missed</button></span>
+  <label><input type="checkbox" id="skA" checked> Arcane Sense</label>
+  <label><input type="checkbox" id="skM" checked> Medicine</label>
+  <button class="reset" id="reset">Reset</button>
+  <span class="hint" id="hint">Click a node to see what feeds it and what it feeds.</span>
+</div>
+<svg id="g" viewBox="0 0 1000 700" role="img" aria-label="Case structure graph"></svg>
+<div class="legend">
+  <span><svg viewBox="0 0 34 10"><line x1="0" y1="5" x2="34" y2="5" stroke="#a3a3a3" stroke-dasharray="5 3"/></svg> needs a skill (A / M)</span>
+  <span><svg viewBox="0 0 34 10"><line x1="0" y1="5" x2="34" y2="5" stroke="#a3a3a3" stroke-dasharray="2 3"/></svg> points to a wrong answer</span>
+  <span>◆ contradiction (needs both statements)</span>
+  <span><b class="ok" style="color:#16a34a">✓3+</b> <b style="color:#d97706">⚠ 1–2</b> <b style="color:#dc2626">✕ 0</b> clues the player can still find</span>
+  <span>dashed box: clue points to no conclusion</span>
+</div>
+<div class="panel" id="panel"><span class="hint">Mockup built from the first case's data (The Stopped Clock). Nothing here is live in Unity yet.</span></div>
+<script>
+const P=[ // places
+ ['desk','Desk'],['side','Side table'],['rug','Rug'],['circle','Chalk circle'],['clock','Wall clock'],
+ ['back','Back windowsill'],['front','Front windowsill'],['kitchen','Kitchen shelf'],['brazier','Brazier'],
+ ['mira','Mira (talk)'],['hollen','Hollen (talk)']];
+const RUG_OPEN=['rug_askew','mira_rug_beaten','chalk_dust_boots','hollen_tailors_chalk','contradiction_chalk'];
+const C={ // clues: src [place, skill, after-any-of], gate skill, after, both, text
+ brazier_papers:{s:[['brazier']],t:'Torn ledger page: a large sum Hollen owes Aldric, and a moneylender\'s loan note.'},
+ chalk_dust_boots:{s:[['hollen']],t:'Hollen\'s boots are dusted with fine white powder.'},
+ hollen_tailors_chalk:{s:[['hollen',null,['chalk_dust_boots','rug_askew','mira_rug_beaten','chalk_circle']]],t:'Hollen says the dust is tailor\'s chalk.'},
+ hollen_heart:{s:[['hollen',null,['heart_tonic','drops_strength','mira_heart_drops','hollen_flush']]],t:'Hollen says Aldric was strong as an ox, never mentioned his heart.'},
+ hollen_flush:{s:[['hollen','M']],g:'M',t:'Hollen\'s pulse jumps when the heart comes up.'},
+ hollen_alibi:{s:[['hollen']],t:'Hollen was at the guild hall 18:00–23:45.'},
+ rug_askew:{s:[['rug']],t:'The rug lies askew; white powder at its edge.'},
+ mira_rug_beaten:{s:[['mira',null,['rug_askew','chalk_circle','circle_two_layers']]],t:'Mira beat the rug last week.'},
+ chalk_circle:{s:[['rug',null,RUG_OPEN],['circle',null,RUG_OPEN]],t:'A chalk circle under the rug, grey hairs in its lines.'},
+ circle_two_layers:{s:[['circle','A',RUG_OPEN]],g:'A',t:'Two layers of trace: drawn earlier, fired later.'},
+ picked_hairbrush:{s:[['side']],t:'Aldric\'s hairbrush is picked clean.'},
+ heart_tonic:{s:[['desk']],t:'Heart drops on the desk, half used.'},
+ mira_heart_drops:{s:[['mira']],t:'Aldric took heart drops nightly; Hollen always asked after his heart.'},
+ drops_strength:{s:[['desk','M']],g:'M',t:'The drops are the right strength and dose.'},
+ mira_lost_time:{s:[['mira']],t:'Mira lost a quarter hour that night (23:00–23:15).'},
+ mira_aftertrace:{s:[['mira','A']],g:'A',t:'A faint aftertrace clings about Mira.'},
+ mouldy_shelf:{s:[['kitchen']],t:'One kitchen shelf: mouldy bread, herbs dried to dust.'},
+ stopped_clock:{s:[['clock']],t:'The wall clock stopped at 21:40, spring seized.'},
+ withered_herbs:{s:[['back']],t:'Back windowsill herbs withered.'},
+ tarnished_inkstand:{s:[['desk']],t:'The brass inkstand has tarnished dark.'},
+ healthy_herbs:{s:[['front']],a:['withered_herbs','tarnished_inkstand','stopped_clock'],t:'Front windowsill herbs are healthy.'},
+};
+const X={ contradiction_heart:{b:['hollen_heart','mira_heart_drops'],t:'Hollen denies knowing about the heart; Mira says he always asked.'},
+          contradiction_chalk:{b:['hollen_tailors_chalk','chalk_dust_boots'],t:'"Tailor\'s chalk" is waxy blue and yellow; the dust is fine white powder.'}};
+const K=[ // conclusions: id,label,needed
+ ['hollen','Culprit: Hollen',1],['triggered','Set to go off on its own',1],['life','School: Life',1],
+ ['aldric','Aimed at Aldric',1],['weak','Killed through a weakness',1],
+ ['mira_c','Culprit: Mira',0],['mind','School: Mind',0],['natural','Natural causes',0]];
+const L={hollen:['brazier_papers','chalk_dust_boots','contradiction_chalk','contradiction_heart','mira_heart_drops','hollen_flush'],
+ triggered:['chalk_circle','circle_two_layers','rug_askew','mira_rug_beaten','hollen_alibi'],
+ life:['heart_tonic'],aldric:['chalk_circle','picked_hairbrush'],weak:['heart_tonic','mira_heart_drops','drops_strength'],
+ mira_c:['mira_lost_time','picked_hairbrush'],mind:['mouldy_shelf','mira_lost_time','mira_aftertrace'],natural:['heart_tonic']};
+const E=[['right','Justice for Aldric',['hollen','triggered','life','aldric','weak']],['wrong_mira','The wrong hands',['mira_c']],['holes','A case full of holes',['mind','natural']]];
+
+// ---- graph build ----
+const nodes={},edges=[];
+const add=(id,col,label,extra={})=>nodes[id]={id,col,label,...extra};
+P.forEach(([id,l])=>add('p:'+id,0,l));
+Object.keys(C).forEach(id=>add('c:'+id,1,id,{orphan:!Object.values(L).some(a=>a.includes(id))&&!Object.values(X).some(x=>x.b.includes(id))}));
+Object.keys(X).forEach(id=>add('x:'+id,2,id,{diamond:1}));
+K.forEach(([id,l,n])=>add('k:'+id,3,l,{herring:!n}));
+E.forEach(([id,l])=>add('e:'+id,4,l,{herring:id!=='right'}));
+for(const[id,c]of Object.entries(C)){const seen=new Set();c.s.forEach(([p,sk])=>{const k=p+(sk||'');if(seen.has(k))return;seen.add(k);edges.push({a:'p:'+p,b:'c:'+id,skill:sk||c.g})})}
+for(const[id,x]of Object.entries(X))x.b.forEach(c=>edges.push({a:'c:'+c,b:'x:'+id}));
+K.forEach(([k,,n])=>L[k].forEach(c=>edges.push({a:(X[c]?'x:':'c:')+c,b:'k:'+k,herring:!n})));
+E.forEach(([e,,ks])=>ks.forEach(k=>edges.push({a:'k:'+k,b:'e:'+e,herring:e!=='right'})));
+
+// ---- layout: columns + barycenter ordering ----
+const cols=[[],[],[],[],[]];Object.values(nodes).forEach(n=>cols[n.col].push(n));
+const nb=(n,dir)=>edges.filter(e=>dir<0?e.b===n.id:e.a===n.id).map(e=>nodes[dir<0?e.a:e.b]);
+cols.forEach(c=>c.forEach((n,i)=>n.o=i));
+for(let it=0;it<6;it++){
+  for(let ci=1;ci<5;ci++)order(ci,-1);
+  for(let ci=3;ci>=0;ci--)order(ci,1);
+}
+function order(ci,dir){const c=cols[ci];c.forEach(n=>{const m=nb(n,dir);n.bc=m.length?m.reduce((s,x)=>s+x.o,0)/m.length:n.o});
+  c.sort((a,b)=>(!!a.herring-!!b.herring)||(!!a.orphan-!!b.orphan)||(a.bc-b.bc));c.forEach((n,i)=>n.o=i)}
+const W=1000,colX=[8,190,388,520,790],colW=[150,170,105,215,200],ROW=27,TOP=34;
+const maxRows=Math.max(...cols.map(c=>c.length));const H=TOP+maxRows*ROW+10;
+cols.forEach((c,ci)=>{const off=(maxRows-c.length)*ROW/2;c.forEach((n,i)=>{n.x=colX[ci];n.w=colW[ci];n.y=TOP+off+i*ROW;n.h=21})});
+
+// ---- render ----
+const svg=document.getElementById('g');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+const NS='http://www.w3.org/2000/svg',el=(t,a={},p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+['Where','Clue','Contradiction','Conclusion','Ending'].forEach((h,i)=>{const t=el('text',{x:colX[i],y:16,class:'colh'});t.textContent=h});
+const eg=el('g'),ng=el('g');
+edges.forEach(e=>{const A=nodes[e.a],B=nodes[e.b],x1=A.x+A.w,y1=A.y+A.h/2,x2=B.x,y2=B.y+B.h/2,mx=(x1+x2)/2;
+  e.el=el('path',{d:`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`,class:'edge'+(e.skill?' skill':'')+(e.herring?' herring':'')},eg);
+  if(e.skill){e.lk=el('text',{x:x2-9,y:y2-3,class:'lock'},eg);e.lk.textContent=e.skill}});
+Object.values(nodes).forEach(n=>{const g=el('g',{class:'node'+(n.orphan?' orphan':'')+(n.herring?' herring':''),transform:`translate(${n.x},${n.y})`},ng);
+  if(n.diamond){el('path',{d:`M0,${n.h/2} L8,0 L${n.w},0 L${n.w},${n.h} L8,${n.h} Z`},g)}else el('rect',{width:n.w,height:n.h,rx:5},g);
+  const t=el('text',{x:n.diamond?13:7,y:14.5},g);t.textContent=(n.diamond?'◆ ':'')+n.label;
+  if(n.col>=3){n.bd=el('text',{x:n.w-6,y:14.5,'text-anchor':'end',class:'badge'},g)}
+  n.g=g;g.addEventListener('click',()=>click(n))});
+
+// ---- state ----
+let mode='hl',sel=null;const missed=new Set();
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));
+  document.getElementById('hint').textContent=mode==='hl'?'Click a node to see what feeds it and what it feeds.':'Click places or clues to take them away, as if the player missed them.';sel=null;update()});
+['skA','skM'].forEach(id=>document.getElementById(id).onchange=update);
+document.getElementById('reset').onclick=()=>{missed.clear();sel=null;document.getElementById('skA').checked=document.getElementById('skM').checked=true;update()};
+function click(n){if(mode==='miss'&&(n.col<=1)){missed.has(n.id)?missed.delete(n.id):missed.add(n.id);sel=n}else sel=sel===n?null:n;update()}
+
+const skA=document.getElementById('skA'),skM=document.getElementById('skM');
+function reach(){const sk={A:skA.checked,M:skM.checked},f=new Set();let ch=true;
+  const anyOf=a=>!a||a.some(x=>f.has(x));
+  while(ch){ch=false;
+    for(const[id,c]of Object.entries(C)){if(f.has(id)||missed.has('c:'+id))continue;
+      if(c.g&&!sk[c.g])continue;if(!anyOf(c.a))continue;
+      if(c.s.some(([p,s,af])=>!missed.has('p:'+p)&&(!s||sk[s])&&anyOf(af))){f.add(id);ch=true}}
+    for(const[id,x]of Object.entries(X)){if(!f.has(id)&&x.b.every(b=>f.has(b))){f.add(id);ch=true}}}
+  return f}
+function walk(start,dir){const s=new Set([start]),q=[start];while(q.length){const id=q.pop();edges.forEach(e=>{const nx=dir>0?(e.a===id?e.b:null):(e.b===id?e.a:null);if(nx&&!s.has(nx)){s.add(nx);q.push(nx)}})}return s}
+
+function update(){const f=reach(),alive=id=>{const n=nodes[id];if(n.col===0)return!missed.has(id);if(n.col<=2)return f.has(id.slice(2));return true};
+  const kc={};K.forEach(([k])=>kc[k]=L[k].filter(c=>f.has(c)).length);
+  const rightOk=E[0][2].every(k=>kc[k]>0);
+  let hl=null;if(sel&&mode==='hl'){hl=new Set([...walk(sel.id,1),...walk(sel.id,-1)])}
+  Object.values(nodes).forEach(n=>{const lost=!alive(n.id);n.g.classList.toggle('lost',lost);n.g.classList.toggle('sel',sel===n);n.g.classList.toggle('dim',!!hl&&!hl.has(n.id));
+    if(n.col===3){const k=n.id.slice(2),c=kc[k];n.bd.textContent=(c>=3?'✓':c>0?'⚠':'✕')+c;n.bd.setAttribute('class','badge '+(n.herring?'':c>=3?'ok':c>0?'warn':'err'))}
+    if(n.col===4){const ok=E.find(e=>'e:'+e[0]===n.id)[2].every(k=>kc[k]>0);n.bd.textContent=ok?'reachable':'blocked';n.bd.setAttribute('class','badge '+(n.herring?'':ok?'ok':'err'))}});
+  edges.forEach(e=>{const lost=!alive(e.a)||!alive(e.b)||(e.skill&&!{A:skA.checked,M:skM.checked}[e.skill]);
+    e.el.classList.toggle('lost',lost);e.el.classList.toggle('hl',!!hl&&hl.has(e.a)&&hl.has(e.b)&&!lost);e.el.classList.toggle('dim',!!hl&&!(hl.has(e.a)&&hl.has(e.b)))});
+  panel(f,kc,rightOk)}
+function panel(f,kc,rightOk){const p=document.getElementById('panel');let h='';
+  if(sel){const id=sel.id.slice(2),c=C[id],x=X[id];
+    h+=`<h4>${sel.label}</h4>`;
+    if(c){h+=`<p>${c.t}</p>`;const g=[];if(c.g)g.push(`found only with ${c.g==='A'?'Arcane Sense':'Medicine'}`);if(c.a)g.push('recorded only after one of: '+c.a.join(', '));
+      c.s.forEach(([pl,s,af])=>{if(af)g.push(`at ${nodes['p:'+pl].label}: only after one of ${af.join(', ')}`)});if(g.length)h+=`<p class="hint">${g.join(' · ')}</p>`;
+      const to=K.filter(([k])=>L[k].includes(id)).map(([,l])=>l);h+=`<p class="hint">${to.length?'Points to: '+to.join(', '):'Points to no conclusion.'}</p>`}
+    if(x)h+=`<p>${x.t}</p><p class="hint">Needs both: ${x.b.join(' + ')}</p>`;
+    if(sel.col===3){const k=sel.id.slice(2);h+=`<p>${L[k].length} clues point here; the player can still find ${kc[k]}.</p>`}
+  }
+  const miss=[...missed].map(m=>nodes[m].label);
+  h+=`<p class="hint">${miss.length?'Missed: '+miss.join(', ')+'. ':''}${!skA.checked||!skM.checked?'Skills off: '+[!skA.checked&&'Arcane Sense',!skM.checked&&'Medicine'].filter(Boolean).join(', ')+'. ':''}Right ending: <b style="color:${rightOk?'#16a34a':'#dc2626'}">${rightOk?'reachable':'blocked'}</b>.</p>`;
+  p.innerHTML=h}
+update();
+</script></body></html>

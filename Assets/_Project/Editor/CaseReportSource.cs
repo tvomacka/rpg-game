@@ -75,7 +75,7 @@ namespace RpgGame.Editor
                 if (!ours) continue;
 
                 foreach (ClueDefinition clue in (o.Clues ?? Array.Empty<ClueDefinition>()).Where(c.Clues.Contains))
-                    m.Sources.Add(new ClueSource { ClueId = clue.Id, Kind = SourceKind.Object, Where = $"{name} › Look", Routes = { Route.Open } });
+                    m.Sources.Add(new ClueSource { ClueId = clue.Id, Kind = SourceKind.Object, Where = $"{name} › Look", Place = o.DisplayName, Routes = { Route.Open } });
                 AddText(m, $"{name} › Look", o.InspectText);
 
                 foreach (ObjectAction a in (o.Actions ?? new List<ObjectAction>()).Where(a => a != null))
@@ -84,7 +84,7 @@ namespace RpgGame.Editor
                     if (a.Skill.HasCheck) route.Skills.Add(SkillNames.Of(a.Skill.Skill));
                     if (a.IsHidden) route.ClueGroups.Add(a.UnlockedBy.SelectMany(t => TopicClues(c, t)).Distinct().ToList());
                     foreach (ClueDefinition clue in (a.Clues ?? Array.Empty<ClueDefinition>()).Where(c.Clues.Contains))
-                        m.Sources.Add(new ClueSource { ClueId = clue.Id, Kind = SourceKind.Object, Where = $"{name} › {a.Label}", Routes = { route } });
+                        m.Sources.Add(new ClueSource { ClueId = clue.Id, Kind = SourceKind.Object, Where = $"{name} › {a.Label}", Place = o.DisplayName, Routes = { route } });
                     AddText(m, $"{name} › {a.Label}", a.Text);
                     AddText(m, $"{name} › {a.Label} (unlocked)", a.UnlockText);
                     AddText(m, $"{name} › {a.Label} (look after)", a.LookTextAfter);
@@ -124,11 +124,30 @@ namespace RpgGame.Editor
             {
                 var ending = new EndingModel { Id = e.Id, Title = e.Title, Outcome = e.Outcome.ToString(), IsRight = e.Outcome == EndingOutcome.Right };
                 for (int i = 0; i < c.EndingRules.Count; i++)
-                    if (c.EndingRules[i]?.Ending == e.Id) ending.Needs.Add($"rule {i + 1}: {Describe(c, c.EndingRules[i])}");
+                    if (c.EndingRules[i]?.Ending == e.Id)
+                    {
+                        ending.Needs.Add($"rule {i + 1}: {Describe(c, c.EndingRules[i])}");
+                        ending.Ways.Add(Way(c, c.EndingRules[i]));
+                    }
                 m.Endings.Add(ending);
                 AddText(m, $"Ending {e.Id}", e.Title);
                 AddText(m, $"Ending {e.Id}", e.Text);
             }
+        }
+
+        /// <summary>The rule as answers: the culprits as one group (none: anyone), and one group per method question.</summary>
+        private static EndingWay Way(CaseDefinition c, EndingRule r)
+        {
+            var way = new EndingWay();
+            if (r.Culprits.Count > 0)
+                way.OneOfEach.Add(r.Culprits.Select(id => ConclusionModel.NameOf(c.CulpritPrompt, c.FindSuspect(id)?.Name ?? id)).ToList());
+            foreach (RuleCondition k in r.Conditions)
+            {
+                MethodQuestion q = c.FindQuestion(k.Question);
+                way.OneOfEach.Add(k.AnyOf.Select(id => ConclusionModel.NameOf(q?.Prompt ?? k.Question, q?.Options.Find(o => o.Id == id)?.Label ?? id)).ToList());
+            }
+
+            return way;
         }
 
         private static string Describe(CaseDefinition c, EndingRule r)

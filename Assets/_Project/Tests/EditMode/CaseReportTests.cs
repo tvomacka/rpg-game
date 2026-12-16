@@ -135,6 +135,24 @@ namespace RpgGame.Tests.EditMode
                 "The first case's findings changed:\n" + string.Join("\n", findings));
         }
 
+        /// <summary>The graph of the first case (#70): every clue and ending on it, places by short name, and the right ending reachable.</summary>
+        [Test]
+        public void TheFirstCasesGraph_HasEveryClueAndEnding_AndTheRightEndingIsReachableWithEverySkill()
+        {
+            CaseModel m = FirstCase();
+            CaseGraph g = CaseGraph.Build(m);
+            foreach (ClueModel clue in m.Clues)
+                Assert.That(g.Find((clue.IsContradiction ? "x:" : "c:") + clue.Id), Is.Not.Null, clue.Id);
+            Assert.That(g.Nodes.Count(n => n.Column == GraphColumn.Ending), Is.EqualTo(m.Endings.Count));
+            Assert.That(g.Nodes.Where(n => n.Column == GraphColumn.Place).Select(n => n.Label), Has.None.Contains("›").And.None.Contains("Conversation"),
+                "Places are objects and people, not every action");
+            Assert.That(m.Endings.Single(e => e.IsRight).Ways, Is.Not.Empty, "The ending rules are read as answers");
+
+            GraphState s = g.Evaluate(m.Skills, new string[0]);
+            Assert.That(s.Reachable.Single(r => !g.Find(r.Key).Herring).Value, "The right ending with every skill");
+            Assert.That(s.Found, Is.EquivalentTo(CaseReachability.Findable(m, m.Skills)));
+        }
+
         [Test]
         public void EveryClueTheFirstCasesAnswersList_IsAClueOfTheCase()
         {
