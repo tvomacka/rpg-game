@@ -56,6 +56,9 @@ Mira: I took him his tea after supper. He said goodnight without looking up from
     Mira: Nothing. I finished the dishes and went to bed.
 -> Who found him?
     Mira: I did, in the morning, when I brought his water. He was lying on the floor in front of the desk.
+    Mira: His face was {fact("found_look")}.
+    // how he looked: the intro teaches what a Life spell leaves (decision: life-sign-taught, #69); no skill finding here
+    <<add_clue "mira_found_him">>
     Mira: I ran for the healer. She said his heart had given out.
 <<jump Mira_Ask>>
 ===

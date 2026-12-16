@@ -57,7 +57,8 @@ namespace RpgGame.Playtest
     /// The magic screens explain only the known rules the owner chose (2026-12-08, PR #37): what quintessence is, that a
     /// mage draws a diagram and the spell draws from what is around it, people and animals last, that only mages make
     /// diagrams and scrolls, that a scroll works once for anyone, that a diagram can be set to go off on its own, that a
-    /// spell meant for one person needs something from their body, and that a spell can exploit a weakness. In general
+    /// spell meant for one person needs something from their body, that a spell can exploit a weakness, and the signs
+    /// each school leaves on the one it strikes, all four evenly (decision: life-sign-taught, #69). In general
     /// terms only, in the Close the case panel's own words. Never how far the draw reaches, nothing from DESIGN.md §3.7's
     /// discoverable rules, and nothing about this case beyond its premise: <c>IntroScreensTests</c> checks it.
     /// </para>
@@ -150,7 +151,11 @@ namespace RpgGame.Playtest
                 "out. It takes from people and animals last. Someone who was near a spell as it fired can carry a faint " +
                 "trace of it for a while: an aftertrace.\n\n" +
                 "Every spell belongs to one of four schools of magic: Life (the body's strength and health), Mind " +
-                "(memory and feeling), Matter (objects and materials) and Sight (illusions)."),
+                "(memory and feeling), Matter (objects and materials) and Sight (illusions).\n\n" +
+                "Each school leaves its own signs on the one it strikes. Life takes the strength out of a body: someone " +
+                "killed by a Life spell is pale and has no mark on them, as if the body had simply given out. Mind " +
+                "leaves nausea, lost time and confusion. Matter leaves things warped, fused or unnaturally clean. Sight " +
+                "leaves a faint shimmer, and witnesses who repeat the same detail word for word."),
 
             new IntroScreen(CastingTitle,
                 "Only a trained mage can draw a diagram that works, or make a scroll: a diagram that can be carried. " +

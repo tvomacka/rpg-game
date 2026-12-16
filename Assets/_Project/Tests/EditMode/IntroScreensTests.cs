@@ -162,6 +162,20 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
+        /// The intro teaches the signs every school leaves, evenly, so that teaching Life's (which the first case needs)
+        /// isn't a hint (decision: life-sign-taught, #69): each school is named again where its signs are told.
+        /// </summary>
+        [Test]
+        public void EverySchool_HasItsSignsTaught()
+        {
+            var caseDef = AssetDatabase.LoadAssetAtPath<CaseDefinition>(CasePath);
+            MethodQuestion school = caseDef.MethodQuestions.Single(q => q.Id == "school");
+            foreach (MethodOption o in school.Options.Where(o => o.Id != "none"))
+                Assert.That(Regex.Matches(AllText(), $@"\b{Regex.Escape(o.Label)}\b").Count, Is.GreaterThanOrEqualTo(2),
+                    $"The signs of '{o.Label}' aren't taught");
+        }
+
+        /// <summary>
         /// The rules the Close the case panel asks about are taught in its own words (owner, PR #37): a spell set to go off
         /// on its own, whoever sets it off, a spell through a weakness. The panel's labels must keep using them too.
         /// </summary>

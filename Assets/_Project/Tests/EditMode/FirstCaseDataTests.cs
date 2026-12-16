@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using RpgGame.Investigation;
@@ -22,6 +23,8 @@ namespace RpgGame.Tests.EditMode
             "hollen_heart", "contradiction_heart", "contradiction_chalk",
             // #30: the rug looked at and Mira on it; the new skill findings
             "rug_askew", "mira_rug_beaten", "drops_strength", "hollen_flush", "mira_aftertrace",
+            // #69: Mira on how she found him, the second clue for Life
+            "mira_found_him",
         };
 
         private CaseDefinition _case;
@@ -42,6 +45,18 @@ namespace RpgGame.Tests.EditMode
             foreach (string id in PlanClues)
                 Assert.That(_case.FindClue(id), Is.Not.Null, $"Clue '{id}' is missing");
             Assert.That(_case.Clues.Select(c => c.Id), Is.EquivalentTo(PlanClues), "Unexpected extra clues");
+        }
+
+        /// <summary>
+        /// Every clue points to at least one answer, a needed one or a red herring (#69): a clue that points nowhere is
+        /// either a gap in the case or flavour nobody decided on. The traces point to how the spell fired.
+        /// </summary>
+        [Test]
+        public void EveryClue_PointsToAnAnswer()
+        {
+            var pointing = new HashSet<ClueDefinition>(_case.Suspects.SelectMany(s => s.SupportedBy)
+                .Concat(_case.MethodQuestions.SelectMany(q => q.Options).SelectMany(o => o.SupportedBy)));
+            Assert.That(_case.Clues.Where(c => !pointing.Contains(c)).Select(c => c.Id), Is.Empty);
         }
 
         [Test]
