@@ -88,6 +88,8 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `parchment-world-map` | See §8, *Travel between regions*, 8. | Log 2026-12-14 (#10) |
 | `trip-time-shown` | See §8, *Travel between regions*, 9. | Log 2026-12-14 (#10) |
 | `travel-in-steps` | See §8, *Travel between regions*, 10. | Log 2026-12-14 (#10) |
+| `case-editor-in-unity` | The case editor is a Unity editor window (Tools › Case Report), since its main user for now is the owner, who knows Unity: a read-only report with checks first, editing after. | Owner, 2026-12-16 (#66) |
+| `case-tool-apart` | The case model and the case editor stay apart from this game's code: their own folder (`Assets/CaseEditor`) and namespace, no game-specific names, the game giving its cases through `ICaseSource`. So they could be extracted later; nothing is built for the asset store now. | Owner, 2026-12-16 (#66) |
 
 ### First case
 
@@ -373,6 +375,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Close the case and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
 | 2026-12-10 | "Decisions" list added after the principles (#44): every owner decision has a short name there, and code, tests and docs point to it by that name instead of retelling it. |
 | 2026-12-14 | Travel between regions (owner, #10), inspired by the Fallout 2 world map: walking to a region's edge, a dialogue or an exit point opens a parchment world map; the character follows known roads, which are discovered; off-road is slower; every trip costs time while the world goes on, and the map shows that time before setting off; danger waits for combat; hidden places need discovery; it comes in steps, each through a case. The rules are in §8; the main story's use of travel time is noted in §12. |
+| 2026-12-16 | Case editor (owner, #66): a Unity editor window, report first and editing after; the tool and its case model are kept apart from the game's code so they could be extracted. |
 
 ## 14. Influences
 

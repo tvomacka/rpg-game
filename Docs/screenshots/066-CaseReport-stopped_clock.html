@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Case report: The Stopped Clock</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:2em;max-width:110em;color:#222}
+table{border-collapse:collapse;width:100%;margin-bottom:2em}
+th,td{border:1px solid #ccc;padding:.35em .5em;vertical-align:top;text-align:left;white-space:pre-line}
+th{background:#eee}.intro{white-space:pre-line;color:#555}
+tr.Error td:first-child{color:#b00020;font-weight:bold}tr.Warning td:first-child{color:#8a5a00;font-weight:bold}
+</style></head><body>
+<h1>The Stopped Clock <small>(stopped_clock)</small></h1>
+<p>23 clues, 12 facts, 7 endings. Checks: 0 error(s), 2 warning(s).</p>
+<nav><ul>
+<li><a href="#checks">Checks</a></li>
+<li><a href="#clue-map">Clue map</a></li>
+<li><a href="#where-each-clue-is-found">Where each clue is found</a></li>
+<li><a href="#who-claims-what">Who claims what</a></li>
+<li><a href="#facts">Facts</a></li>
+<li><a href="#endings">Endings</a></li>
+</ul></nav>
+<h2 id="checks">Checks</h2>
+<p class="intro">The rules: Error (unfindable-clue): A clue nobody can find: no object or conversation gives it, or none can be reached even with every skill. Error (undefined-fact): A text uses {fact} that no clue defines. Error (blocked-for-skills): The right ending is blocked for a skill set: a conclusion it needs has clues, but none a player with only those skills can find (pillar 2: many ways through). Warning (few-clues): A conclusion the right ending needs has fewer than 3 clues pointing to it (the three-clue rule).
+How a clue is found, for these checks: starting from nothing, a clue counts as found once one of its places can be reached (it has every skill that place asks for, and a clue it waits for is found) and the clue&#39;s own gates pass (a clue found only by its check needs that skill; a side-by-side entry needs both sides; a clue recorded only after others needs one of them). This repeats until nothing new is found. A clue whose check only adds a finding counts as found without the skill. Conditions the report can&#39;t read (&quot;not&quot;, &quot;or&quot;, variables) count as passable, so it may miss a hole but never reports one that isn&#39;t there.
+Skill sets tried: no skills; Arcane Sense only; Medicine only; all skills.</p>
+<table><tr><th>Severity</th><th>Check</th><th>Subject</th><th>What it found</th></tr>
+<tr class="Warning"><td>Warning</td><td>few-clues</td><td>Which school of magic? Life</td><td>&#39;Which school of magic? Life&#39; has 1 clue(s) pointing to it (heart_tonic); the three-clue rule asks for 3.</td></tr>
+<tr class="Warning"><td>Warning</td><td>few-clues</td><td>Who was it aimed at? Aldric himself</td><td>&#39;Who was it aimed at? Aldric himself&#39; has 2 clue(s) pointing to it (chalk_circle, picked_hairbrush); the three-clue rule asks for 3.</td></tr>
+</table>
+<h2 id="clue-map">Clue map</h2>
+<p class="intro">Each conclusion the right ending needs, and the clues that point to it. Answers the right ending doesn&#39;t need are listed below them when clues point to them too (red herrings).</p>
+<table><tr><th>Conclusion</th><th>For the right ending</th><th>Clues</th><th>Clues pointing to it</th></tr>
+<tr><td>Who is responsible? Hollen</td><td>needed</td><td>6</td><td>brazier_papers: In the brazier&#39;s ash: a torn ledger page listing a large sum Hollen owes Aldric, and a loan note from a moneylender, made out to Hollen.
+chalk_dust_boots: The welts and toes of Hollen&#39;s boots are dusted with {powder}.
+contradiction_chalk: Hollen said the dust on his boots is tailor&#39;s chalk: {tailors_chalk}.
+The dust on his boots is {powder}.
+contradiction_heart: Hollen said Aldric was {hollen_on_heart} and never said a word to him about his heart.
+Mira said Master Hollen {asked_after}.
+mira_heart_drops: Mira says Aldric took the healer&#39;s drops for his heart every night. Master Hollen {asked_after}.
+hollen_flush: While Hollen speaks of Aldric&#39;s heart, the pulse jumps at his neck and his face flushes.</td></tr>
+<tr><td>How was it done? It was set to go off on its own</td><td>needed</td><td>5</td><td>chalk_circle: Under the rug in front of the desk, a faint chalk circle is drawn on the floorboards in {powder}. A few grey hairs lie in its lines.
+circle_two_layers: The circle holds {layers:circle_fired} layers of trace: a strong one, {age:circle_fired} old, and under it a faint one, {age:circle_drawn} old.
+rug_askew: The rug in front of the desk lies slightly askew. At its edge there is a trace of {powder}.
+mira_rug_beaten: Mira beat the rug out in the yard {rug_beaten} and laid it straight again.
+hollen_alibi: Hollen says he was at the guild hall for the quarterly reckoning that evening, from {time:hall_from} until {time:hall_until}, with the whole guild around him.</td></tr>
+<tr><td>Which school of magic? Life</td><td>needed</td><td>1</td><td>heart_tonic: A bottle of heart drops stands on Aldric&#39;s desk, {amount} used. The label is in the town healer&#39;s hand: &quot;{label}&quot;</td></tr>
+<tr><td>Who was it aimed at? Aldric himself</td><td>needed</td><td>2</td><td>chalk_circle: Under the rug in front of the desk, a faint chalk circle is drawn on the floorboards in {powder}. A few grey hairs lie in its lines.
+picked_hairbrush: Aldric&#39;s hairbrush lies on the study side table. Its bristles are completely clean: not a single hair in them.</td></tr>
+<tr><td>What killed him? The spell, through a weakness he had</td><td>needed</td><td>3</td><td>heart_tonic: A bottle of heart drops stands on Aldric&#39;s desk, {amount} used. The label is in the town healer&#39;s hand: &quot;{label}&quot;
+mira_heart_drops: Mira says Aldric took the healer&#39;s drops for his heart every night. Master Hollen {asked_after}.
+drops_strength: The drops are the right strength, and what is gone from the bottle matches the nightly dose on the label.</td></tr>
+<tr><td>Who is responsible? Mira</td><td>no</td><td>2</td><td>mira_lost_time: Mira has felt sick since yesterday morning. The night before last she was banking the kitchen fire when the bell rang {time:last_bell}. The next thing she knew, it was ringing {time:next_bell} and she was standing in the kitchen with her shawl on, cold, as if she had just come in from outside.
+picked_hairbrush: Aldric&#39;s hairbrush lies on the study side table. Its bristles are completely clean: not a single hair in them.</td></tr>
+<tr><td>Which school of magic? Mind</td><td>no</td><td>3</td><td>mouldy_shelf: On one kitchen shelf the bread has gone mouldy and the herbs have dried to dust. Everything else in the kitchen is fresh.
+mira_lost_time: Mira has felt sick since yesterday morning. The night before last she was banking the kitchen fire when the bell rang {time:last_bell}. The next thing she knew, it was ringing {time:next_bell} and she was standing in the kitchen with her shawl on, cold, as if she had just come in from outside.
+mira_aftertrace: A faint aftertrace clings about Mira, {age:scroll_kitchen} old.</td></tr>
+<tr><td>What killed him? Natural causes</td><td>no</td><td>1</td><td>heart_tonic: A bottle of heart drops stands on Aldric&#39;s desk, {amount} used. The label is in the town healer&#39;s hand: &quot;{label}&quot;</td></tr>
+</table>
+<h2 id="where-each-clue-is-found">Where each clue is found</h2>
+<p class="intro">Every place that gives each clue, and what it takes to get there: [Skill] means that skill, a clue id means that clue found first, &quot;one of&quot; any of those.</p>
+<table><tr><th>Clue</th><th>Found at</th><th>Skill check</th><th>Recorded only after</th></tr>
+<tr><td>withered_herbs: On the back windowsill, the potted herbs are withered and brown.</td><td>Back windowsill (Study_BackSill) &#8250; Look at the herbs (always)</td><td></td><td></td></tr>
+<tr><td>tarnished_inkstand: The brass inkstand on the desk has tarnished dark.</td><td>Desk (Study_Desk) &#8250; Look at the inkstand and quill (always)</td><td></td><td></td></tr>
+<tr><td>healthy_herbs: On the front windowsill, the potted herbs are green and healthy.</td><td>Front windowsill (Study_FrontSill) &#8250; Look at the herbs (always)</td><td></td><td>one of withered_herbs, tarnished_inkstand, stopped_clock</td></tr>
+<tr><td>stopped_clock: The wall clock beside the desk stopped at {time:stopped_at}. Its spring is seized solid.</td><td>Wall clock (Study_Clock) &#8250; Look (always)</td><td>[Arcane Sense], adds a finding</td><td></td></tr>
+<tr><td>chalk_circle: Under the rug in front of the desk, a faint chalk circle is drawn on the floorboards in {powder}. A few grey hairs lie in its lines.</td><td>Chalk circle (Study_ChalkCircle) &#8250; Look (always)
+Rug (Study_Rug) &#8250; Lift the rug (one of rug_askew, mira_rug_beaten, chalk_circle, circle_two_layers, chalk_dust_boots, hollen_tailors_chalk, contradiction_chalk)</td><td></td><td></td></tr>
+<tr><td>circle_two_layers: The circle holds {layers:circle_fired} layers of trace: a strong one, {age:circle_fired} old, and under it a faint one, {age:circle_drawn} old.</td><td>Chalk circle (Study_ChalkCircle) &#8250; Look (always)</td><td>[Arcane Sense], found only if it passes</td><td></td></tr>
+<tr><td>heart_tonic: A bottle of heart drops stands on Aldric&#39;s desk, {amount} used. The label is in the town healer&#39;s hand: &quot;{label}&quot;</td><td>Desk (Study_Desk) &#8250; Look at the bottle (always)</td><td></td><td></td></tr>
+<tr><td>picked_hairbrush: Aldric&#39;s hairbrush lies on the study side table. Its bristles are completely clean: not a single hair in them.</td><td>Side table (Study_SideTable) &#8250; Look at the hairbrush (always)</td><td></td><td></td></tr>
+<tr><td>mouldy_shelf: On one kitchen shelf the bread has gone mouldy and the herbs have dried to dust. Everything else in the kitchen is fresh.</td><td>Kitchen shelf (Kitchen_Shelf) &#8250; Look at the bread (always)
+Kitchen shelf (Kitchen_Shelf) &#8250; Look at the herbs (always)</td><td></td><td></td></tr>
+<tr><td>brazier_papers: In the brazier&#39;s ash: a torn ledger page listing a large sum Hollen owes Aldric, and a loan note from a moneylender, made out to Hollen.</td><td>Brazier (Yard_Brazier) &#8250; Look (always)</td><td></td><td></td></tr>
+<tr><td>mira_heart_drops: Mira says Aldric took the healer&#39;s drops for his heart every night. Master Hollen {asked_after}.</td><td>Conversation with Mira: Mira.yarn:85 (Mira_HollenAsked) (always)
+Conversation with Mira: Mira.yarn:173 (Mira_Present_HollensWord) (one of heart_tonic, drops_strength, mira_heart_drops, hollen_heart, hollen_flush, contradiction_heart + hollen_heart)</td><td></td><td></td></tr>
+<tr><td>mira_lost_time: Mira has felt sick since yesterday morning. The night before last she was banking the kitchen fire when the bell rang {time:last_bell}. The next thing she knew, it was ringing {time:next_bell} and she was standing in the kitchen with her shawl on, cold, as if she had just come in from outside.</td><td>Conversation with Mira: Mira.yarn:97 (Mira_Unwell) (always)
+Conversation with Mira: Mira.yarn:110 (Mira_Examine) ([Medicine] + mira_lost_time)</td><td>[Medicine], adds a finding</td><td></td></tr>
+<tr><td>hollen_alibi: Hollen says he was at the guild hall for the quarterly reckoning that evening, from {time:hall_from} until {time:hall_until}, with the whole guild around him.</td><td>Conversation with Hollen: Hollen.yarn:53 (Hollen_Alibi) (always)</td><td></td><td></td></tr>
+<tr><td>chalk_dust_boots: The welts and toes of Hollen&#39;s boots are dusted with {powder}.</td><td>Conversation with Hollen: Hollen.yarn:93 (Hollen_LookOver) (always)
+Conversation with Hollen: Hollen.yarn:183 (Hollen_Present_Dust) (one of chalk_dust_boots, hollen_tailors_chalk, contradiction_chalk or one of rug_askew, mira_rug_beaten, chalk_circle, circle_two_layers + chalk_circle)</td><td>[Arcane Sense], adds a finding</td><td></td></tr>
+<tr><td>hollen_tailors_chalk: Hollen says the dust is tailor&#39;s chalk, which his cutters mark the cloth with before every cut: {tailors_chalk}.</td><td>Conversation with Hollen: Hollen.yarn:190 (Hollen_Present_Dust) (one of chalk_dust_boots, hollen_tailors_chalk, contradiction_chalk or one of rug_askew, mira_rug_beaten, chalk_circle, circle_two_layers + chalk_circle)</td><td></td><td></td></tr>
+<tr><td>hollen_heart: Hollen says Aldric was {hollen_on_heart} and never said a word to him about his heart.</td><td>Conversation with Hollen: Hollen.yarn:149 (Hollen_HeartDenial) (one of heart_tonic, drops_strength, mira_heart_drops, hollen_heart, hollen_flush, contradiction_heart)</td><td></td><td></td></tr>
+<tr><td>contradiction_heart: Hollen said Aldric was {hollen_on_heart} and never said a word to him about his heart.
+Mira said Master Hollen {asked_after}.</td><td>Conversation with Hollen: Hollen.yarn:152 (Hollen_HeartDenial) (one of heart_tonic, drops_strength, mira_heart_drops, hollen_heart, hollen_flush, contradiction_heart + mira_heart_drops)
+Conversation with Mira: Mira.yarn:176 (Mira_Present_HollensWord) (one of heart_tonic, drops_strength, mira_heart_drops, hollen_heart, hollen_flush, contradiction_heart + hollen_heart)
+needs both: hollen_heart, mira_heart_drops</td><td></td><td></td></tr>
+<tr><td>contradiction_chalk: Hollen said the dust on his boots is tailor&#39;s chalk: {tailors_chalk}.
+The dust on his boots is {powder}.</td><td>Conversation with Hollen: Hollen.yarn:192 (Hollen_Present_Dust) (one of chalk_dust_boots, hollen_tailors_chalk, contradiction_chalk or one of rug_askew, mira_rug_beaten, chalk_circle, circle_two_layers + chalk_circle)
+needs both: hollen_tailors_chalk, chalk_dust_boots</td><td></td><td></td></tr>
+<tr><td>rug_askew: The rug in front of the desk lies slightly askew. At its edge there is a trace of {powder}.</td><td>Rug (Study_Rug) &#8250; Look (always)</td><td></td><td></td></tr>
+<tr><td>mira_rug_beaten: Mira beat the rug out in the yard {rug_beaten} and laid it straight again.</td><td>Conversation with Mira: Mira.yarn:201 (Mira_Present_RugItself) (one of rug_askew, mira_rug_beaten, chalk_circle, circle_two_layers)
+Conversation with Mira: Mira.yarn:209 (Mira_Present_Circle) (one of rug_askew, mira_rug_beaten, chalk_circle, circle_two_layers + chalk_circle)</td><td></td><td></td></tr>
+<tr><td>drops_strength: The drops are the right strength, and what is gone from the bottle matches the nightly dose on the label.</td><td>Desk (Study_Desk) &#8250; Examine the bottle ([Medicine])</td><td>[Medicine], found only if it passes</td><td></td></tr>
+<tr><td>hollen_flush: While Hollen speaks of Aldric&#39;s heart, the pulse jumps at his neck and his face flushes.</td><td>Conversation with Hollen: Hollen.yarn:81 (Hollen_HeartWatch) ([Medicine])</td><td>[Medicine], found only if it passes</td><td></td></tr>
+<tr><td>mira_aftertrace: A faint aftertrace clings about Mira, {age:scroll_kitchen} old.</td><td>Conversation with Mira: Mira.yarn:122 (Mira_Sense) ([Arcane Sense])</td><td>[Arcane Sense], found only if it passes</td><td></td></tr>
+</table>
+<h2 id="who-claims-what">Who claims what</h2>
+<p class="intro">Each speaker&#39;s statements, and the side-by-side entries that set one against another clue.</p>
+<table><tr><th>Speaker</th><th>Statement</th><th>Set side by side in</th><th>Against</th></tr>
+<tr><td>Hollen</td><td>hollen_alibi: Hollen says he was at the guild hall for the quarterly reckoning that evening, from {time:hall_from} until {time:hall_until}, with the whole guild around him.</td><td></td><td></td></tr>
+<tr><td>Hollen</td><td>hollen_tailors_chalk: Hollen says the dust is tailor&#39;s chalk, which his cutters mark the cloth with before every cut: {tailors_chalk}.</td><td>contradiction_chalk</td><td>chalk_dust_boots: The welts and toes of Hollen&#39;s boots are dusted with {powder}.</td></tr>
+<tr><td>Hollen</td><td>hollen_heart: Hollen says Aldric was {hollen_on_heart} and never said a word to him about his heart.</td><td>contradiction_heart</td><td>mira_heart_drops: Mira says Aldric took the healer&#39;s drops for his heart every night. Master Hollen {asked_after}.</td></tr>
+<tr><td>Mira</td><td>mira_heart_drops: Mira says Aldric took the healer&#39;s drops for his heart every night. Master Hollen {asked_after}.</td><td>contradiction_heart</td><td>hollen_heart: Hollen says Aldric was {hollen_on_heart} and never said a word to him about his heart.</td></tr>
+<tr><td>Mira</td><td>mira_lost_time: Mira has felt sick since yesterday morning. The night before last she was banking the kitchen fire when the bell rang {time:last_bell}. The next thing she knew, it was ringing {time:next_bell} and she was standing in the kitchen with her shawl on, cold, as if she had just come in from outside.</td><td></td><td></td></tr>
+<tr><td>Mira</td><td>mira_rug_beaten: Mira beat the rug out in the yard {rug_beaten} and laid it straight again.</td><td></td><td></td></tr>
+</table>
+<h2 id="facts">Facts</h2>
+<p class="intro">Each fact, written once, and every text that inserts it. A key used but never defined is a check error.</p>
+<table><tr><th>Fact</th><th>Value</th><th>Defined by</th><th>Used in</th></tr>
+<tr><td>amount</td><td>half</td><td>heart_tonic</td><td>Clue heart_tonic
+Desk (Study_Desk) &#8250; Look at the bottle</td></tr>
+<tr><td>asked_after</td><td>always asked after his heart, first thing, every time he came</td><td>mira_heart_drops</td><td>Clue mira_heart_drops
+Clue contradiction_heart</td></tr>
+<tr><td>hall_from</td><td>18:00</td><td>hollen_alibi</td><td>Clue hollen_alibi
+Yarn Hollen.yarn:52 (Hollen_Alibi)
+Ending partial_alibi
+Ending wrong_no_magic</td></tr>
+<tr><td>hall_until</td><td>23:45</td><td>hollen_alibi</td><td>Clue hollen_alibi
+Yarn Hollen.yarn:52 (Hollen_Alibi)
+Ending partial_alibi
+Ending wrong_no_magic</td></tr>
+<tr><td>hollen_on_heart</td><td>as strong as an ox</td><td>hollen_heart</td><td>Clue hollen_heart
+Clue contradiction_heart
+Yarn Hollen.yarn:71 (Hollen_Heart)
+Yarn Hollen.yarn:148 (Hollen_HeartDenial)
+Ending wrong_natural</td></tr>
+<tr><td>label</td><td>Ten drops at night, for the heart.</td><td>heart_tonic</td><td>Clue heart_tonic
+Desk (Study_Desk) &#8250; Look at the bottle</td></tr>
+<tr><td>last_bell</td><td>23:00</td><td>mira_lost_time</td><td>Clue mira_lost_time
+Yarn Mira.yarn:94 (Mira_Unwell)
+Ending wrong_mira</td></tr>
+<tr><td>next_bell</td><td>23:15</td><td>mira_lost_time</td><td>Clue mira_lost_time
+Yarn Mira.yarn:95 (Mira_Unwell)
+Ending wrong_mira</td></tr>
+<tr><td>powder</td><td>fine, dry white powder that smears at a touch</td><td>chalk_circle</td><td>Clue chalk_circle
+Clue chalk_dust_boots
+Clue contradiction_chalk
+Clue rug_askew
+Chalk circle (Study_ChalkCircle) &#8250; Look
+Rug (Study_Rug) &#8250; Look
+Rug (Study_Rug) &#8250; Lift the rug (look after)
+Yarn Hollen.yarn:92 (Hollen_LookOver)
+Yarn Hollen.yarn:182 (Hollen_Present_Dust)</td></tr>
+<tr><td>rug_beaten</td><td>last week</td><td>mira_rug_beaten</td><td>Clue mira_rug_beaten
+Yarn Mira.yarn:200 (Mira_Present_RugItself)
+Yarn Mira.yarn:208 (Mira_Present_Circle)</td></tr>
+<tr><td>stopped_at</td><td>21:40</td><td>stopped_clock</td><td>Clue stopped_clock
+Wall clock (Study_Clock) &#8250; Look
+Ending right
+Ending partial_alibi</td></tr>
+<tr><td>tailors_chalk</td><td>waxy sticks, blue and yellow</td><td>hollen_tailors_chalk</td><td>Clue hollen_tailors_chalk
+Clue contradiction_chalk
+Yarn Hollen.yarn:189 (Hollen_Present_Dust)</td></tr>
+</table>
+<h2 id="endings">Endings</h2>
+<p class="intro">Each ending and the answers that lead to it. Rules are read in order and the first that matches wins.</p>
+<table><tr><th>Ending</th><th>Outcome</th><th>Needs</th></tr>
+<tr><td>right: Justice for Aldric</td><td>Right</td><td>rule 6: Who is responsible? Hollen; How was it done? It was set to go off on its own; Which school of magic? Life; Who was it aimed at? Aldric himself; What killed him? The spell, through a weakness he had</td></tr>
+<tr><td>partial_alibi: The alibi holds</td><td>Partial</td><td>rule 5: Who is responsible? Hollen; How was it done? Someone was there and cast it</td></tr>
+<tr><td>partial_method: A case full of holes</td><td>Partial</td><td>rule 7: Who is responsible? Hollen; How was it done? It was set to go off on its own</td></tr>
+<tr><td>wrong_mira: The wrong hands</td><td>Wrong</td><td>rule 2: Who is responsible? Mira</td></tr>
+<tr><td>wrong_natural: Heart failure</td><td>Wrong</td><td>rule 1: Who is responsible? Nobody</td></tr>
+<tr><td>wrong_unmet: A stranger in the dark</td><td>Wrong</td><td>rule 3: Who is responsible? Someone I haven&#39;t met</td></tr>
+<tr><td>wrong_no_magic: No magic</td><td>Wrong</td><td>rule 4: Who is responsible? Hollen; How was it done? No magic was involved</td></tr>
+</table>
+</body></html>

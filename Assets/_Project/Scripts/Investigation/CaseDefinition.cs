@@ -11,6 +11,10 @@ namespace RpgGame.Investigation
         public string Id;
         [Tooltip("What the Close the case panel shows.")]
         public string Name;
+
+        [Tooltip("Clues that point to this answer. Read by the case report (Tools › Case Report), never by the game. " +
+                 "Its three-clue check counts them for the answers the right ending needs.")]
+        public List<ClueDefinition> SupportedBy = new();
     }
 
     /// <summary>One option of a <see cref="MethodQuestion"/>.</summary>
@@ -20,6 +24,10 @@ namespace RpgGame.Investigation
         public string Id;
         [Tooltip("Neutral: one part of a method, never a whole account the right answer could be recognised by.")]
         public string Label;
+
+        [Tooltip("Clues that point to this answer. Read by the case report (Tools › Case Report), never by the game. " +
+                 "Its three-clue check counts them for the answers the right ending needs.")]
+        public List<ClueDefinition> SupportedBy = new();
     }
 
     /// <summary>

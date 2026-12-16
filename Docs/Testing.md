@@ -105,6 +105,15 @@ In the editor: **RpgGame → Rebuild FirstCase Scene**. From the command line:
 
 **After a pull that changes the scene, reopen it.** If the Unity editor is open on `FirstCase` when a pull changes `FirstCase.unity`, the editor imports the new file but keeps playing the scene it has in memory (after a script reload it is restored from `Temp/__Backupscenes`). New code then runs against the old scene. In PR #23 that showed only the dialogue's option buttons and no text. Fix: **File > Open Scene > Assets/_Project/Scenes/FirstCase.unity**, and choose **Don't Save** if asked (saving would write the old scene over the new one). **RpgGame > Rebuild FirstCase Scene** also works. `DialogueUi` logs an error naming this fix when its scene is out of date.
 
+## Case report (#66)
+
+**Tools → Case Report** opens a case's report in the editor: the clue map, where each clue is found, who claims what,
+the facts, the endings and the checks. **Export to HTML** saves it as one page for someone without Unity. The tool is
+in `Assets/CaseEditor` (decision `case-tool-apart`); this game's data reaches it through
+`Assets/_Project/Editor/CaseReportSource.cs`. The checks also run in the EditMode tests, and
+`CaseReportTests` writes the first case's report to `TestResults/CaseReport-stopped_clock.html` on every run.
+The clue map reads **Supported By** on each suspect and method option of the case asset.
+
 ## Debug panel (development builds and the editor)
 
 The **Debug (F4)** button under the Journal button (top right), or **F4**, opens and collapses the Debug panel
