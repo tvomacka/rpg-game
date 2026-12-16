@@ -155,7 +155,7 @@ which) and writes PNGs to `TestResults/Screenshots/`:
 | `CaptureDeskMenuInPlayMode` | `033-DeskMenu.png` |
 | `CaptureCloseCaseInPlayMode` | `M5-CloseCase.png`, `M5-Ending.png` |
 | `CapturePlaytestFirstScreenInPlayMode` | `031-FirstScreen.png` |
-| `CaptureIntroScreensInPlayMode` | `036-Intro-1.png` … `036-Intro-5.png` |
+| `CaptureIntroScreensInPlayMode` | `036-Intro-1.png` … `036-Intro-5.png`, and each at 1280×720 (`036-Intro-1-1280x720.png` …) |
 | `CaptureTracesInPlayMode` | `008-Study.png`, `008-StudyRugLifted.png`, `008-Kitchen.png`, `008-Yard.png` |
 
 Copy the ones you want to `Docs/screenshots/`. Overlay UI doesn't render into a RenderTexture, so a capture switches

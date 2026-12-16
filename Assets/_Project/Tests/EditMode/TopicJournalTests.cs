@@ -32,6 +32,7 @@ namespace RpgGame.Tests.EditMode
             ("hairbrush", "Aldric's hairbrush", new[] { "picked_hairbrush" }),
             ("kitchen_shelf", "The kitchen shelf", new[] { "mouldy_shelf" }),
             ("mira_night_before_last", "Mira: the night before last", new[] { "mira_lost_time", "mira_aftertrace" }),
+            ("mira_morning_found", "Mira: the morning he was found", new[] { "mira_found_him" }),
             ("hollen_evening", "Hollen's evening", new[] { "hollen_alibi" }),
             ("dust_boots", "The dust on Hollen's boots", new[] { "chalk_dust_boots", "hollen_tailors_chalk", "contradiction_chalk" }),
             ("brazier_papers", "The papers in the brazier", new[] { "brazier_papers" }),
@@ -68,7 +69,7 @@ namespace RpgGame.Tests.EditMode
         [Test]
         public void EveryFormerClue_IsALineOfExactlyOneTopic()
         {
-            Assert.That(_case.Clues.Count, Is.EqualTo(23), "The former clue list, and #30's rug and skill lines");
+            Assert.That(_case.Clues.Count, Is.EqualTo(24), "The former clue list, #30's rug and skill lines, and #69's Mira on how she found him");
             foreach (ClueDefinition clue in _case.Clues)
                 Assert.That(_case.Topics.Count(t => t.Contains(clue)), Is.EqualTo(1), $"'{clue.Id}' must be in exactly one topic");
             Assert.That(_case.Topics.SelectMany(t => t.Lines), Is.EquivalentTo(_case.Clues), "A topic lists something that isn't a clue of the case");
@@ -119,7 +120,7 @@ namespace RpgGame.Tests.EditMode
         {
             var statements = new Dictionary<string, string>
             {
-                ["mira_lost_time"] = "Mira", ["mira_heart_drops"] = "Mira", ["mira_rug_beaten"] = "Mira",
+                ["mira_lost_time"] = "Mira", ["mira_heart_drops"] = "Mira", ["mira_rug_beaten"] = "Mira", ["mira_found_him"] = "Mira",
                 ["hollen_alibi"] = "Hollen", ["hollen_heart"] = "Hollen", ["hollen_tailors_chalk"] = "Hollen",
             };
             foreach (ClueDefinition c in _case.Clues)

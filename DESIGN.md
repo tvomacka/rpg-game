@@ -89,6 +89,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `trip-time-shown` | See §8, *Travel between regions*, 9. | Log 2026-12-14 (#10) |
 | `travel-in-steps` | See §8, *Travel between regions*, 10. | Log 2026-12-14 (#10) |
 | `case-editor-in-unity` | The case editor is a Unity editor window (Tools › Case Report), since its main user for now is the owner, who knows Unity: a read-only report with checks first, editing after. | Owner, 2026-12-16 (#66) |
+| `arcane-sense-is-smell` | Arcane Sense tells only whether something was touched by magic, how strongly and how freshly; reading a diagram (its school, target, trigger) is a separate skill, Diagram lore (working name), not in the MVP (§3.14). | Owner, 2026-12-16 (#69) |
 | `case-tool-apart` | The case model and the case editor stay apart from this game's code: their own folder (`Assets/CaseEditor`) and namespace, no game-specific names, the game giving its cases through `ICaseSource`. So they could be extracted later; nothing is built for the asset store now. | Owner, 2026-12-16 (#66) |
 
 ### First case
@@ -97,6 +98,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 |---|---|---|
 | `fenced-yard` | The yard is fenced on every side, so the player can't walk off; the gate is how the investigator came in and where the case is closed. | PR #33 |
 | `back-and-front-sills` | The study's sills are "back" and "front", never "far" or "near"; the circle is about 1.8 m from the back sill and 4.3 m from the front one. | Log 2026-12-07, PR #34 |
+| `life-sign-taught` | The intro teaches the signs of all four schools evenly, without the word "heart"; Mira's account of how she found Aldric is the second clue for Life, with no skill finding. The healer has no way to tell a Life death from a natural one. Life keeps two clues plus the taught sign. | Owner, 2026-12-16 (#69) |
 | `heart-question-ordinary` | Hollen's "Did you know about his heart?" is an ordinary question from the start, and his answer isn't journaled; presenting Mira's word records it, side by side. | PR #25 |
 
 ## 3. Rules of magic
@@ -186,7 +188,11 @@ A working that hides traces draws quintessence too and leaves its own fainter tr
 - **No spell reveals who cast or commissioned a working.** Magic shows *what*, *where*, *when* and *how strongly*. *Who* is always found by investigation.
 
 ### 14. The investigator's senses
-Arcane Sense reads a trace: its strength, age, school and centre, within the rules above. It never names a person. Medicine reads the signs on a body or a witness.
+**Arcane Sense** works like a sense of smell: it tells whether something was touched by magic, how strong the trace is and how fresh. Comparing how strong the traces are is how the player works out where a draw was centred; no reading says so. It never reads a diagram, and it never names a person.
+
+**Diagram lore** (working name; a planned skill, not in the MVP) reads a diagram itself: its school, its target and its trigger.
+
+**Medicine** reads the signs on a body or a witness.
 
 ## 4. The world
 
@@ -229,7 +235,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
 - **Races:** humans, dwarves, elves, halflings (classic set; final list **OPEN**).
 - **Attributes:** strength, dexterity, intelligence, … (final list **OPEN**).
 - **Skills:** combat (swords, archery…), movement (running, swimming, riding), stealth, social,
-  and **investigation skills** — e.g. Arcane Sense, Medicine, Lore, Insight. These are what make
+  and **investigation skills** — e.g. Arcane Sense, Medicine, Diagram lore (working name, after the MVP; §3.14), Lore, Insight. These are what make
   pillar 1 work and should be designed first.
 - **Perks / special abilities:** picked at creation and earned in play. Some reveal hidden dialogue
   options or clues (in the spirit of VtM Bloodlines disciplines).
@@ -375,6 +381,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-06 | Cases close where the investigator leaves: in the MVP at the gate ("Close the case and give your account" opens the Close the case panel; the journal has no such button). In the open world, by reporting to someone. |
 | 2026-12-10 | "Decisions" list added after the principles (#44): every owner decision has a short name there, and code, tests and docs point to it by that name instead of retelling it. |
 | 2026-12-14 | Travel between regions (owner, #10), inspired by the Fallout 2 world map: walking to a region's edge, a dialogue or an exit point opens a parchment world map; the character follows known roads, which are discovered; off-road is slower; every trip costs time while the world goes on, and the map shows that time before setting off; danger waits for combat; hidden places need discovery; it comes in steps, each through a case. The rules are in §8; the main story's use of travel time is noted in §12. |
+| 2026-12-16 | Arcane Sense is like a sense of smell (owner, #69): it tells whether something was touched by magic, how strongly and how freshly, never a diagram's school, target or trigger; that is a later skill, Diagram lore (working name). The intro teaches the signs each school leaves; the first case gets Mira's account of how Aldric looked when she found him, and its traces now point to how the spell fired. |
 | 2026-12-16 | Case editor (owner, #66): a Unity editor window, report first and editing after; the tool and its case model are kept apart from the game's code so they could be extracted. |
 
 ## 14. Influences

@@ -28,7 +28,7 @@ namespace RpgGame.Tests.EditMode
         /// </summary>
         private static readonly Dictionary<string, string> KnownFirstCaseFindings = new()
         {
-            ["few-clues:Which school of magic? Life"] = "Only the heart drops point to Life (a Life death looks like heart failure); no clue text names the school.",
+            ["few-clues:Which school of magic? Life"] = "Accepted by the owner (#69): two clues, the heart drops and Mira's account of how she found him (pale, not a mark on him), read with the sign of a Life spell the intro teaches. No reading names the school: Arcane Sense only tells that magic was there (decision: arcane-sense-is-smell).",
             ["few-clues:Who was it aimed at? Aldric himself"] = "Only the hairs in the circle and the picked-clean hairbrush point to it.",
         };
 
