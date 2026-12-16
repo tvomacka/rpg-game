@@ -76,8 +76,25 @@ namespace RpgGame.Investigation
                     if (Unresolved(ClueFacts.Resolve(t, c)) is { } p) errors.Add($"Ending '{e.Id}': unknown placeholder {p}.");
             }
 
+            foreach (SuspectEntry s in c.Suspects)
+                if (s != null) ValidateSupport(c, s.SupportedBy, $"Suspect '{s.Id}'", errors);
+            foreach (MethodQuestion q in c.MethodQuestions)
+                if (q?.Options != null)
+                    foreach (MethodOption o in q.Options)
+                        if (o != null) ValidateSupport(c, o.SupportedBy, $"Answer '{q.Id}={o.Id}'", errors);
+
             errors.AddRange(CaseEndings.Validate(c));
             return errors;
+        }
+
+        /// <summary>The clues an answer lists as pointing to it (#66, for the case report) are clues of this case, each once.</summary>
+        private static void ValidateSupport(CaseDefinition c, List<ClueDefinition> supportedBy, string who, List<string> errors)
+        {
+            if (supportedBy == null) return;
+            var seen = new HashSet<ClueDefinition>();
+            foreach (ClueDefinition clue in supportedBy)
+                if (clue == null || !c.Clues.Contains(clue)) errors.Add($"{who}: the clues pointing to it must be clues of this case.");
+                else if (!seen.Add(clue)) errors.Add($"{who} lists clue '{clue.Id}' twice.");
         }
 
         private static readonly System.Text.RegularExpressions.Regex PlaceholderLeft = new(@"\{[A-Za-z_]+(:[A-Za-z0-9_]+)?\}");

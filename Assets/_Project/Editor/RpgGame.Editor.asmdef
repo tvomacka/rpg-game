@@ -3,6 +3,7 @@
     "rootNamespace": "RpgGame.Editor",
     "references": [
         "RpgGame",
+        "CaseEditor.Editor",
         "Unity.InputSystem",
         "Unity.Cinemachine",
         "Unity.AI.Navigation",

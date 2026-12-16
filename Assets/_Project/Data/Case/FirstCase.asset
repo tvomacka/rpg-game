@@ -103,8 +103,18 @@ MonoBehaviour:
   Suspects:
   - Id: hollen
     Name: "Hollen"
+    SupportedBy:
+    - {fileID: 11400000, guid: 08e03f40943c43dbad7ad1d1f883e246, type: 2}
+    - {fileID: 11400000, guid: 4ad760a5d58045c594b576d515b3a811, type: 2}
+    - {fileID: 11400000, guid: c3e6a9124d5f4e7a8b1c2d3e4f5a6b73, type: 2}
+    - {fileID: 11400000, guid: b2d5f8013c4e4d6f9a0b1c2d3e4f5a62, type: 2}
+    - {fileID: 11400000, guid: 2df6b07dd19044d892c49a7f434d542a, type: 2}
+    - {fileID: 11400000, guid: f0794fd9fc3142c5a690ccd6196e96a4, type: 2}
   - Id: mira
     Name: "Mira"
+    SupportedBy:
+    - {fileID: 11400000, guid: 5f75507909b144d49585fb406ec44508, type: 2}
+    - {fileID: 11400000, guid: 8e627c45efbc43ac9814ee7c68dc661d, type: 2}
   - Id: nobody
     Name: "Nobody"
   - Id: unmet
@@ -117,6 +127,12 @@ MonoBehaviour:
       Label: "Someone was there and cast it"
     - Id: triggered
       Label: "It was set to go off on its own"
+      SupportedBy:
+      - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
+      - {fileID: 11400000, guid: 09fde03cf1c8459898db79736dd30964, type: 2}
+      - {fileID: 11400000, guid: d5486b642e9d45cd81227f8d813a3719, type: 2}
+      - {fileID: 11400000, guid: b517e941039046b18dfbf31a2976ca9e, type: 2}
+      - {fileID: 11400000, guid: bd3858d273344337b4e31ce205faa8b4, type: 2}
     - Id: no_magic
       Label: "No magic was involved"
   - Id: school
@@ -124,8 +140,14 @@ MonoBehaviour:
     Options:
     - Id: life
       Label: "Life"
+      SupportedBy:
+      - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}
     - Id: mind
       Label: "Mind"
+      SupportedBy:
+      - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
+      - {fileID: 11400000, guid: 5f75507909b144d49585fb406ec44508, type: 2}
+      - {fileID: 11400000, guid: 358c21ed530947c5a6a42518d83bd72e, type: 2}
     - Id: matter
       Label: "Matter"
     - Id: sight
@@ -137,6 +159,9 @@ MonoBehaviour:
     Options:
     - Id: aldric
       Label: "Aldric himself"
+      SupportedBy:
+      - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
+      - {fileID: 11400000, guid: 8e627c45efbc43ac9814ee7c68dc661d, type: 2}
     - Id: whoever
       Label: "Whoever set it off"
     - Id: no_one
@@ -148,8 +173,14 @@ MonoBehaviour:
       Label: "The spell alone"
     - Id: weakness
       Label: "The spell, through a weakness he had"
+      SupportedBy:
+      - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}
+      - {fileID: 11400000, guid: 2df6b07dd19044d892c49a7f434d542a, type: 2}
+      - {fileID: 11400000, guid: 16ae026db6864f8cbd23a86895d72873, type: 2}
     - Id: natural
       Label: "Natural causes"
+      SupportedBy:
+      - {fileID: 11400000, guid: e02f261953b042a0887bf5a7fb8cbe58, type: 2}
   Endings:
   - Id: right
     Outcome: 0

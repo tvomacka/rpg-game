@@ -4,6 +4,7 @@
     "references": [
         "RpgGame",
         "RpgGame.Editor",
+        "CaseEditor.Editor",
         "YarnSpinner.Unity",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
