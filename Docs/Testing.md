@@ -114,6 +114,20 @@ in `Assets/CaseEditor` (decision `case-tool-apart`); this game's data reaches it
 `CaseReportTests` writes the first case's report to `TestResults/CaseReport-stopped_clock.html` on every run.
 The clue map reads **Supported By** on each suspect and method option of the case asset.
 
+The **Graph** tab (#70) and the export's Graph section draw the case's evidence flow; `CaseGraphTests` (in
+`Assets/CaseEditor/Tests`) checks its layout and "what if missed". The export re-runs reachability in the page from the
+conditions C# writes into it; if the page ever finds different clues than C#, it shows a red warning line above the graph.
+A screenshot of the window needs a normal editor (batch mode shows no windows); it opens, captures and quits:
+
+```powershell
+& 'C:\Program Files\Unity\Hub\Editor\6000.3.5f2\Editor\Unity.exe' -projectPath . -executeMethod CaseEditor.CaseReportCapture.FromCommandLine `
+  -captureTab Graph -captureFile TestResults\070-CaseGraph.png -logFile TestResults\capture.log
+```
+
+Add `-captureMiss p:Desk -captureSkillOff Medicine` for a "what if", or `-captureSelect "k:Which school of magic? Life"` to select a node (its panel lists its check results). It reads the window's own buffer, not the
+screen, so nothing else on the desktop gets into the picture (the window still opens for a moment). As above, `&`
+returns before Unity finishes.
+
 ## Debug panel (development builds and the editor)
 
 The **Debug (F4)** button under the Journal button (top right), or **F4**, opens and collapses the Debug panel

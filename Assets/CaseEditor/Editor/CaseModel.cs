@@ -33,6 +33,8 @@ namespace CaseEditor
     {
         public string Id;
         public string Text;
+        /// <summary>The text as the player reads it, facts filled in by the game; empty when the game gives none (#70).</summary>
+        public string ShownText;
         /// <summary>Who said it, for a statement; empty for an observation.</summary>
         public string Speaker;
         /// <summary>The journal topic the clue is a line of, for reading the report.</summary>
@@ -50,6 +52,8 @@ namespace CaseEditor
 
         public bool IsStatement => !string.IsNullOrWhiteSpace(Speaker);
         public bool IsContradiction => SideBySide.Count > 0;
+        /// <summary><see cref="ShownText"/>, else <see cref="Text"/>.</summary>
+        public string Readable => string.IsNullOrWhiteSpace(ShownText) ? Text : ShownText;
     }
 
     /// <summary>One place a clue is given: an object (its look or an action) or a conversation line.</summary>
@@ -59,8 +63,13 @@ namespace CaseEditor
         public SourceKind Kind;
         /// <summary>Where, for a person to find it: "Desk › Look at the bottle", "Conversation with Ann: Ann.txt:12 (Ann_Asked)".</summary>
         public string Where;
+        /// <summary>The object or person, short, for the graph: "Desk", "Ann". Sources with the same place are one node.</summary>
+        public string Place;
         /// <summary>Any one of these opens the source. None: the source is closed (a conversation node nobody reaches).</summary>
         public List<Route> Routes = new();
+
+        /// <summary><see cref="Place"/>, or <see cref="Where"/> when the game gives no short name.</summary>
+        public string PlaceName => string.IsNullOrWhiteSpace(Place) ? Where : Place;
     }
 
     public enum SourceKind
@@ -112,6 +121,8 @@ namespace CaseEditor
         public string Where;
         public string Text;
         public List<string> FactKeys = new();
+        /// <summary>The clue the text belongs to (its text or its finding); empty for other texts.</summary>
+        public string ClueId;
     }
 
     /// <summary>One answer to one question of the Close the case panel, and the clues that point to it.</summary>
@@ -123,7 +134,10 @@ namespace CaseEditor
         public bool NeededForRightEnding;
         public List<string> SupportedBy = new();
 
-        public string Name => $"{Question} {Answer}";
+        public string Name => NameOf(Question, Answer);
+
+        /// <summary>How an answer is named everywhere, also in <see cref="EndingWay"/>.</summary>
+        public static string NameOf(string question, string answer) => $"{question} {answer}";
     }
 
     public sealed class EndingModel
@@ -135,5 +149,13 @@ namespace CaseEditor
         public bool IsRight;
         /// <summary>What it needs, one line per way to reach it ("Who is responsible? Ann; How was it done? …").</summary>
         public List<string> Needs = new();
+        /// <summary>The same as <see cref="Needs"/>, as answers, for the graph: any one way leads here.</summary>
+        public List<EndingWay> Ways = new();
+    }
+
+    /// <summary>One way to an ending: one answer from each group (answers by <see cref="ConclusionModel.Name"/>). No groups: any answers.</summary>
+    public sealed class EndingWay
+    {
+        public List<List<string>> OneOfEach = new();
     }
 }

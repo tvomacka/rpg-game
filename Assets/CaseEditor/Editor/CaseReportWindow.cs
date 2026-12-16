@@ -4,12 +4,15 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace CaseEditor
 {
     /// <summary>
     /// Tools › Case Report (#66): the chosen case's report, one view at a time, and "Export to HTML". Read-only; the
     /// case is read again with Refresh. The cases come from every <see cref="ICaseSource"/> in the project.
+    /// The tables are IMGUI; the Graph tab (#70) is UI Toolkit (<see cref="CaseGraphView"/>), so the window is UI Toolkit
+    /// with the IMGUI parts in containers.
     /// </summary>
     public sealed class CaseReportWindow : EditorWindow
     {
@@ -22,11 +25,58 @@ namespace CaseEditor
         private List<ReportSection> _sections;
         private string _error;
         private GUIStyle _cell, _header;
+        private CaseGraphView _graphView;
+        private IMGUIContainer _body;
+
+        /// <summary>The Graph tab's view, for the screenshot.</summary>
+        public CaseGraphView GraphView => _graphView;
 
         [MenuItem("Tools/Case Report")]
         public static void Open() => GetWindow<CaseReportWindow>("Case Report");
 
         private void OnEnable() => FindCases();
+
+        private void CreateGUI()
+        {
+            rootVisualElement.Add(new IMGUIContainer(DrawHeader));
+            _body = new IMGUIContainer(DrawBody) { style = { flexGrow = 1 } };
+            rootVisualElement.Add(_body);
+            _graphView = new CaseGraphView();
+            rootVisualElement.Add(_graphView);
+            ShowGraph();
+        }
+
+        /// <summary>The tabs: the report's views, with the graph after the checks (as in the export).</summary>
+        private List<string> Tabs()
+        {
+            var tabs = _sections.Select(s => s.Title).ToList();
+            tabs.Insert(1, CaseGraph.Title);
+            return tabs;
+        }
+
+        private bool OnGraph => _sections != null && Tabs()[Mathf.Clamp(_view, 0, Tabs().Count - 1)] == CaseGraph.Title;
+
+        /// <summary>Opens a tab by its title, for the screenshot and for tests.</summary>
+        public void ShowTab(string title)
+        {
+            if (_sections == null) return;
+            _view = Math.Max(0, Tabs().IndexOf(title));
+            ShowGraph();
+            Repaint();
+        }
+
+        private void ShowGraph()
+        {
+            if (_graphView == null) return;
+            bool on = OnGraph;
+            _graphView.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            _body.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
+            if (on && _model != null && _graphView.userData != _model)
+            {
+                _graphView.userData = _model;
+                _graphView.Show(CaseGraph.Build(_model, _findings));
+            }
+        }
 
         private void FindCases()
         {
@@ -59,13 +109,12 @@ namespace CaseEditor
                 _error = e.Message;
                 Debug.LogException(e);
             }
+
+            ShowGraph();
         }
 
-        private void OnGUI()
+        private void DrawHeader()
         {
-            _cell ??= new GUIStyle(EditorStyles.label) { wordWrap = true, richText = false };
-            _header ??= new GUIStyle(EditorStyles.boldLabel) { wordWrap = true };
-
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
                 if (_cases.Count == 0) GUILayout.Label("No cases: nothing implements ICaseSource.", EditorStyles.toolbarButton);
@@ -95,8 +144,19 @@ namespace CaseEditor
             int errors = _findings.Count(f => f.Severity == Severity.Error);
             EditorGUILayout.HelpBox($"{_model.Title}: {errors} error(s), {_findings.Count - errors} warning(s).",
                 errors > 0 ? MessageType.Error : _findings.Count > 0 ? MessageType.Warning : MessageType.Info);
-            _view = GUILayout.Toolbar(_view, _sections.Select(s => s.Title).ToArray());
-            ReportSection section = _sections[Mathf.Clamp(_view, 0, _sections.Count - 1)];
+            int view = GUILayout.Toolbar(_view, Tabs().ToArray());
+            if (view == _view) return;
+            _view = view;
+            ShowGraph();
+        }
+
+        private void DrawBody()
+        {
+            if (_sections == null || _error != null || OnGraph) return;
+            _cell ??= new GUIStyle(EditorStyles.label) { wordWrap = true, richText = false };
+            _header ??= new GUIStyle(EditorStyles.boldLabel) { wordWrap = true };
+            string tab = Tabs()[Mathf.Clamp(_view, 0, Tabs().Count - 1)];
+            ReportSection section = _sections.First(s => s.Title == tab);
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             EditorGUILayout.LabelField(section.Intro, EditorStyles.wordWrappedMiniLabel);

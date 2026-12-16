@@ -20,6 +20,8 @@ namespace CaseEditor
         public string Code;
         public string Subject;
         public string Message;
+        /// <summary>What it is about, so the graph can show it on those nodes (#70): clue ids, answers by name, ending ids.</summary>
+        public List<string> Clues = new(), Answers = new(), Endings = new();
 
         public string Key => $"{Code}:{Subject}";
         public override string ToString() => $"{Severity} {Key}: {Message}";
@@ -65,7 +67,7 @@ namespace CaseEditor
                 bool hasSource = c.SourcesOf(clue.Id).Any();
                 findings.Add(new CaseFinding
                 {
-                    Severity = Severity.Error, Code = UnfindableClue, Subject = clue.Id,
+                    Severity = Severity.Error, Code = UnfindableClue, Subject = clue.Id, Clues = { clue.Id },
                     Message = hasSource
                         ? $"Clue '{clue.Id}' can't be found even with every skill: {WhyClosed(c, clue, withAll)}."
                         : $"Clue '{clue.Id}' is given by no object and no conversation.",
@@ -95,6 +97,7 @@ namespace CaseEditor
                 findings.Add(new CaseFinding
                 {
                     Severity = Severity.Error, Code = UndefinedFact, Subject = missing.Key,
+                    Clues = missing.Select(t => t.ClueId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList(),
                     Message = $"{{{missing.Key}}} is used but no clue defines it: {string.Join("; ", missing.Select(t => t.Where).Distinct())}.",
                 });
         }
@@ -111,6 +114,7 @@ namespace CaseEditor
                     findings.Add(new CaseFinding
                     {
                         Severity = Severity.Error, Code = BlockedForSkills, Subject = $"{who}: {conclusion.Name}",
+                        Answers = { conclusion.Name }, Endings = c.Endings.Where(e => e.IsRight).Select(e => e.Id).ToList(),
                         Message = $"With {who}, no clue for '{conclusion.Name}' can be found, so the right ending is blocked.",
                     });
                 }
@@ -122,7 +126,7 @@ namespace CaseEditor
             foreach (ConclusionModel conclusion in c.Conclusions.Where(x => x.NeededForRightEnding && x.SupportedBy.Count < CluesPerConclusion))
                 findings.Add(new CaseFinding
                 {
-                    Severity = Severity.Warning, Code = FewClues, Subject = conclusion.Name,
+                    Severity = Severity.Warning, Code = FewClues, Subject = conclusion.Name, Answers = { conclusion.Name },
                     Message = $"'{conclusion.Name}' has {conclusion.SupportedBy.Count} clue(s) pointing to it" +
                               (conclusion.SupportedBy.Count > 0 ? $" ({string.Join(", ", conclusion.SupportedBy)})" : "") +
                               $"; the three-clue rule asks for {CluesPerConclusion}.",
