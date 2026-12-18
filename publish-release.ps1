@@ -82,7 +82,9 @@ if ($PSCmdlet.ShouldProcess("$Repo", "Tag $tag, push it, and publish the GitHub 
     Set-Content -Path $notesFile -Value $notes -Encoding utf8
     $ghArgs = @('release', 'create', $tag, $zip, '--repo', $Repo, '--title', "rpg-game $version", '--notes-file', $notesFile, '--verify-tag')
     if ($Prerelease) { $ghArgs += '--prerelease' }
-    Invoke-Native { gh @ghArgs } "The tag $tag is pushed; fix the problem and run: gh $($ghArgs -join ' ')"
+    # The retry command must paste into PowerShell as is: quote what has spaces or special characters, literally.
+    $retry = ($ghArgs | ForEach-Object { if ($_ -match '^[\w./:\\-]+$') { $_ } else { "'" + ($_ -replace "'", "''") + "'" } }) -join ' '
+    Invoke-Native { gh @ghArgs } "The tag $tag is pushed; fix the problem and run: gh $retry"
     Remove-Item $notesFile -ErrorAction SilentlyContinue
     Write-Host "Published: https://github.com/$Repo/releases/tag/$tag" -ForegroundColor Green
 }
