@@ -33,13 +33,13 @@ title: Mira_Ask
     <<jump Mira_ThatEvening>>
 -> Was your master in good health?
     <<jump Mira_Health>>
--> You look pale. Are you well?
+-> You look pale. Are you well? #line:mira_ask_unwell
     <<jump Mira_Unwell>>
--> \[Arcane Sense\] (Let your senses settle on her.) <<if skill("Arcane Sense") and (not has_clue("mira_aftertrace") or $sensed_mira)>>
+-> \[Arcane Sense\] (Let your senses settle on her.) <<if skill("Arcane Sense") and (not has_clue("mira_aftertrace") or $sensed_mira)>> #line:mira_ask_sense
     <<jump Mira_Sense>>
 // Unlocked later (Medicine once she has spoken of the lost minutes), so it goes after the options already there:
 // a new option never moves the others.
--> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and (not has_finding("mira_lost_time") or $examined_mira)>>
+-> \[Medicine\] (Look her over.) <<if skill("Medicine") and has_clue("mira_lost_time") and (not has_finding("mira_lost_time") or $examined_mira)>> #line:mira_ask_examine
     <<jump Mira_Examine>>
 // never shown: the way in when the player presents a journal entry (#24)
 -> (Present an entry from the journal.) #present
@@ -75,7 +75,7 @@ Mira: Well enough, for his years. He got short of breath on the stairs, and he d
 
 title: Mira_WhoKnew
 ---
--> Who else knew about his heart?
+-> Who else knew about his heart? #line:mira_ask_who_else_knew
     <<jump Mira_HollenAsked>>
 -> (Say nothing.)
 <<jump Mira_Ask>>
@@ -92,11 +92,11 @@ Mira: Master Hollen knew, though. He always asked after it. "How's the heart, Al
 title: Mira_Unwell
 ---
 Mira: It's nothing. My stomach's been turning since yesterday morning. I can't keep bread down.
--> Since yesterday? Did something happen?
+-> Since yesterday? Did something happen? #line:mira_unwell_what_happened
     Mira: It's foolish.
-    Mira: The night before last I was banking the kitchen fire. I heard the bell ring {fact_time("last_bell")}.
+    Mira: The night before last I was banking the kitchen fire. I heard the bell ring {fact_time("last_bell")}. #line:mira_lost_time_bell
     Mira: And then it was ringing {fact_time("next_bell")}, and I was standing in the middle of the kitchen with my shawl on. Cold through, as if I'd been out in the yard.
-    Mira: I don't remember anything in between. Not a thing.
+    Mira: I don't remember anything in between. Not a thing. #line:mira_lost_time_nothing
     <<add_clue "mira_lost_time">>
     <<if has_finding("mira_lost_time")>>
         {finding("mira_lost_time")}
@@ -164,14 +164,14 @@ title: Mira_Present_Heart
 
 title: Mira_Present_Drops
 ---
-Mira: His drops, yes. From the healer.
+Mira: His drops, yes. From the healer. #line:mira_present_drops
 Mira: He took them every night before bed. I fetched a new bottle whenever the old one ran low.
 <<jump Mira_WhoKnew>>
 ===
 
 title: Mira_Present_HollensWord
 ---
-Mira: Master Hollen said that? The master couldn't climb the stairs without stopping for breath.
+Mira: Master Hollen said that? The master couldn't climb the stairs without stopping for breath. #line:mira_present_hollens_word
 Mira: And Master Hollen knew it. He always asked after it. "How's the heart, Aldric?" First thing, every time he came.
 <<add_clue "mira_heart_drops">>
 // Hollen's account and hers, side by side, once both are heard
@@ -200,7 +200,7 @@ title: Mira_Present_Rug
 
 title: Mira_Present_RugItself
 ---
-Mira: The rug? I beat it out in the yard {fact("rug_beaten")} and laid it straight again, square to the desk.
+Mira: The rug? I beat it out in the yard {fact("rug_beaten")} and laid it straight again, square to the desk. #line:mira_present_rug
 <<add_clue "mira_rug_beaten">>
 Mira: The master liked things straight. Why?
 <<jump Mira_Ask>>
@@ -208,7 +208,7 @@ Mira: The master liked things straight. Why?
 
 title: Mira_Present_Circle
 ---
-Mira: Under the rug? I beat that rug out in the yard {fact("rug_beaten")}. There was nothing on the boards then.
+Mira: Under the rug? I beat that rug out in the yard {fact("rug_beaten")}. There was nothing on the boards then. #line:mira_present_circle
 <<add_clue "mira_rug_beaten">>
 Mira: Magic, is it? Then whoever did it had to be standing right there in the middle. Everyone knows the mark forms around the one who casts.
 Mira: But the master was alone in there all evening. I'd swear to it.
