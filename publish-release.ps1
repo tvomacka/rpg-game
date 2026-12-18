@@ -26,6 +26,17 @@ Set-Location $PSScriptRoot
 
 function Stop-Release { param([string] $Why) Write-Host "STOP: $Why" -ForegroundColor Red; exit 1 }
 
+# Runs a git or gh command and stops the release if its exit code isn't 0. The exit code decides, not stderr: git
+# writes normal progress there ("To ...", "[new tag]"), and Windows PowerShell 5.1 turns stderr into an error that
+# 'Stop' makes fatal whenever the output is captured (ISE, VS Code, *> log.txt), so the script used to stop right
+# after pushing the tag (#42). Stderr lines are still shown, as plain text; stdout is returned.
+function Invoke-Native {
+    param([scriptblock] $Command, [string] $IfFailed)
+    $ErrorActionPreference = 'Continue'
+    & $Command 2>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { Write-Host $_.Exception.Message } else { $_ } }
+    if ($LASTEXITCODE -ne 0) { Stop-Release "'$($Command.ToString().Trim())' failed with exit code $LASTEXITCODE. $IfFailed" }
+}
+
 $version = (Get-Content VERSION -Raw).Trim()
 if ($version -notmatch '^\d+\.\d+\.\d+$') { Stop-Release "VERSION must be a plain major.minor.patch number, not '$version'." }
 $tag = "v$version"
@@ -39,18 +50,18 @@ if (-not $entry.Success) { Stop-Release "CHANGELOG.md has no dated entry '## [$v
 $notes = $entry.Groups[2].Value.Trim()
 
 # The repository: clean, on main, up to date with origin.
-git fetch origin --tags --quiet
-if (git status --porcelain) { Stop-Release 'The working tree has uncommitted changes.' }
-$branch = (git rev-parse --abbrev-ref HEAD).Trim()
+Invoke-Native { git fetch origin --tags --quiet }
+if (Invoke-Native { git status --porcelain }) { Stop-Release 'The working tree has uncommitted changes.' }
+$branch = (Invoke-Native { git rev-parse --abbrev-ref HEAD }).Trim()
 if ($branch -ne 'main') { Stop-Release "HEAD is '$branch', not main." }
-$head = (git rev-parse HEAD).Trim()
-if ($head -ne (git rev-parse origin/main).Trim()) { Stop-Release 'main is not the same as origin/main (pull or push first).' }
-if (git tag --list $tag) { Stop-Release "The tag $tag already exists locally." }
-if (git ls-remote --tags origin "refs/tags/$tag") { Stop-Release "The tag $tag already exists on origin." }
+$head = (Invoke-Native { git rev-parse HEAD }).Trim()
+if ($head -ne (Invoke-Native { git rev-parse origin/main }).Trim()) { Stop-Release 'main is not the same as origin/main (pull or push first).' }
+if (Invoke-Native { git tag --list $tag }) { Stop-Release "The tag $tag already exists locally." }
+if (Invoke-Native { git ls-remote --tags origin "refs/tags/$tag" }) { Stop-Release "The tag $tag already exists on origin." }
 
 # The build: zipped, and made from exactly this commit.
 if (-not (Test-Path $zip)) { Stop-Release "No $zip. Run .\run-unity.ps1 -Build first." }
-$short = (git rev-parse --short HEAD).Trim()
+$short = (Invoke-Native { git rev-parse --short HEAD }).Trim()
 $lastBuild = Join-Path $PSScriptRoot 'Builds\last-build.txt'   # the staging folder the zip was made from
 $howTo = if (Test-Path $lastBuild) { Join-Path (Get-Content $lastBuild -Raw).Trim() 'HOW-TO-PLAY.txt' } else { '' }
 $built = if (Test-Path $howTo) { [regex]::Match((Get-Content $howTo -Raw), 'version (\S+)').Groups[1].Value } else { '' }
@@ -65,14 +76,13 @@ Write-Host "Ready: tag $tag on $short, release '$name' with $zip ($([math]::Roun
 Write-Host "Release notes:`n$notes`n"
 
 if ($PSCmdlet.ShouldProcess("$Repo", "Tag $tag, push it, and publish the GitHub Release with $name.zip")) {
-    git tag -a $tag -m "rpg-game $version"
-    git push origin $tag
+    Invoke-Native { git tag -a $tag -m "rpg-game $version" }
+    Invoke-Native { git push origin $tag } "The tag $tag exists locally only; remove it with: git tag -d $tag"
     $notesFile = Join-Path ([IO.Path]::GetTempPath()) "rpg-game-$version-notes.md"
     Set-Content -Path $notesFile -Value $notes -Encoding utf8
     $ghArgs = @('release', 'create', $tag, $zip, '--repo', $Repo, '--title', "rpg-game $version", '--notes-file', $notesFile, '--verify-tag')
     if ($Prerelease) { $ghArgs += '--prerelease' }
-    gh @ghArgs
-    if ($LASTEXITCODE -ne 0) { Stop-Release "gh release create failed. The tag $tag is pushed; fix the problem and run: gh $($ghArgs -join ' ')" }
+    Invoke-Native { gh @ghArgs } "The tag $tag is pushed; fix the problem and run: gh $($ghArgs -join ' ')"
     Remove-Item $notesFile -ErrorAction SilentlyContinue
     Write-Host "Published: https://github.com/$Repo/releases/tag/$tag" -ForegroundColor Green
 }
