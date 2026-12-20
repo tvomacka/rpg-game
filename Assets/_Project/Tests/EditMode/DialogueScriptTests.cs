@@ -169,10 +169,10 @@ namespace RpgGame.Tests.EditMode
                 return t.Length > 0 && !t.StartsWith("//") && t != "---" && t != "===" && !t.StartsWith("title:");
             });
 
-        /// <summary>What the player reads: lines and options, without their conditions.</summary>
+        /// <summary>What the player reads: lines and options, without their conditions and tags (#last, #line:id).</summary>
         private IEnumerable<(string File, int Line, string Text)> Spoken() =>
             Code().Where(l => !l.Text.Trim().StartsWith("<<"))
-                  .Select(l => (l.File, l.Line, Regex.Replace(l.Text, @"<<.*?>>", "")));
+                  .Select(l => (l.File, l.Line, Regex.Replace(Regex.Replace(l.Text, @"<<.*?>>", ""), @"\s#\S+", "")));
 
         private static string StripStrings(string s) => Regex.Replace(s, @"""[^""]*""", "\"\"");
     }
