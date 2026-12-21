@@ -35,7 +35,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(open.name, Is.EqualTo("DebugButton"));
             open.onClick.Invoke();
             Assert.That(panel.IsOpen, Is.True, "The button didn't open it");
-            Assert.That(panel.VersionText, Is.EqualTo("Version " + Application.version), "#31: the version is in the debug panel");
+            Assert.That(panel.VersionText, Is.EqualTo(RpgGame.Playtest.GameVersion.Label), "#31: the version is in the debug panel");
             foreach (string section in new[] { "Skills", "Ids", "Version" })
             {
                 Transform s = panel.Section(section);

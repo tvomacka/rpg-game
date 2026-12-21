@@ -292,9 +292,9 @@ namespace RpgGame.Tests.PlayMode
 
             yield return Talk("NPC_Mira");
             yield return UntilOptions();
-            yield return Choose("Are you well");
+            yield return Choose("mira_ask_unwell");
             yield return UntilOptions();
-            yield return Choose("Did something happen");
+            yield return Choose("mira_unwell_what_happened");
             yield return UntilOptions();
             Assert.That(_case.State.HasClue("mira_lost_time"), Is.True, "add_clue went to the old case: the Yarn registry is stale");
             Assert.That(before == null, Is.True);
@@ -358,26 +358,27 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator TheIntroduction_PlaysOncePerCase_AndAgainAfterARestart(
             [Values("NPC_Hollen", "NPC_Mira")] string npc)
         {
-            string intro = npc == "NPC_Hollen" ? "You'll be the investigator" : "You're the investigator?";
-            string again = npc == "NPC_Hollen" ? "Still here?" : "Back again?";
+            string person = npc == "NPC_Hollen" ? "hollen" : "mira";
+            string intro = Line(person + "_greet_first"), again = Line(person + "_greet_again");
 
-            var said = new List<string>(); // what was said before the first question menu, last conversation
+            var said = new List<string>(); // the line ids said before the first question menu, last conversation
             IEnumerator Converse()
             {
                 yield return Talk(npc);
                 yield return UntilOptions();
-                said = _ui.Transcript.ToList();
-                yield return Choose("That's all for now");
+                said = _dialogue.Log.History(_ui.Person).Reverse().TakeWhile(e => e.Kind != RpgGame.Dialogue.ConversationEntryKind.Break)
+                    .Select(e => e.Id).ToList();
+                yield return Choose(person + "_leave");
                 yield return UntilEnded();
             }
 
             yield return Converse();
-            Assert.That(said, Has.Some.Contains(intro), "The first conversation should introduce them");
-            Assert.That(said, Has.None.Contains(again));
+            Assert.That(said, Does.Contain(intro), "The first conversation should introduce them");
+            Assert.That(said, Does.Not.Contain(again));
 
             yield return Converse();
-            Assert.That(said, Has.None.Contains(intro), "The introduction played again: " + string.Join(" | ", said));
-            Assert.That(said, Has.Some.Contains(again), "No \"back again\" greeting");
+            Assert.That(said, Does.Not.Contain(intro), "The introduction played again: " + string.Join(" | ", said));
+            Assert.That(said, Does.Contain(again), "No \"back again\" greeting");
 
             CaseRunner before = _case;
             CloseCase().Restart();
@@ -385,7 +386,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             FindSceneObjects();
             yield return Converse();
-            Assert.That(said, Has.Some.Contains(intro), "A restart is a new case: the introduction plays again");
+            Assert.That(said, Does.Contain(intro), "A restart is a new case: the introduction plays again");
         }
 
         [UnityTest, Timeout(30000)]

@@ -46,7 +46,7 @@ namespace RpgGame.Tests.PlayMode
         {
             yield return TellLostTime(expectFinding: false);
             yield return FillMiraHistory(minLines: 60);
-            yield return Choose("That's all for now");
+            yield return Choose("mira_leave");
             yield return UntilEnded();
 
             _journal.ShowPerson("Mira");
