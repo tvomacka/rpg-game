@@ -291,7 +291,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(bridge.Presented, Is.Empty);
             Assert.That(bridge.IsInJournal("no_such_entry"), Is.False);
             Assert.That(bridge.IsInJournal("brazier_papers"), Is.False, "Not found yet");
-            Assert.That(bridge.Title("brazier_papers"), Is.EqualTo("The papers in the brazier"));
+            Assert.That(bridge.Title("brazier_papers"), Is.EqualTo(ClueText.Title(_case.FindTopic("brazier_papers"), _case)));
             bridge.AddClue("brazier_papers");
             Assert.That(bridge.IsInJournal("brazier_papers"), Is.True);
             Assert.That(bridge.IsInJournal("aldric_heart"), Is.False);

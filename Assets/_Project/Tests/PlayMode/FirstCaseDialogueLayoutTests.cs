@@ -34,15 +34,15 @@ namespace RpgGame.Tests.PlayMode
             try
             {
                 yield return Talk("NPC_Mira");
-                yield return UntilLine(() => _ui.Speaker == "Mira");
+                yield return UntilLineId("mira_greet_first");
                 yield return null; // layout settles
                 yield return null;
                 AssertLineVisible(cam, width, height);
 
                 // Still visible after answers pile up and the history scrolls.
                 yield return UntilOptions();
-                yield return Choose("What happened the evening");
-                yield return UntilLine(() => _ui.LineText.StartsWith("I took him his tea"));
+                yield return Choose("mira_ask_evening");
+                yield return UntilLineId("mira_evening_tea");
                 yield return null;
                 yield return null;
                 AssertLineVisible(cam, width, height);
@@ -149,7 +149,7 @@ namespace RpgGame.Tests.PlayMode
             yield return AssertWheelAndDragScroll(window);
             yield return FillMiraHistory(minLines: 60); // enough to overflow the taller journal tab too
 
-            yield return Choose("That's all for now");
+            yield return Choose("mira_leave");
             yield return UntilEnded();
             _journal.ShowPerson("Mira");
             yield return Settle();
@@ -180,8 +180,8 @@ namespace RpgGame.Tests.PlayMode
             float y = scroll.content.anchoredPosition.y;
             int lines = history.Lines.Count;
 
-            yield return Choose("Was your master in good health");
-            yield return UntilLine(() => _ui.LineText.StartsWith("Well enough"));
+            yield return Choose("mira_ask_health");
+            yield return UntilLineId("mira_health_answer");
             yield return Settle();
             Assert.That(history.Lines.Count, Is.GreaterThan(lines), "No new lines arrived");
             Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(y).Within(1f), "A new line yanked the player back down");
@@ -191,8 +191,8 @@ namespace RpgGame.Tests.PlayMode
             yield return Settle();
             Assert.That(history.IsFollowingNewest, Is.True, "Back at the bottom should follow again");
             yield return UntilOptions();
-            yield return Choose("Did he see the healer");
-            yield return UntilLine(() => _ui.LineText.StartsWith("She gave him drops"));
+            yield return Choose("mira_ask_healer");
+            yield return UntilLineId("mira_healer_drops");
             yield return Settle();
             Assert.That(history.IsShowingNewest, Is.True, "Following again, the newest line should be in view");
         }
@@ -203,14 +203,14 @@ namespace RpgGame.Tests.PlayMode
             ScrollRect scroll = _ui.History.Scroll;
             for (int round = 0; round < 20; round++)
             {
-                string q = round % 2 == 0 ? "What happened the evening" : "Are you well";
+                string q = round % 2 == 0 ? "mira_ask_evening" : "mira_ask_unwell";
                 yield return UntilOptions();
                 bool enough = minLines > 0 ? _ui.History.Lines.Count >= minLines : scroll.content.rect.height > scroll.viewport.rect.height * 1.5f;
                 if (enough) break;
                 yield return Choose(q);
                 yield return UntilOptions(); // through her answer (and any follow-up menu)
-                if (_ui.OptionTexts.Any(o => o.StartsWith("Did you hear")) || _ui.OptionTexts.Any(o => o.StartsWith("Since yesterday")))
-                    yield return Choose(_ui.OptionTexts.Any(o => o.StartsWith("Did you hear")) ? "Did you hear" : "You should rest");
+                if (_ui.OptionIds.Contains(Line("mira_ask_heard_after")) || _ui.OptionIds.Contains(Line("mira_unwell_what_happened")))
+                    yield return Choose(_ui.OptionIds.Contains(Line("mira_ask_heard_after")) ? "mira_ask_heard_after" : "mira_ask_rest");
             }
 
             yield return UntilOptions();

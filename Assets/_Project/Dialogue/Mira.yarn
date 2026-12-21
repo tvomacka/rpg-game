@@ -18,10 +18,10 @@ title: Mira
 // (measured on PR #28), so the introduction repeated. The variable lives in the scene's storage: a restart resets it.
 <<declare $met_mira = false>>
 <<if $met_mira>>
-    Mira: Back again? Ask what you need to. The kettle won't watch itself.
+    Mira: Back again? Ask what you need to. The kettle won't watch itself. #line:mira_greet_again
 <<else>>
     <<set $met_mira to true>>
-    Mira: You're the investigator? The master's sister said you'd come.
+    Mira: You're the investigator? The master's sister said you'd come. #line:mira_greet_first
     Mira: I'm Mira. I keep the house. Kept it, for him.
 <<endif>>
 <<jump Mira_Ask>>
@@ -29,9 +29,9 @@ title: Mira
 
 title: Mira_Ask
 ---
--> What happened the evening he died?
+-> What happened the evening he died? #line:mira_ask_evening
     <<jump Mira_ThatEvening>>
--> Was your master in good health?
+-> Was your master in good health? #line:mira_ask_health
     <<jump Mira_Health>>
 -> You look pale. Are you well? #line:mira_ask_unwell
     <<jump Mira_Unwell>>
@@ -44,15 +44,15 @@ title: Mira_Ask
 // never shown: the way in when the player presents a journal entry (#24)
 -> (Present an entry from the journal.) #present
     <<jump Mira_Present>>
--> That's all for now. #last
+-> That's all for now. #last #line:mira_leave
     Mira: I'll be in the kitchen.
 ===
 
 title: Mira_ThatEvening
 ---
 Mira: He worked late in the study. He often did.
-Mira: I took him his tea after supper. He said goodnight without looking up from his books. That was the last I saw of him.
--> Did you hear anything after that?
+Mira: I took him his tea after supper. He said goodnight without looking up from his books. That was the last I saw of him. #line:mira_evening_tea
+-> Did you hear anything after that? #line:mira_ask_heard_after
     Mira: Nothing. I finished the dishes and went to bed.
 -> Who found him?
     Mira: I did, in the morning, when I brought his water. He was lying on the floor in front of the desk.
@@ -65,9 +65,9 @@ Mira: I took him his tea after supper. He said goodnight without looking up from
 
 title: Mira_Health
 ---
-Mira: Well enough, for his years. He got short of breath on the stairs, and he didn't like being told so.
--> Did he see the healer about it?
-    Mira: She gave him drops for his heart. He took them every night before bed.
+Mira: Well enough, for his years. He got short of breath on the stairs, and he didn't like being told so. #line:mira_health_answer
+-> Did he see the healer about it? #line:mira_ask_healer
+    Mira: She gave him drops for his heart. He took them every night before bed. #line:mira_healer_drops
     <<jump Mira_WhoKnew>>
 -> I see.
 <<jump Mira_Ask>>
@@ -99,9 +99,9 @@ Mira: It's nothing. My stomach's been turning since yesterday morning. I can't k
     Mira: I don't remember anything in between. Not a thing. #line:mira_lost_time_nothing
     <<add_clue "mira_lost_time">>
     <<if has_finding("mira_lost_time")>>
-        {finding("mira_lost_time")}
+        {finding("mira_lost_time")} #line:mira_lost_time_finding
     <<endif>>
--> You should rest.
+-> You should rest. #line:mira_ask_rest
     Mira: There's no one else to do the work.
 <<jump Mira_Ask>>
 ===
@@ -183,7 +183,7 @@ Mira: And Master Hollen knew it. He always asked after it. "How's the heart, Ald
 
 title: Mira_Present_Hairbrush
 ---
-Mira: His brush? I never touch it. He was particular about his things.
+Mira: His brush? I never touch it. He was particular about his things. #line:mira_present_brush
 Mira: I dust the study every morning, but it's only ever him in there. Him and Master Hollen, over the accounts.
 <<jump Mira_Ask>>
 ===

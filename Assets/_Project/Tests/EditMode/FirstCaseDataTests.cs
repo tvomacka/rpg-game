@@ -74,8 +74,9 @@ namespace RpgGame.Tests.EditMode
             ClueDefinition clock = _case.FindClue("stopped_clock");
             Assert.That(clock.Check.HasCheck && clock.Check.Skill == Skill.ArcaneSense, Is.True);
             Assert.That(clock.CheckText, Does.Contain("seized by a draw, not broken"));
-            Assert.That(ClueText.BaseText(clock, _case), Does.Contain("twenty to ten"), "The stop time is in the base text, in words");
-            Assert.That(ClueText.FindingText(clock, _case), Does.Not.Contain("twenty to ten").And.Not.Contain("21:40").And.Not.Contain("9:40"),
+            string stoppedAt = ClueFacts.Resolve("{time:stopped_at}", _case);
+            Assert.That(ClueText.BaseText(clock, _case), Does.Contain(stoppedAt), "The stop time is in the base text, in words");
+            Assert.That(ClueText.FindingText(clock, _case), Does.Not.Contain(stoppedAt).And.Not.Contain("21:40").And.Not.Contain("9:40"),
                 "...and not repeated by the finding");
 
             ClueDefinition layers = _case.FindClue("circle_two_layers");
@@ -94,8 +95,9 @@ namespace RpgGame.Tests.EditMode
             Assert.That(mira.Check.HasCheck && mira.Check.Skill == Skill.Medicine, Is.True);
             Assert.That(mira.FoundOnlyIfCheckPasses, Is.False, "What she says is heard without Medicine");
             Assert.That(ClueText.FindingText(mira, _case), Does.Contain("Mind spell"));
-            Assert.That(ClueText.BaseText(mira, _case), Does.Contain("eleven o'clock").And.Contain("a quarter past eleven"));
-            Assert.That(ClueText.FindingText(mira, _case), Does.Not.Contain("eleven"));
+            string lastBell = ClueFacts.Resolve("{time:last_bell}", _case), nextBell = ClueFacts.Resolve("{time:next_bell}", _case);
+            Assert.That(ClueText.BaseText(mira, _case), Does.Contain(lastBell).And.Contain(nextBell));
+            Assert.That(ClueText.FindingText(mira, _case), Does.Not.Contain(lastBell).And.Not.Contain(nextBell));
             foreach (string id in new[] { "mira_heart_drops", "hollen_alibi", "hollen_tailors_chalk", "hollen_heart" })
                 Assert.That(_case.FindClue(id).Check.HasCheck, Is.False, $"{id} needs no skill");
         }

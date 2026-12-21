@@ -37,8 +37,8 @@ namespace RpgGame.Tests.PlayMode
 
             Assert.That(DragOntoDialogue(entry.DragSource, Centre((RectTransform)entry.transform)), Is.True, "The drop didn't present the entry");
             yield return UntilReactionStarts();
-            yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("going through the ashes"));
-            Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "The papers in the brazier"), "Presenting isn't in the history");
+            yield return UntilLineId("hollen_present_papers");
+            Assert.That(_ui.History.Lines, Does.Contain(PresentedLine("brazier_papers")), "Presenting isn't in the history");
             yield return null;
             Assert.That(_journal.Entry("brazier_papers").CanPresent, Is.False, "Presentable while he is still talking");
 
@@ -49,7 +49,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(entry.Title, Does.Contain(JournalEntryView.PresentedMark));
             Assert.That(entry.CanPresent, Is.True, "A shown entry can be shown again");
 
-            yield return Choose("That's all for now");
+            yield return Choose("hollen_leave");
             yield return UntilEnded();
             Assert.That(_journal.Entry("brazier_papers").HasPresentTarget, Is.False, "Still presentable after the talk");
             Assert.That(_journal.Entry("brazier_papers").DragSource.Background.color.a, Is.Zero, "Still looks draggable after the talk");
@@ -79,8 +79,8 @@ namespace RpgGame.Tests.PlayMode
                 "The drop didn't present the entry");
             yield return UntilReactionStarts();
 
-            yield return UntilLine(() => _ui.Speaker == "Mira" && _ui.LineText.StartsWith("His brush?"));
-            Assert.That(_ui.History.Lines, Does.Contain("You: " + DialogueUi.PresentedPrefix + "Aldric's hairbrush"));
+            yield return UntilLineId("mira_present_brush");
+            Assert.That(_ui.History.Lines, Does.Contain(PresentedLine("hairbrush")));
         }
 
         /// <summary>
@@ -146,7 +146,7 @@ namespace RpgGame.Tests.PlayMode
             // A drag from the bottom right corner, the farthest from the text, presents it.
             Assert.That(DragOntoDialogue(entry.DragSource, points["the bottom right corner"]), Is.True, "A drag from the entry's corner didn't present it");
             yield return UntilReactionStarts();
-            yield return UntilLine(() => _ui.Speaker == "Mira" && _ui.LineText.StartsWith("His brush?"));
+            yield return UntilLineId("mira_present_brush");
         }
 
         /// <summary>
@@ -212,8 +212,9 @@ namespace RpgGame.Tests.PlayMode
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
             yield return PresentEntry("aldric_heart");
-            yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains(ox));
-            string denial = "Hollen: " + _ui.LineText;
+            yield return UntilLineId("hollen_heart_denial");
+            Assert.That(_ui.LineText, Does.Contain(ox), "His word on the heart comes from the case");
+            string denial = Rendered("Hollen", "hollen_heart_denial");
             yield return UntilOptions();
 
             ConversationEntryView marked = _ui.History.Entries.Last(e => e.MarkerTopicIds.Count > 0);
@@ -242,7 +243,7 @@ namespace RpgGame.Tests.PlayMode
                 yield return null;
                 Assert.That(_journal.Present("brazier_papers"), Is.True);
                 yield return UntilReactionStarts();
-                yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("going through the ashes"));
+                yield return UntilLineId("hollen_present_papers");
                 yield return null; // layout settles
                 yield return null;
                 AssertLineVisible(cam, width, height);
@@ -273,13 +274,13 @@ namespace RpgGame.Tests.PlayMode
             int entries = _case.State.FoundTopics().Count;
 
             yield return PresentEntry("dust_boots");
-            yield return UntilLine(() => _ui.Speaker == "Hollen" && _ui.LineText.Contains("waxy"));
+            yield return UntilLineId("hollen_chalk_waxy");
             yield return UntilOptions();
             yield return null; // the notification is shown at the end of the frame
 
             Assert.That(_case.State.HasClue("hollen_tailors_chalk") && _case.State.HasClue("contradiction_chalk"), Is.True);
             Assert.That(_journal.NotificationCount - notifications, Is.EqualTo(1), "Presenting the dust showed more than one notification");
-            Assert.That(_journal.NotificationText, Is.EqualTo("Journal updated: The dust on Hollen's boots"));
+            Assert.That(_journal.NotificationText, Is.EqualTo(Notice("dust_boots")));
             Assert.That(_case.State.FoundTopics().Count, Is.EqualTo(entries), "Presenting the dust opened another entry");
             _journal.Open();
             JournalEntryView dust = _journal.Entry("dust_boots");
@@ -297,7 +298,7 @@ namespace RpgGame.Tests.PlayMode
         /// <summary>Presents an entry the way a drop does, and waits for the reaction to start.</summary>
         private IEnumerator PresentEntry(string topicId)
         {
-            Assert.That(_ui.CanPresent, Is.True, "Can't present now; options: " + string.Join(" | ", _ui.OptionTexts));
+            Assert.That(_ui.CanPresent, Is.True, "Can't present now; options: " + string.Join(" | ", _ui.OptionIds));
             Assert.That(_ui.Present(topicId), Is.True, $"Presenting '{topicId}' was refused");
             yield return UntilReactionStarts();
         }

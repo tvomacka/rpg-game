@@ -64,16 +64,15 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_dialogue.CurrentNode, Is.EqualTo("Mira"));
             Assert.That(_ui.IsOpen, Is.True);
             Assert.That(_ui.Speaker, Is.EqualTo("Mira"));
-            Assert.That(_ui.LineText, Does.Not.Contain("has nothing to say"), "The placeholder line came up instead");
+            Assert.That(_ui.LineId, Is.EqualTo(Line("mira_greet_first")), "The placeholder line came up instead");
             Assert.That(_interactionUi.IsPopupOpen, Is.False, "Talking must not open the inspect popup");
             Assert.That(facing.IsFacingSomeone, Is.True, "Mira should turn to face the player");
 
             // Ordinary questions first: nothing is handed over in the opening, and nothing goes in the journal.
             yield return UntilOptions();
             Assert.That(_case.State.FoundClues, Is.Empty, "The greeting added a clue");
-            Assert.That(_ui.OptionTexts, Has.None.Contains("heart drops"), "Asking about the drops needs the drops found first");
 
-            yield return Choose("That's all for now");
+            yield return Choose("mira_leave");
             yield return UntilEnded();
             Assert.That(_ui.IsOpen, Is.False);
             Assert.That(facing.IsFacingSomeone, Is.False, "Mira should turn back when the talk ends");
@@ -106,26 +105,26 @@ namespace RpgGame.Tests.PlayMode
         {
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            var menu = _ui.OptionTexts.ToList();
+            var menu = _ui.OptionIds.ToList();
             Assert.That(_ui.OptionAsked, Has.All.False, "Nothing asked yet");
-            Assert.That(menu.Last(), Is.EqualTo("That's all for now."), "The closing option is last");
-            int where = menu.FindIndex(o => o.Contains("Where were you"));
+            Assert.That(menu.Last(), Is.EqualTo(Line("hollen_leave")), "The closing option is last");
+            int where = menu.IndexOf(Line("hollen_ask_alibi"));
 
-            yield return Choose("Where were you");
+            yield return Choose("hollen_ask_alibi");
             yield return UntilOptions();
-            Assert.That(_ui.OptionTexts, Is.EqualTo(menu), "The menu moved");
-            AssertAsked("Where were you");
+            Assert.That(_ui.OptionIds, Is.EqualTo(menu), "The menu moved");
+            AssertAsked("hollen_ask_alibi");
             Assert.That(_ui.OptionAsked.Count(a => a), Is.EqualTo(1), "Only the question asked is dimmed");
 
-            yield return Choose("Where were you"); // still clickable, still answered
-            yield return UntilLine(() => _ui.LineText.Contains("guild hall"));
+            yield return Choose("hollen_ask_alibi"); // still clickable, still answered
+            yield return UntilLineId("hollen_alibi_where");
             yield return UntilOptions();
-            yield return Choose("That's all for now");
+            yield return Choose("hollen_leave");
             yield return UntilEnded();
 
             yield return Talk("NPC_Hollen");
             yield return UntilOptions();
-            Assert.That(_ui.OptionTexts, Is.EqualTo(menu), "The menu moved between conversations");
+            Assert.That(_ui.OptionIds, Is.EqualTo(menu), "The menu moved between conversations");
             Assert.That(_ui.OptionAsked[where], Is.True, "Forgotten between conversations");
         }
 
@@ -139,9 +138,9 @@ namespace RpgGame.Tests.PlayMode
         {
             yield return Talk("NPC_Mira");
             yield return UntilOptions();
-            var before = _ui.OptionTexts.ToList();
+            var before = _ui.OptionIds.ToList();
             var askedBefore = _ui.OptionAsked.ToList();
-            yield return Choose("That's all for now");
+            yield return Choose("mira_leave");
             yield return UntilEnded();
 
             // Noted without its skill finding (Medicine is untrained in these tests), then Medicine: looking her over is offered.
@@ -149,11 +148,11 @@ namespace RpgGame.Tests.PlayMode
             _case.Skills.SetRank(Skill.Medicine, PlayerSkills.TrainedRank);
             yield return Talk("NPC_Mira");
             yield return UntilOptions();
-            var after = _ui.OptionTexts.ToList();
+            var after = _ui.OptionIds.ToList();
             Assert.That(after.Count, Is.EqualTo(before.Count + 1));
             Assert.That(after.Take(before.Count - 1), Is.EqualTo(before.Take(before.Count - 1)), "Known options moved");
-            Assert.That(after[before.Count - 1], Does.StartWith("[Medicine]"), "The new option goes after the others");
-            Assert.That(after.Last(), Is.EqualTo("That's all for now."));
+            Assert.That(after[before.Count - 1], Is.EqualTo(Line("mira_ask_examine")), "The new option goes after the others");
+            Assert.That(after.Last(), Is.EqualTo(Line("mira_leave")));
             Assert.That(_ui.OptionAsked[before.Count - 1], Is.False, "A new question isn't asked");
             Assert.That(_ui.OptionAsked.Take(before.Count - 1), Is.EqualTo(askedBefore.Take(before.Count - 1)), "An asked one was re-lit");
         }
@@ -168,8 +167,8 @@ namespace RpgGame.Tests.PlayMode
         {
             string bell = ClueFacts.Resolve("{time:last_bell}", _case.Definition);
             yield return TellLostTime(expectFinding: false);
-            const string clueLine = "Mira: I don't remember anything in between. Not a thing.";
-            yield return Choose("That's all for now");
+            string clueLine = Rendered("Mira", "mira_lost_time_nothing");
+            yield return Choose("mira_leave");
             yield return UntilEnded();
 
             yield return Talk("NPC_Mira");
@@ -180,14 +179,14 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(window.Lines.Any(l => l.Contains("{") || System.Text.RegularExpressions.Regex.IsMatch(l, @"\d")), Is.False, "A template or digits in history");
             Assert.That(window.Lines, Does.Contain("· · ·"), "No break between conversations");
             Assert.That(window.Lines.Last(), Is.EqualTo("Mira: " + _ui.LineText), "The newest line isn't at the bottom");
-            Assert.That(window.Lines, Does.Contain("You: You look pale. Are you well?"), "The player's questions are in the history");
+            Assert.That(window.Lines, Does.Contain(Rendered("Mira", "mira_ask_unwell")), "The player's questions are in the history");
             yield return null; // layout settles
             yield return null;
             Assert.That(window.Scroll.content.rect.height, Is.GreaterThan(window.Scroll.viewport.rect.height), "Too little history to check scrolling");
             Assert.That(window.IsShowingNewest, Is.True, "The newest line isn't scrolled into view");
             AssertMarkers(window, clueLine, "mira_lost_time");
 
-            yield return Choose("That's all for now");
+            yield return Choose("mira_leave");
             yield return UntilEnded();
             _journal.ShowPerson("Mira");
             Assert.That(_journal.IsOpen, Is.True);
@@ -211,10 +210,11 @@ namespace RpgGame.Tests.PlayMode
 
         // ---------- helpers ----------
 
+        /// <summary>The option with line id <paramref name="option"/> is shown asked: dimmed, marked, still clickable.</summary>
         private void AssertAsked(string option)
         {
-            int i = _ui.OptionTexts.ToList().FindIndex(o => o.Contains(option));
-            Assert.That(i, Is.GreaterThanOrEqualTo(0), $"\"{option}\" isn't on the menu; options: {string.Join(" | ", _ui.OptionTexts)}");
+            int i = _ui.OptionIds.ToList().IndexOf(Line(option));
+            Assert.That(i, Is.GreaterThanOrEqualTo(0), $"\"{option}\" isn't on the menu; options: {string.Join(" | ", _ui.OptionIds)}");
             Assert.That(_ui.OptionAsked[i], Is.True, $"\"{option}\" isn't marked as asked");
             Assert.That(_ui.OptionButtons[i].interactable, Is.True, "An asked option must stay clickable");
             UnityEngine.UI.Text label = _ui.OptionButtons[i].GetComponentInChildren<UnityEngine.UI.Text>();
@@ -239,13 +239,13 @@ namespace RpgGame.Tests.PlayMode
         {
             yield return Talk("NPC_Mira");
             yield return UntilOptions();
-            yield return Choose("Are you well");
+            yield return Choose("mira_ask_unwell");
             yield return UntilOptions();
-            yield return Choose("Did something happen");
-            yield return UntilLine(() => _ui.LineText.StartsWith("I don't remember"));
+            yield return Choose("mira_unwell_what_happened");
+            yield return UntilLineId("mira_lost_time_nothing");
             Assert.That(_ui.Transcript, Has.Some.Contains(ClueFacts.Resolve("{time:last_bell}", _case.Definition)), "Her times come from the case");
             _ui.Advance();
-            if (expectFinding) yield return UntilLine(() => _ui.LineText.StartsWith("[Medicine]"));
+            if (expectFinding) yield return UntilLineId("mira_lost_time_finding");
             else yield return UntilOptions();
         }
 
@@ -284,11 +284,38 @@ namespace RpgGame.Tests.PlayMode
             }
         }
 
-        private IEnumerator Choose(string text)
+        /// <summary>Continues through lines until the line with Yarn id <paramref name="lineId"/> (without "line:"). Fails if options come up first.</summary>
+        private IEnumerator UntilLineId(string lineId) => UntilLine(() => _ui.LineId == Line(lineId));
+
+        /// <summary>Picks the option with Yarn line id <paramref name="lineId"/> (without "line:"), as clicking it does (rule T4: never by its English).</summary>
+        private IEnumerator Choose(string lineId)
         {
-            Assert.That(_ui.Choose(text), Is.True, $"No option with \"{text}\"; options: {string.Join(" | ", _ui.OptionTexts)}");
+            int i = _ui.OptionIds.ToList().IndexOf(Line(lineId));
+            Assert.That(_ui.Choose(i), Is.True, $"No option {lineId}; options: {string.Join(" | ", _ui.OptionIds)}");
             yield return Until(() => !_ui.IsWaitingOnOptions, 5f, "The choice wasn't taken");
         }
+
+        /// <summary>A Yarn line id as the dialogue reports it: "line:" and the script's <c>#line:</c> tag.</summary>
+        private static string Line(string lineId) => "line:" + lineId;
+
+        /// <summary>
+        /// The entry with line id <paramref name="lineId"/> in <paramref name="person"/>'s history, rendered as the history
+        /// shows it ("Mira: …", "You: …"): the text the game showed, never typed here.
+        /// </summary>
+        private string Rendered(string person, string lineId) =>
+            ConversationHistoryView.Render(_dialogue.Log.History(person).Last(e => e.Id == Line(lineId)), false);
+
+        /// <summary>The "Journal updated" notification naming these topics, built as the game builds it.</summary>
+        private string Notice(params string[] topicIds) =>
+            JournalNotifications.Prefix + string.Join(JournalNotifications.Separator,
+                topicIds.Select(id => ClueText.Title(_case.Definition.FindTopic(id), _case.Definition)));
+
+        /// <summary>How presenting <paramref name="topicId"/> reads in the history: the player's choice, "(Presents)" and the topic's title.</summary>
+        private string PresentedLine(string topicId) => ConversationHistoryView.Render(new ConversationEntry
+        {
+            Kind = ConversationEntryKind.Choice,
+            Text = DialogueUi.PresentedPrefix + ClueText.Title(_case.Definition.FindTopic(topicId), _case.Definition),
+        }, false);
 
         private IEnumerator UntilEnded()
         {

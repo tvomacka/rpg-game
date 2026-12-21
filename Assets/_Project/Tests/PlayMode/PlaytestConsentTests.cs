@@ -61,7 +61,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null; // Start
             PlaytestConsentUi ui = Consent();
             Assert.That(ui.IsShown, Is.True);
-            Assert.That(ui.VersionText, Is.EqualTo("Version " + Application.version));
+            Assert.That(ui.VersionText, Is.EqualTo(GameVersion.Label));
             Assert.That(ui.BodyText, Is.EqualTo(PlaytestConsent.Body(_folder)), "The disclaimer, with the real folder");
             Assert.That(ui.LogOnButton.GetComponentInChildren<Text>().text, Is.EqualTo(PlaytestConsent.LogOnLabel));
             Assert.That(ui.LogOffButton.GetComponentInChildren<Text>().text, Is.EqualTo(PlaytestConsent.LogOffLabel));
@@ -294,7 +294,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(lines[0], Does.Contain("version " + Application.version), "The version is at the top");
             Assert.That(lines.Any(l => l.Contains("Noted: ") && l.Contains("(stopped_clock)")), Is.True, "The note found");
             Assert.That(lines.Any(l => l.Contains("Close the case: panel opened")), Is.True);
-            Assert.That(lines.Any(l => l.Contains("Final answer: ") && l.Contains("Who is responsible?")), Is.True, "The final answer");
+            Assert.That(lines.Any(l => l.Contains("Final answer: ") && l.Contains(runner.Definition.CulpritPrompt)), Is.True, "The final answer");
             Assert.That(lines.Any(l => l.Contains("Ending: wrong_natural")), Is.True, "The ending");
         }
     }

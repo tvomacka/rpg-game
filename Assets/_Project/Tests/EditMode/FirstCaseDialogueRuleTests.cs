@@ -52,7 +52,7 @@ namespace RpgGame.Tests.EditMode
         {
             ClueDefinition boots = Case.FindClue("chalk_dust_boots");
             string finding = ClueText.Finding(boots, Case);
-            Assert.That(finding, Does.StartWith("[Arcane Sense] ")
+            Assert.That(finding, Does.StartWith(ClueText.SkillLine(Skill.ArcaneSense, ""))
                 .And.Contain(ClueFacts.RoughAge(Case.FindClue("circle_two_layers").Trace.AgeHours)));
             int found = 0, updated = 0;
             State.OnClueFound += c => { if (c == boots) found++; };
@@ -92,7 +92,7 @@ namespace RpgGame.Tests.EditMode
         {
             ClueDefinition clue = Case.FindClue("mira_lost_time");
             string finding = ClueText.Finding(clue, Case);
-            Assert.That(finding, Does.StartWith("[Medicine] "));
+            Assert.That(finding, Does.StartWith(ClueText.SkillLine(Skill.Medicine, "")));
             int found = 0, updated = 0;
             State.OnClueFound += c => { if (c == clue) found++; };
             State.OnClueUpdated += c => { if (c == clue) updated++; };
@@ -147,7 +147,7 @@ namespace RpgGame.Tests.EditMode
         {
             ClueDefinition flush = Case.FindClue("hollen_flush");
             string finding = ClueText.Finding(flush, Case);
-            Assert.That(finding, Does.StartWith("[Medicine] "));
+            Assert.That(finding, Does.StartWith(ClueText.SkillLine(Skill.Medicine, "")));
             int recorded = 0;
             State.OnClueFound += c => { if (c == flush) recorded++; };
 
@@ -182,7 +182,7 @@ namespace RpgGame.Tests.EditMode
             ClueDefinition aftertrace = Case.FindClue("mira_aftertrace");
             string finding = ClueText.Finding(aftertrace, Case);
             string age = ClueFacts.RoughAge(Case.FindClue("mouldy_shelf").Trace.AgeHours);
-            Assert.That(finding, Does.StartWith("[Arcane Sense] ").And.Contain(age));
+            Assert.That(finding, Does.StartWith(ClueText.SkillLine(Skill.ArcaneSense, "")).And.Contain(age));
 
             _talk.Skills.SetRank(Skill.ArcaneSense, 0);
             _talk.Talk("Mira");

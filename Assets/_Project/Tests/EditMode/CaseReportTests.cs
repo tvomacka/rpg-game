@@ -99,7 +99,7 @@ namespace RpgGame.Tests.EditMode
         public void TheFirstCasesModel_HasEveryClue_EachWithAPlaceItIsFound()
         {
             CaseModel m = FirstCase();
-            Assert.That(m.Title, Is.EqualTo("The Stopped Clock"));
+            Assert.That(m.Title, Is.EqualTo(Case().Title));
             Assert.That(m.Clues.Select(c => c.Id), Is.EquivalentTo(Case().Clues.Select(c => c.Id)));
             foreach (ClueModel clue in m.Clues)
                 Assert.That(m.SourcesOf(clue.Id), Is.Not.Empty, $"'{clue.Id}' has no place it is found");
@@ -112,7 +112,9 @@ namespace RpgGame.Tests.EditMode
         public void TheFirstCasesRoutes_ComeFromTheObjectsAndTheConversations()
         {
             CaseModel m = FirstCase();
-            ClueSource lift = m.SourcesOf("chalk_circle").Single(s => s.Where.Contains("Lift the rug"));
+            string liftLabel = AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>("Assets/_Project/Data/Interactables/Study_Rug.asset")
+                .FindAction("lift").Label;
+            ClueSource lift = m.SourcesOf("chalk_circle").Single(s => s.Where.Contains(liftLabel));
             Assert.That(lift.Routes.Single().ClueGroups.Single(), Does.Contain("rug_askew").And.Contain("chalk_dust_boots"));
 
             Assert.That(m.SourcesOf("mira_lost_time").SelectMany(s => s.Routes).Any(r => r.IsOpen), "Asking Mira if she is well needs nothing");

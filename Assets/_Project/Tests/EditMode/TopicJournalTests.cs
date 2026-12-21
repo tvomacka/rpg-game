@@ -158,7 +158,7 @@ namespace RpgGame.Tests.EditMode
             List<JournalLine> lines = ClueText.Lines(dust, state);
             Assert.That(lines.Select(l => l.Id), Is.EqualTo(new[] { "chalk_dust_boots", "chalk_dust_boots" + ClueText.FindingLineSuffix }));
             Assert.That(lines.Select(l => l.Kind), Is.EqualTo(new[] { JournalLineKind.Observation, JournalLineKind.SkillFinding }));
-            Assert.That(lines[1].Text, Does.StartWith("[Arcane Sense] "));
+            Assert.That(lines[1].Text, Does.StartWith(ClueText.SkillLine(Skill.ArcaneSense, "")));
 
             skills.SetRank(Skill.ArcaneSense, 0); // findings persist
             state.Notice(_case.FindClue("hollen_tailors_chalk"), skills);
@@ -207,7 +207,7 @@ namespace RpgGame.Tests.EditMode
 
             Assert.That(notes.Count - before, Is.EqualTo(1), "Presenting the dust showed more than one notification");
             Assert.That(notes.ShownTopics.Select(t => t.Id), Is.EqualTo(new[] { "dust_boots" }));
-            Assert.That(notes.Text, Is.EqualTo("Journal updated: The dust on Hollen's boots"));
+            Assert.That(notes.Text, Is.EqualTo(Notice("dust_boots")));
             Assert.That(state.FoundTopics().Select(t => t.Id), Is.EqualTo(new[] { "dust_boots" }), "Two entries for one subject");
         }
 
@@ -228,7 +228,7 @@ namespace RpgGame.Tests.EditMode
             state.Notice(_case.FindClue("withered_herbs"), null);
             Assert.That(notes.Flush(), Is.True);
             Assert.That(notes.Count, Is.EqualTo(1));
-            Assert.That(notes.Text, Is.EqualTo("Journal updated: The herbs on the back windowsill · The herbs on the front windowsill"));
+            Assert.That(notes.Text, Is.EqualTo(Notice("herbs_back_window", "herbs_front_window")));
         }
 
         /// <summary>
@@ -331,12 +331,12 @@ namespace RpgGame.Tests.EditMode
             notes.Changed(_case.FindClue("mira_heart_drops"));
             Assert.That(notes.Flush(), Is.True, "Kept up");
             Assert.That(notes.Count, Is.EqualTo(1));
-            Assert.That(notes.Text, Is.EqualTo("Journal updated: Aldric's heart"));
+            Assert.That(notes.Text, Is.EqualTo(Notice("aldric_heart")));
 
             notes.Changed(_case.FindClue("stopped_clock"));
             notes.Flush();
             Assert.That(notes.Count, Is.EqualTo(2), "Another subject is a new notification");
-            Assert.That(notes.Text, Is.EqualTo("Journal updated: The wall clock"), "A new event replaces the last notification, not piles onto it");
+            Assert.That(notes.Text, Is.EqualTo(Notice("wall_clock")), "A new event replaces the last notification, not piles onto it");
 
             notes.Expire();
             notes.Changed(_case.FindClue("hollen_heart"));
@@ -356,18 +356,25 @@ namespace RpgGame.Tests.EditMode
                 notes.Changed(_case.FindClue(id));
             notes.Flush();
             Assert.That(notes.Count, Is.EqualTo(1), "One action, one notification");
-            Assert.That(notes.Text, Is.EqualTo("Journal updated: The wall clock · Aldric's heart and 2 more"));
+            Assert.That(notes.Text, Is.EqualTo(Notice("wall_clock", "aldric_heart") + " and 2 more"));
 
             notes.Expire();
             foreach (string id in new[] { "stopped_clock", "heart_tonic", "chalk_dust_boots" }) notes.Changed(_case.FindClue(id));
             notes.Flush();
-            Assert.That(notes.Text, Is.EqualTo("Journal updated: The wall clock · Aldric's heart and 1 more"));
+            Assert.That(notes.Text, Is.EqualTo(Notice("wall_clock", "aldric_heart") + " and 1 more"));
 
             notes.Expire();
             foreach (string id in new[] { "stopped_clock", "heart_tonic" }) notes.Changed(_case.FindClue(id));
             notes.Flush();
-            Assert.That(notes.Text, Is.EqualTo("Journal updated: The wall clock · Aldric's heart"), "Two still fit by name");
+            Assert.That(notes.Text, Is.EqualTo(Notice("wall_clock", "aldric_heart")), "Two still fit by name");
         }
+
+        /// <summary>
+        /// The notification naming these topics, built from the same parts the game uses (rule T4): the prefix, each
+        /// topic's title from the case data, the separator.
+        /// </summary>
+        private string Notice(params string[] topicIds) =>
+            JournalNotifications.Prefix + string.Join(JournalNotifications.Separator, topicIds.Select(id => ClueText.Title(_case.FindTopic(id), _case)));
 
         /// <summary>The trace data stays on the lines (#29 keeps the model ready for the trace simulation).</summary>
         [Test]

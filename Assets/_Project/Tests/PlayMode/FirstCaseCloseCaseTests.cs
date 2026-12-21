@@ -31,10 +31,15 @@ namespace RpgGame.Tests.PlayMode
             _interactor.CancelAndDismiss();
             Assert.That(_interactor.Interact(gate), Is.True);
             yield return Until(() => _interactor.IsPopupOpen, 25f, "The gate's window never opened");
-            Assert.That(_interactor.MenuLabels, Does.Contain(GiveAccount));
+            Assert.That(_interactor.MenuIds, Does.Contain(GiveAccount));
         }
 
-        private const string GiveAccount = "Close the case and give your account";
+        /// <summary>The gate's action: close the case and give your account (its <see cref="RpgGame.Interaction.ObjectAction.Id"/>).</summary>
+        private const string GiveAccount = "account";
+
+        /// <summary>The label of method question <paramref name="question"/>'s option <paramref name="option"/>, from the case data.</summary>
+        private string OptionLabel(string question, string option) =>
+            _case.Definition.MethodQuestions.Single(q => q.Id == question).Options.Single(o => o.Id == option).Label;
 
         private static void Click(Button b)
         {
@@ -62,7 +67,7 @@ namespace RpgGame.Tests.PlayMode
         {
             CloseCaseUi ui = CloseCase();
             yield return OpenGate();
-            Assert.That(_interactor.ChooseAction(GiveAccount), Is.True);
+            Assert.That(_interactor.ChooseAction(_interactor.MenuIds.IndexOf(GiveAccount)), Is.True);
             yield return null;
             Assert.That(ui.IsOpen && ui.IsWindowShown, Is.True, "Close the case didn't open");
             Assert.That(_interactor.IsPopupOpen, Is.False, "The gate's window shows under Close the case");
@@ -71,7 +76,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             Assert.That(_interactor.IsPopupOpen, Is.True, "\"Not yet\" didn't bring the gate's window back");
 
-            Assert.That(_interactor.ChooseAction(GiveAccount), Is.True);
+            Assert.That(_interactor.ChooseAction(_interactor.MenuIds.IndexOf(GiveAccount)), Is.True);
             yield return null;
             Pick(ui, "hollen", RightMethod);
             ui.AskToConfirm();
@@ -134,7 +139,7 @@ namespace RpgGame.Tests.PlayMode
 
             yield return OpenGate();
             Assert.That(ui.IsOpen, Is.False, "Reaching the gate opened the panel by itself");
-            Assert.That(_interactor.ChooseAction(GiveAccount), Is.True);
+            Assert.That(_interactor.ChooseAction(_interactor.MenuIds.IndexOf(GiveAccount)), Is.True);
             yield return null;
             Assert.That(ui.IsOpen, Is.True, "The gate's action didn't open the panel");
             Assert.That(ui.CloseCaseButton.interactable, Is.False, "Closing needs a culprit and every part of the method");
@@ -151,7 +156,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             Assert.That(ui.IsConfirming, Is.True, "Closing must ask once more");
             Text question = ui.GetComponentsInChildren<Text>().Single(t => t.name == "Question");
-            Assert.That(question.text, Is.EqualTo("Are you sure? The case will be closed."));
+            Assert.That(question.text, Is.EqualTo(CloseCaseUi.ConfirmQuestion));
             Assert.That(ui.IsEndingShown, Is.False, "Ended before the player said yes");
 
             Click(ui.GetComponentsInChildren<Button>().Single(b => b.name == "No"));
@@ -167,7 +172,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(ui.IsEndingShown, Is.True, "No ending after confirming");
             Assert.That(ui.IsOpen, Is.False);
             Assert.That(ui.ClosedWith.Id, Is.EqualTo("right"));
-            Assert.That(ui.EndingTitleText, Is.EqualTo("Justice for Aldric"));
+            Assert.That(ui.EndingTitleText, Is.EqualTo(CaseEndings.Title(_case.Definition.FindEnding("right"), _case.Definition)));
             Assert.That(ui.EndingBodyText, Is.EqualTo(CaseEndings.Text(_case.Definition.FindEnding("right"), _case.Definition)));
             Assert.That(ui.EndingBodyText, Does.Contain(ClueFacts.Resolve("{time:stopped_at}", _case.Definition)), "Its facts come from the data");
         }
@@ -181,11 +186,11 @@ namespace RpgGame.Tests.PlayMode
         {
             CloseCaseUi ui = CloseCase();
             yield return OpenGate();
-            Assert.That(_interactor.ChooseAction("Look"), Is.True);
+            Assert.That(_interactor.ChooseAction(RpgGame.Interaction.ObjectActions.LookLabel), Is.True);
             yield return null;
             Assert.That(Object.FindAnyObjectByType<RpgGame.Interaction.InteractionUi>().PopupBody,
-                Is.EqualTo("The lane back to town. When I've seen enough, this is where I leave and give my account."));
-            Assert.That(_interactor.ChooseAction("Step away"), Is.True, "No Step away on the gate");
+                Is.EqualTo(Find("Yard_Gate").Definition.InspectText));
+            Assert.That(_interactor.ChooseAction(RpgGame.Dialogue.OptionStyle.CloseLabel), Is.True, "No Step away on the gate");
             yield return null;
             Assert.That(_interactor.IsPopupOpen, Is.False, "Step away didn't close the gate's window");
             Assert.That(ui.IsOpen || ui.IsConfirming || ui.IsEndingShown, Is.False, "Leaving the gate's window ended something");
@@ -202,7 +207,7 @@ namespace RpgGame.Tests.PlayMode
             List<string> atStart = ui.OptionLabels();
             int expected = _case.Definition.Suspects.Count + _case.Definition.MethodQuestions.Sum(q => q.Options.Count);
             Assert.That(atStart.Count, Is.EqualTo(expected), "Every option should be there from the start");
-            Assert.That(atStart, Does.Contain("Someone I haven't met").And.Contain("No magic was involved"));
+            Assert.That(atStart, Does.Contain(_case.Definition.FindSuspect("unmet").Name).And.Contain(OptionLabel("firing", "no_magic")));
             ui.Cancel();
 
             foreach (Skill s in new[] { Skill.ArcaneSense, Skill.Medicine })
@@ -287,9 +292,9 @@ namespace RpgGame.Tests.PlayMode
 
             yield return Talk("NPC_Mira");
             yield return UntilOptions();
-            yield return Choose("Are you well");
+            yield return Choose("mira_ask_unwell");
             yield return UntilOptions();
-            yield return Choose("Did something happen");
+            yield return Choose("mira_unwell_what_happened");
             yield return UntilOptions();
             Assert.That(_case.State.HasClue("mira_lost_time"), Is.True, "add_clue went to the old case: the Yarn registry is stale");
             Assert.That(before == null, Is.True);
@@ -353,26 +358,27 @@ namespace RpgGame.Tests.PlayMode
         public IEnumerator TheIntroduction_PlaysOncePerCase_AndAgainAfterARestart(
             [Values("NPC_Hollen", "NPC_Mira")] string npc)
         {
-            string intro = npc == "NPC_Hollen" ? "You'll be the investigator" : "You're the investigator?";
-            string again = npc == "NPC_Hollen" ? "Still here?" : "Back again?";
+            string person = npc == "NPC_Hollen" ? "hollen" : "mira";
+            string intro = Line(person + "_greet_first"), again = Line(person + "_greet_again");
 
-            var said = new List<string>(); // what was said before the first question menu, last conversation
+            var said = new List<string>(); // the line ids said before the first question menu, last conversation
             IEnumerator Converse()
             {
                 yield return Talk(npc);
                 yield return UntilOptions();
-                said = _ui.Transcript.ToList();
-                yield return Choose("That's all for now");
+                said = _dialogue.Log.History(_ui.Person).Reverse().TakeWhile(e => e.Kind != RpgGame.Dialogue.ConversationEntryKind.Break)
+                    .Select(e => e.Id).ToList();
+                yield return Choose(person + "_leave");
                 yield return UntilEnded();
             }
 
             yield return Converse();
-            Assert.That(said, Has.Some.Contains(intro), "The first conversation should introduce them");
-            Assert.That(said, Has.None.Contains(again));
+            Assert.That(said, Does.Contain(intro), "The first conversation should introduce them");
+            Assert.That(said, Does.Not.Contain(again));
 
             yield return Converse();
-            Assert.That(said, Has.None.Contains(intro), "The introduction played again: " + string.Join(" | ", said));
-            Assert.That(said, Has.Some.Contains(again), "No \"back again\" greeting");
+            Assert.That(said, Does.Not.Contain(intro), "The introduction played again: " + string.Join(" | ", said));
+            Assert.That(said, Does.Contain(again), "No \"back again\" greeting");
 
             CaseRunner before = _case;
             CloseCase().Restart();
@@ -380,7 +386,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             FindSceneObjects();
             yield return Converse();
-            Assert.That(said, Has.Some.Contains(intro), "A restart is a new case: the introduction plays again");
+            Assert.That(said, Does.Contain(intro), "A restart is a new case: the introduction plays again");
         }
 
         [UnityTest, Timeout(30000)]
@@ -407,7 +413,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(ui.IsOpen, Is.True, "The debug button didn't open the panel");
             Pick(ui, "hollen", ("firing", "present"), ("school", "life"), ("target", "aldric"), ("cause", "weakness"));
             yield return null;
-            Assert.That(status.text, Does.Contain("Hollen").And.Contain("Someone was there and cast it").And.Contain("partial_alibi"));
+            Assert.That(status.text, Does.Contain(_case.Definition.FindSuspect("hollen").Name).And.Contain(OptionLabel("firing", "present")).And.Contain("partial_alibi"));
             Click(ui.ButtonFor("firing", "triggered"));
             yield return null;
             Assert.That(status.text, Does.Contain("→ ending: right (Right)"));

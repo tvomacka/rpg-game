@@ -16,10 +16,10 @@ title: Hollen
 // (measured on PR #28), so the introduction repeated. The variable lives in the scene's storage: a restart resets it.
 <<declare $met_hollen = false>>
 <<if $met_hollen>>
-    Hollen: Investigator. Still here?
+    Hollen: Investigator. Still here? #line:hollen_greet_again
 <<else>>
     <<set $met_hollen to true>>
-    Hollen: You'll be the investigator his sister sent for. Hollen. I was Aldric's partner.
+    Hollen: You'll be the investigator his sister sent for. Hollen. I was Aldric's partner. #line:hollen_greet_first
     Hollen: A terrible business. We built the firm together, he and I.
 <<endif>>
 <<jump Hollen_Ask>>
@@ -42,13 +42,13 @@ title: Hollen_Ask
 // never shown: the way in when the player presents a journal entry (#24)
 -> (Present an entry from the journal.) #present
     <<jump Hollen_Present>>
--> That's all for now. #last
+-> That's all for now. #last #line:hollen_leave
     Hollen: You know where to find me.
 ===
 
 title: Hollen_Alibi
 ---
-Hollen: At the guild hall. It was the quarterly reckoning. Every cloth merchant in town was there.
+Hollen: At the guild hall. It was the quarterly reckoning. Every cloth merchant in town was there. #line:hollen_alibi_where
 Hollen: I came in at {fact_time("hall_from")} and didn't leave until {fact_time("hall_until")}. Ask any of them. #line:hollen_alibi_times
 <<add_clue "hollen_alibi">>
 Hollen: I heard the next morning, when his maid sent a boy round.
@@ -195,7 +195,7 @@ Hollen: Our cutters mark every bolt with it before they cut. Little {fact("tailo
 
 title: Hollen_Present_Loan
 ---
-Hollen: You've been going through the ashes, have you?
+Hollen: You've been going through the ashes, have you? #line:hollen_present_papers
 Hollen: Every merchant borrows, Investigator. It was a bad season for wool.
 Hollen: What I owed Aldric was between Aldric and me. My debts are my own affair.
 <<jump Hollen_Ask>>

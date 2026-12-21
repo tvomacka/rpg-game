@@ -66,8 +66,12 @@ namespace RpgGame.Dialogue
         public string Speaker { get; private set; } = string.Empty;
         /// <summary>The current line's text, as shown, without the speaker.</summary>
         public string LineText { get; private set; } = string.Empty;
+        /// <summary>The Yarn id of the line shown ("line:mira_greet_first"), so tests follow lines by id, not by English (rule T4).</summary>
+        public string LineId { get; private set; } = string.Empty;
         /// <summary>The options on screen in display order, as shown (without their number or "asked" mark).</summary>
         public IReadOnlyList<string> OptionTexts => _optionTexts;
+        /// <summary>The Yarn line ids of the options shown, in the order of <see cref="OptionTexts"/> (rule T4: tests pick by id).</summary>
+        public IReadOnlyList<string> OptionIds => _shownOptions.Select(o => o.TextID).ToList();
         /// <summary>For each option on screen: already asked, so shown dimmed.</summary>
         public IReadOnlyList<bool> OptionAsked => _optionAsked;
         /// <summary>The option buttons on screen, in display order.</summary>
@@ -167,7 +171,7 @@ namespace RpgGame.Dialogue
         public override YarnTask OnDialogueStartedAsync(System.Threading.CancellationToken token)
         {
             Transcript.Clear();
-            Speaker = LineText = string.Empty;
+            Speaker = LineText = LineId = string.Empty;
             _person = _dialogue != null ? _dialogue.CurrentNode : null;
             if (_person != null) Log?.BeginConversation(_person);
             if (_title != null) _title.text = _dialogue != null ? _dialogue.CurrentTitle ?? _person ?? string.Empty : string.Empty;
@@ -194,6 +198,7 @@ namespace RpgGame.Dialogue
         {
             Speaker = line.CharacterName ?? string.Empty;
             LineText = line.TextWithoutCharacterName.Text?.Trim() ?? string.Empty;
+            LineId = line.TextID;
             Transcript.Add(Speaker.Length > 0 ? $"{Speaker}: {LineText}" : LineText);
             if (_person != null) Log?.AddLine(_person, Speaker, LineText, line.TextID);
             ClearOptions();
