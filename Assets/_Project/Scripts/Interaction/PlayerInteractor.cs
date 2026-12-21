@@ -91,6 +91,9 @@ namespace RpgGame.Interaction
             }
         }
 
+        /// <summary>The settings the window's texts come from ("Nothing comes of it."), for tests to compare to (rule T4).</summary>
+        public InteractionSettings Settings => _settings;
+
         /// <summary>The <see cref="ObjectAction.Id"/>s of <see cref="MenuLabels"/>, in the same order (rule T4: tests choose by id).</summary>
         public List<string> MenuIds
         {

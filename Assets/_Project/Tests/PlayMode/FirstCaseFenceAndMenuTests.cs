@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
+using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
 using UnityEngine;
@@ -89,10 +91,11 @@ namespace RpgGame.Tests.PlayMode
             float deadline = Time.time + 20f;
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
             Assert.That(_ui.IsPopupOpen, Is.True, "Clicking the gate did nothing");
-            Assert.That(_ui.PopupTitle, Is.EqualTo("Gate"));
-            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { "Close the case and give your account", "Step away" }), "No Look option: opening looks (owner, PR #34)");
-            Assert.That(_interactor.ChooseAction("Look"), Is.True);
-            Assert.That(_ui.PopupBody, Is.EqualTo("The lane back to town. When I've seen enough, this is where I leave and give my account."));
+            Assert.That(_ui.PopupTitle, Is.EqualTo(gate.Definition.DisplayName));
+            Assert.That(_interactor.MenuIds, Is.EqualTo(new[] { "account" }), "No Look option: opening looks (owner, PR #34)");
+            Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { gate.Definition.FindAction("account").Label, OptionStyle.CloseLabel }));
+            Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True);
+            Assert.That(_ui.PopupBody, Is.EqualTo(gate.Definition.InspectText));
             Assert.That(_case.State.FoundClues, Is.Empty);
             Assert.That(Inside(_interactor.transform.position), Is.True, "The player left the yard");
         }
@@ -130,12 +133,13 @@ namespace RpgGame.Tests.PlayMode
             Rect rect = window.rect;
             Vector2 position = window.anchoredPosition;
             Assert.That(window.GetComponent<ContentSizeFitter>(), Is.Null, "The window grows with its text");
+            InteractableDefinition def = Find("Study_Desk").Definition;
             string deskLook = _ui.PopupBody;
-            Assert.That(deskLook, Does.Contain("ledger"));
+            Assert.That(deskLook, Is.EqualTo(def.InspectText));
 
-            foreach (string action in new[] { "Look at the ledger", "[Medicine] Examine the bottle", "Look at the inkstand and quill" })
+            foreach (string action in new[] { "ledger", "examine_bottle", "inkstand_quill" })
             {
-                Assert.That(_interactor.ChooseAction(action), Is.True, action);
+                Assert.That(_interactor.ChooseAction(_interactor.MenuIds.IndexOf(action)), Is.True, action);
                 yield return null;
                 yield return null;
                 Assert.That(window.rect, Is.EqualTo(rect), $"The window changed size after \"{action}\"");
@@ -143,11 +147,14 @@ namespace RpgGame.Tests.PlayMode
             }
 
             IReadOnlyList<string> lines = _ui.History.Lines;
-            int desk = IndexOf(lines, deskLook), ledger = IndexOf(lines, "A heavy ledger"), quill = IndexOf(lines, "The brass inkstand"); // the inkstand and quill, looked at last
+            int desk = IndexOf(lines, deskLook), ledger = IndexOf(lines, def.FindAction("ledger").Text),
+                quill = IndexOf(lines, def.FindAction("inkstand_quill").Text); // the inkstand and quill, looked at last
             Assert.That(desk, Is.GreaterThanOrEqualTo(0), "The desk's description is gone from the history");
             Assert.That(ledger, Is.GreaterThan(desk), "The ledger's description isn't after the desk's");
             Assert.That(quill, Is.GreaterThan(ledger), "The newest description isn't at the bottom");
-            Assert.That(lines, Has.Some.EqualTo("You: Look at the ledger"), "What the player did isn't in the history");
+            ConversationEntry did = _interactor.ObjectLog.History("Study_Desk")
+                .First(e => e.Kind == ConversationEntryKind.Choice && e.Text == ObjectActions.Label(def.FindAction("ledger")));
+            Assert.That(lines, Has.Some.EqualTo(ConversationHistoryView.Render(did, false)), "What the player did isn't in the history");
             for (int i = 0; i < 3; i++) yield return null;
             Assert.That(_ui.History.IsShowingNewest, Is.True, "The history doesn't show the newest description");
         }
