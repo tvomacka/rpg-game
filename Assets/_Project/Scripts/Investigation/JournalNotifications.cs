@@ -7,7 +7,8 @@ namespace RpgGame.Investigation
     /// something happens are collected (<see cref="Changed"/>) and shown together when the frame ends (<see cref="Flush"/>):
     /// presenting the boot dust adds Hollen's statement and the side-by-side line to the same topic, and that is one
     /// notification naming the topic once. A topic that gains another line while its notification still shows
-    /// (a reaction several lines long) only keeps it up: no second notification. Plain C# so it's EditMode-testable;
+    /// (a reaction several lines long) only keeps it up: no second notification. The event that finds the last thing also
+    /// says, once, that there is nothing left to find (#8, <see cref="TryAnnounceEverythingFound"/>). Plain C# so it's EditMode-testable;
     /// <see cref="JournalUi"/> owns the scene's instance and shows <see cref="Text"/>.
     /// </summary>
     public sealed class JournalNotifications
@@ -79,5 +80,19 @@ namespace RpgGame.Investigation
 
         /// <summary>The notification went away; the next change starts a new one.</summary>
         public void Expire() => _shown.Clear();
+
+        /// <summary>"Nothing left to find" was added to a notification (once per case).</summary>
+        public bool EverythingFoundAnnounced { get; private set; }
+
+        /// <summary>
+        /// True exactly once per case, the first time it's asked once everything is found: that notification then says
+        /// there is nothing left to find, as a second line (#8: no window of its own, nothing to dismiss).
+        /// </summary>
+        public bool TryAnnounceEverythingFound(bool hasFoundEverything)
+        {
+            if (EverythingFoundAnnounced || !hasFoundEverything) return false;
+            EverythingFoundAnnounced = true;
+            return true;
+        }
     }
 }

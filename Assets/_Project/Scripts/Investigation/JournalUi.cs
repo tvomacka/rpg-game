@@ -73,7 +73,6 @@ namespace RpgGame.Investigation
         private InputAction _cancel;
         private float _notificationUntil;
         private bool _subscribed;
-        private bool _everythingFoundAnnounced;
         private (string Person, bool Enabled) _presentState; // what the entries were last set for
         private readonly Dictionary<string, float> _conversationScroll = new(); // per person: where the tab was left
         private string _shownPerson; // whose history the Conversations tab shows now; null while it isn't shown
@@ -436,10 +435,9 @@ namespace RpgGame.Investigation
 
             // #8: the event that found the last thing also says, once, that there is nothing left to find. The same
             // notification, a second line: no window of its own, nothing to dismiss.
-            if (!_everythingFoundAnnounced && _case != null && _case.State != null && _case.State.HasFoundEverything &&
-                EverythingFoundMessage is { } message)
+            if (EverythingFoundMessage is { } message && _case.State != null &&
+                _notifications.TryAnnounceEverythingFound(_case.State.HasFoundEverything))
             {
-                _everythingFoundAnnounced = true;
                 _notificationText.text += "\n" + message;
                 seconds = Mathf.Max(seconds, _everythingFoundSeconds);
                 RpgGame.Playtest.PlaytestSession.Record("Journal", "Nothing left to find: " + message);

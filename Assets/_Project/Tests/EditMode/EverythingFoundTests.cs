@@ -83,6 +83,18 @@ namespace RpgGame.Tests.EditMode
             Assert.That(state.HasFoundEverything, Is.True);
         }
 
+        /// <summary>#8: "nothing left to find" is announced once, by the event that found the last thing, never before.</summary>
+        [Test]
+        public void NothingLeftToFind_IsAnnouncedOnce_OnlyOnceEverythingIsFound()
+        {
+            var notifications = new JournalNotifications(Case());
+            Assert.That(notifications.TryAnnounceEverythingFound(hasFoundEverything: false), Is.False, "Announced too early");
+            Assert.That(notifications.EverythingFoundAnnounced, Is.False);
+            Assert.That(notifications.TryAnnounceEverythingFound(hasFoundEverything: true), Is.True, "Never announced");
+            Assert.That(notifications.EverythingFoundAnnounced, Is.True);
+            Assert.That(notifications.TryAnnounceEverythingFound(hasFoundEverything: true), Is.False, "Announced twice");
+        }
+
         [Test]
         public void ACaseWithNoClues_IsNeverEverythingFound()
         {
