@@ -127,7 +127,7 @@ namespace RpgGame.Tests.PlayMode
             string powder = ClueFacts.Resolve("{powder}", _case.Definition);
             Assert.That(_ui.PopupBody, Does.StartWith(Look("Study_Rug")).And.Contain(powder));
             Assert.That(_journal.LineText("rug_askew"), Does.Contain(powder), "The rug's line uses the same powder fact");
-            Assert.That(_interactor.MenuLabels, Is.Empty, "Lift the rug is there before anything was presented");
+            Assert.That(_interactor.Session.MenuLabels, Is.Empty, "Lift the rug is there before anything was presented");
         }
 
         /// <summary>Presenting something irrelevant to the rug: the neutral line, nothing unlocked, no cost.</summary>
@@ -140,8 +140,8 @@ namespace RpgGame.Tests.PlayMode
 
             Assert.That(_interactor.CanPresent, Is.True, "Nothing can be presented to an open object");
             Assert.That(_journal.Present("wall_clock"), Is.True);
-            Assert.That(_ui.PopupBody, Is.EqualTo(_interactor.Settings.NothingComesOfIt));
-            Assert.That(_interactor.MenuLabels, Is.Empty, "An irrelevant topic unlocked something");
+            Assert.That(_ui.PopupBody, Is.EqualTo(_interactor.Session.Settings.NothingComesOfIt));
+            Assert.That(_interactor.Session.MenuLabels, Is.Empty, "An irrelevant topic unlocked something");
             Assert.That(Do("lift"), Is.False);
             Assert.That(Find("Study_ChalkCircle", includeInactive: true).gameObject.activeInHierarchy, Is.False);
             yield return null;
@@ -189,9 +189,9 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             Assert.That(_journal.PresentTargetLabel, Is.EqualTo(JournalUi.PresentTargetPrefix + Find("Study_Rug").DisplayName));
             Assert.That(_journal.Present("wall_clock"), Is.True, "Presenting from the journal didn't reach the rug");
-            Assert.That(_ui.PopupBody, Is.EqualTo(_interactor.Settings.NothingComesOfIt));
+            Assert.That(_ui.PopupBody, Is.EqualTo(_interactor.Session.Settings.NothingComesOfIt));
             Assert.That(_journal.Present("rug"), Is.True);
-            Assert.That(_interactor.MenuIds, Does.Contain("lift"), "The rug didn't get what was presented");
+            Assert.That(_interactor.Session.MenuIds, Does.Contain("lift"), "The rug didn't get what was presented");
 
             var mover = Object.FindAnyObjectByType<RpgGame.Movement.PlayerMover>();
             mover.MoveTo(FirstCaseMovementTests.YardPoint);
@@ -225,7 +225,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(Do("ledger"), Is.True);
             yield return null;
             List<string> before = _ui.ActionLabels.ToList();
-            int ledger = _interactor.MenuIds.IndexOf("ledger"), quill = _interactor.MenuIds.IndexOf("inkstand_quill");
+            int ledger = _interactor.Session.MenuIds.IndexOf("ledger"), quill = _interactor.Session.MenuIds.IndexOf("inkstand_quill");
             Assert.That(_ui.ActionAsked[ledger], Is.True, "Done actions aren't marked");
             Assert.That(_ui.ActionAsked[quill], Is.False, "An action not done yet is marked");
             Assert.That(_ui.ActionAsked[before.Count - 1], Is.False, "Step away is marked");
@@ -244,7 +244,7 @@ namespace RpgGame.Tests.PlayMode
 
             yield return Click("Study_SideTable");
             yield return null; // looked at straight away; its things are listed now
-            int book = _interactor.MenuIds.IndexOf("book");
+            int book = _interactor.Session.MenuIds.IndexOf("book");
             Assert.That(_ui.ActionAsked[book], Is.False, "Done-ness leaked from the desk to the side table");
         }
 
@@ -323,7 +323,7 @@ namespace RpgGame.Tests.PlayMode
             foreach ((string container, string item, string clue) in expected)
             {
                 yield return Inspect(container);
-                Assert.That(Do(item), Is.True, $"{container} offers no \"{item}\": {string.Join(" | ", _interactor.MenuIds)}");
+                Assert.That(Do(item), Is.True, $"{container} offers no \"{item}\": {string.Join(" | ", _interactor.Session.MenuIds)}");
                 yield return null;
                 Assert.That(_case.State.HasClue(clue), Is.True, $"{container}/{item} didn't record '{clue}'");
             }
@@ -355,7 +355,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(_journal.Present("dust_boots"), Is.True);
             ObjectAction lift = Find("Study_Rug").Definition.FindAction("lift");
             Assert.That(_ui.PopupBody, Is.EqualTo(ClueFacts.Resolve(lift.UnlockText, _case.Definition, lift.Clues)), "Not the rug's unlock line");
-            Assert.That(_interactor.MenuIds, Is.EqualTo(new[] { "lift" }));
+            Assert.That(_interactor.Session.MenuIds, Is.EqualTo(new[] { "lift" }));
             Assert.That(_journal.Entry("dust_boots").IsMarkedPresented, Is.True, "Not marked (shown) for the rug");
             Assert.That(Do("lift"), Is.True);
             Assert.That(Find("Study_ChalkCircle", includeInactive: true).gameObject.activeInHierarchy, Is.True);
@@ -389,17 +389,17 @@ namespace RpgGame.Tests.PlayMode
             const string action = "examine_bottle", plain = "bottle";
             _case.Skills.SetRank(Skill.Medicine, 0); // trained from the start since PR #34: start without it here
             yield return Inspect("Study_Desk");
-            Assert.That(_interactor.MenuIds, Has.None.EqualTo(action), "A [Medicine] action without the skill");
-            Assert.That(_interactor.MenuIds, Does.Contain(plain), "Untrained: the plain look");
+            Assert.That(_interactor.Session.MenuIds, Has.None.EqualTo(action), "A [Medicine] action without the skill");
+            Assert.That(_interactor.Session.MenuIds, Does.Contain(plain), "Untrained: the plain look");
 
             // Trained: the skill look replaces the plain look (owner, PR #34), in its place, and shows it followed by the finding.
-            int place = _interactor.MenuIds.IndexOf(plain);
+            int place = _interactor.Session.MenuIds.IndexOf(plain);
             _debugSkills.Toggle(Skill.Medicine);
             yield return Click("Study_Desk");
-            Assert.That(_interactor.MenuIds, Does.Contain(action));
-            Assert.That(_interactor.MenuIds, Has.None.EqualTo(plain), "The plain look is offered next to the skill look");
-            Assert.That(_interactor.MenuIds.IndexOf(action), Is.EqualTo(place), "The skill look takes the plain look's place");
-            Assert.That(_interactor.MenuLabels[place], Is.EqualTo(ClueText.SkillLine(Skill.Medicine, Find("Study_Desk").Definition.FindAction(action).Label)),
+            Assert.That(_interactor.Session.MenuIds, Does.Contain(action));
+            Assert.That(_interactor.Session.MenuIds, Has.None.EqualTo(plain), "The plain look is offered next to the skill look");
+            Assert.That(_interactor.Session.MenuIds.IndexOf(action), Is.EqualTo(place), "The skill look takes the plain look's place");
+            Assert.That(_interactor.Session.MenuLabels[place], Is.EqualTo(ClueText.SkillLine(Skill.Medicine, Find("Study_Desk").Definition.FindAction(action).Label)),
                 "The skill look isn't marked with its skill");
             Assert.That(Do(action), Is.True);
             yield return null;
@@ -421,7 +421,7 @@ namespace RpgGame.Tests.PlayMode
             _debugSkills.Toggle(Skill.Medicine);
             Assert.That(_journal.LineText("drops_strength"), Is.EqualTo(finding), "Lost when the skill was toggled off");
             yield return Click("Study_Desk");
-            Assert.That(_interactor.MenuIds, Has.None.EqualTo(action));
+            Assert.That(_interactor.Session.MenuIds, Has.None.EqualTo(action));
         }
 
         /// <summary>Presenting "The rug" to the rug unlocks "Lift the rug", which folds it back and reveals the circle.</summary>
@@ -437,7 +437,7 @@ namespace RpgGame.Tests.PlayMode
             yield return RevealCircle();
 
             Assert.That(circle.gameObject.activeInHierarchy, Is.True, "Lifting the rug didn't reveal the circle");
-            Assert.That(_interactor.MenuLabels, Is.Empty, "The rug can be lifted only once");
+            Assert.That(_interactor.Session.MenuLabels, Is.Empty, "The rug can be lifted only once");
 
             // Look follows the rug's state: folded back now, not askew (PR #33).
             Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True);
@@ -716,7 +716,7 @@ namespace RpgGame.Tests.PlayMode
         private IEnumerator LookAt(string container, string item)
         {
             yield return Inspect(container);
-            Assert.That(Do(item), Is.True, $"{container} offers no \"{item}\": {string.Join(" | ", _interactor.MenuIds)}");
+            Assert.That(Do(item), Is.True, $"{container} offers no \"{item}\": {string.Join(" | ", _interactor.Session.MenuIds)}");
             yield return null;
         }
 
@@ -747,7 +747,7 @@ namespace RpgGame.Tests.PlayMode
         {
             yield return Inspect("Study_Rug");
             Assert.That(_journal.Present("rug"), Is.True, "Couldn't present the rug to itself");
-            Assert.That(_interactor.MenuIds, Does.Contain("lift"));
+            Assert.That(_interactor.Session.MenuIds, Does.Contain("lift"));
             Assert.That(Do("lift"), Is.True);
             yield return null;
         }
@@ -755,7 +755,7 @@ namespace RpgGame.Tests.PlayMode
         // ---------- the game's own texts and ids (rule T4: no English typed in the tests) ----------
 
         /// <summary>Does the current object's action <paramref name="id"/> (its <see cref="ObjectAction.Id"/>), as its button does.</summary>
-        private bool Do(string id) => _interactor.ChooseAction(_interactor.MenuIds.IndexOf(id));
+        private bool Do(string id) => _interactor.ChooseAction(_interactor.Session.MenuIds.IndexOf(id));
 
         /// <summary>The window's buttons for these actions of <paramref name="obj"/>, labelled from its data, then "Step away".</summary>
         private static string[] Window(string obj, params string[] actionIds) =>

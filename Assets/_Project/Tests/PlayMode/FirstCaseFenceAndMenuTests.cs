@@ -92,7 +92,7 @@ namespace RpgGame.Tests.PlayMode
             while (!_ui.IsPopupOpen && Time.time < deadline) yield return null;
             Assert.That(_ui.IsPopupOpen, Is.True, "Clicking the gate did nothing");
             Assert.That(_ui.PopupTitle, Is.EqualTo(gate.Definition.DisplayName));
-            Assert.That(_interactor.MenuIds, Is.EqualTo(new[] { "account" }), "No Look option: opening looks (owner, PR #34)");
+            Assert.That(_interactor.Session.MenuIds, Is.EqualTo(new[] { "account" }), "No Look option: opening looks (owner, PR #34)");
             Assert.That(_ui.ActionLabels, Is.EqualTo(new[] { gate.Definition.FindAction("account").Label, OptionStyle.CloseLabel }));
             Assert.That(_interactor.ChooseAction(ObjectActions.LookLabel), Is.True);
             Assert.That(_ui.PopupBody, Is.EqualTo(gate.Definition.InspectText));
@@ -139,7 +139,7 @@ namespace RpgGame.Tests.PlayMode
 
             foreach (string action in new[] { "ledger", "examine_bottle", "inkstand_quill" })
             {
-                Assert.That(_interactor.ChooseAction(_interactor.MenuIds.IndexOf(action)), Is.True, action);
+                Assert.That(_interactor.ChooseAction(_interactor.Session.MenuIds.IndexOf(action)), Is.True, action);
                 yield return null;
                 yield return null;
                 Assert.That(window.rect, Is.EqualTo(rect), $"The window changed size after \"{action}\"");
@@ -152,7 +152,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(desk, Is.GreaterThanOrEqualTo(0), "The desk's description is gone from the history");
             Assert.That(ledger, Is.GreaterThan(desk), "The ledger's description isn't after the desk's");
             Assert.That(quill, Is.GreaterThan(ledger), "The newest description isn't at the bottom");
-            ConversationEntry did = _interactor.ObjectLog.History("Study_Desk")
+            ConversationEntry did = _interactor.Session.ObjectLog.History("Study_Desk")
                 .First(e => e.Kind == ConversationEntryKind.Choice && e.Text == ObjectActions.Label(def.FindAction("ledger")));
             Assert.That(lines, Has.Some.EqualTo(ConversationHistoryView.Render(did, false)), "What the player did isn't in the history");
             for (int i = 0; i < 3; i++) yield return null;

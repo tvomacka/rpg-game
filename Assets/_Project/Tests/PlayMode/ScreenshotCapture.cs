@@ -382,7 +382,7 @@ namespace RpgGame.Tests.PlayMode
             journal.Open();
             yield return null;
             Assert.That(journal.Present("rug"), Is.True);
-            Assert.That(interactor.MenuLabels, Does.Contain("Lift the rug"));
+            Assert.That(interactor.Session.MenuLabels, Does.Contain("Lift the rug"));
             yield return new WaitForSeconds(1.5f); // camera settles
 
             Camera cam = Camera.main;

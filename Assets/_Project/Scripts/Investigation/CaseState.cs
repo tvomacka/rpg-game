@@ -131,6 +131,15 @@ namespace RpgGame.Investigation
         /// <summary>Seen, but not recorded yet (an ordinary sight before anything abnormal). Not in the journal.</summary>
         public bool IsPending(ClueDefinition clue) => _pending.Contains(clue);
 
+        /// <summary>Grants what the player finds on an inspected object (<see cref="Notice"/>) and returns the popup body.</summary>
+        public string Inspect(string inspectText, IReadOnlyList<ClueDefinition> clues, PlayerSkills skills)
+        {
+            if (clues != null)
+                foreach (ClueDefinition clue in clues)
+                    Notice(clue, skills);
+            return ClueText.Inspect(inspectText, clues, this);
+        }
+
         /// <summary>
         /// The player meets <paramref name="clue"/>, by inspecting something or (M4) in dialogue. The single entry point:
         /// its skill finding is tried first (recorded for good if the check passes now), then the clue is granted.
