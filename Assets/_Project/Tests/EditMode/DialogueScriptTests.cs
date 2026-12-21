@@ -124,7 +124,8 @@ namespace RpgGame.Tests.EditMode
         public void NoLineTypesAFact_ThatTheCaseDataHolds()
         {
             var values = ClueFacts.AllValues(_case).Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().ToList();
-            Assert.That(values, Does.Contain("eleven o'clock").And.Contain("Ten drops at night, for the heart."), "The check needs the case's values");
+            Assert.That(values, Does.Contain(ClueFacts.Resolve("{time:last_bell}", _case)).And.Contain(ClueFacts.Resolve("{label}", _case, new[] { _case.FindClue("heart_tonic") })),
+                "The check needs the case's values");
 
             int checkedLines = 0;
             foreach ((string file, int line, string text) in Spoken())

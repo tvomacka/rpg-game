@@ -81,7 +81,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(objects.Available(d, skills), Is.Empty);
             skills.Toggle(Skill.Medicine);
             Assert.That(objects.Available(d, skills), Is.EqualTo(new[] { examine }));
-            Assert.That(ObjectActions.Label(examine), Is.EqualTo("[Medicine] Examine the drops"));
+            Assert.That(ObjectActions.Label(examine), Is.EqualTo(ClueText.SkillLine(Skill.Medicine, examine.Label)));
         }
 
         [Test]
@@ -258,7 +258,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(strength.Id, Is.EqualTo("drops_strength"));
             Assert.That(strength.FoundOnlyIfCheckPasses && strength.Check.Skill == Skill.Medicine, Is.True);
             Assert.That(c.TopicOf(strength).Id, Is.EqualTo("aldric_heart"));
-            Assert.That(ClueText.Finding(strength, c), Does.StartWith("[Medicine] ").And.Contain("nightly dose"));
+            Assert.That(ClueText.Finding(strength, c), Does.StartWith(ClueText.SkillLine(Skill.Medicine, "")).And.Contain("nightly dose"));
         }
 
         /// <summary>

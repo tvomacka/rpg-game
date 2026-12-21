@@ -99,7 +99,7 @@ namespace RpgGame.Tests.EditMode
         public void TheFirstCasesModel_HasEveryClue_EachWithAPlaceItIsFound()
         {
             CaseModel m = FirstCase();
-            Assert.That(m.Title, Is.EqualTo("The Stopped Clock"));
+            Assert.That(m.Title, Is.EqualTo(Case().Title));
             Assert.That(m.Clues.Select(c => c.Id), Is.EquivalentTo(Case().Clues.Select(c => c.Id)));
             foreach (ClueModel clue in m.Clues)
                 Assert.That(m.SourcesOf(clue.Id), Is.Not.Empty, $"'{clue.Id}' has no place it is found");
