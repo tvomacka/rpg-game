@@ -91,6 +91,18 @@ namespace RpgGame.Interaction
             }
         }
 
+        /// <summary>The <see cref="ObjectAction.Id"/>s of <see cref="MenuLabels"/>, in the same order (rule T4: tests choose by id).</summary>
+        public List<string> MenuIds
+        {
+            get
+            {
+                var ids = new List<string>();
+                if (_current == null) return ids;
+                foreach (ObjectAction a in _menuActions) ids.Add(a.Id);
+                return ids;
+            }
+        }
+
         private void Awake()
         {
             if (_mover == null) _mover = GetComponent<PlayerMover>();
