@@ -153,6 +153,7 @@ namespace RpgGame.Editor
             CaseDialogue dialogue = BuildDialogue(runner);
             AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner, dialogue);
             BuildJournalUi(actions, runner, dialogue);
+            BuildPlaytestRecorder(runner, dialogue, player.GetComponent<PlayerInteractor>());
 
             BakeNavMesh(level.GetComponent<NavMeshSurface>());
 
@@ -1427,6 +1428,19 @@ namespace RpgGame.Editor
         }
 
         // ---------- Playtest build (#31) ----------
+
+        /// <summary>The playtest log's listener (#48): it hears the game's events and writes the log's lines.</summary>
+        private static void BuildPlaytestRecorder(CaseRunner runner, CaseDialogue dialogue, PlayerInteractor interactor)
+        {
+            var recorder = new GameObject("PlaytestRecorder").AddComponent<PlaytestRecorder>();
+            SetRef(recorder, "_case", runner);
+            SetRef(recorder, "_dialogue", dialogue);
+            SetRef(recorder, "_dialogueUi", Object.FindAnyObjectByType<DialogueUi>(FindObjectsInactive.Include));
+            SetRef(recorder, "_interactor", interactor);
+            SetRef(recorder, "_journal", Object.FindAnyObjectByType<JournalUi>(FindObjectsInactive.Include));
+            SetRef(recorder, "_closeCase", Object.FindAnyObjectByType<CloseCaseUi>(FindObjectsInactive.Include));
+            SetRef(recorder, "_quit", Object.FindAnyObjectByType<QuitGameUi>(FindObjectsInactive.Include));
+        }
 
         /// <summary>
         /// The first screen of a playtest build, over everything: the version and the playtest log's disclaimer, then
