@@ -51,6 +51,18 @@ namespace RpgGame.Interaction
         /// <summary>An action (its <see cref="ObjectAction.Id"/>, "look" for looking) was done on the current object.</summary>
         public event Action<string> ActionDone;
 
+        /// <summary>
+        /// An action is about to be done on the current object: its name and the action's label (<see cref="ObjectActions.LookLabel"/>
+        /// for looking). Raised before the action's result, so what it grants comes after it.
+        /// </summary>
+        public event Action<string, string> ActionStarted;
+
+        /// <summary>
+        /// A journal topic was presented to the current object: the topic's title, the object's name, what came of it and the
+        /// action it unlocked (null when nothing came of it).
+        /// </summary>
+        public event Action<string, string, ObjectPresentOutcome, ObjectAction> TopicPresented;
+
         /// <summary>The current object's key (its scene name); null when there is none.</summary>
         public string CurrentKey { get; private set; }
 
@@ -117,7 +129,7 @@ namespace RpgGame.Interaction
             if (hint != null) ObjectLog.AddLine(key, string.Empty, hint, InteractionUi.HintId); // the investigator's thought
             IsMenuShown = true;
             WindowNeeded?.Invoke();
-            RpgGame.Playtest.PlaytestSession.Record("Object", $"{displayName}: {ObjectActions.LookLabel}");
+            ActionStarted?.Invoke(displayName, ObjectActions.LookLabel);
             Look();
         }
 
@@ -148,7 +160,7 @@ namespace RpgGame.Interaction
         {
             if (!HasCurrent) return false;
             WindowNeeded?.Invoke();
-            RpgGame.Playtest.PlaytestSession.Record("Object", $"{CurrentName}: {ObjectActions.LookLabel}");
+            ActionStarted?.Invoke(CurrentName, ObjectActions.LookLabel);
             Look();
             return true;
         }
@@ -162,7 +174,7 @@ namespace RpgGame.Interaction
             WindowNeeded?.Invoke();
             string label = ObjectActions.Label(_menuActions[index]);
             ObjectLog.AddChoice(CurrentKey, label); // "You: Look at the ledger", as in a conversation
-            RpgGame.Playtest.PlaytestSession.Record("Object", $"{CurrentName}: {label}");
+            ActionStarted?.Invoke(CurrentName, label);
             Do(_menuActions[index]);
             return true;
         }
@@ -226,9 +238,7 @@ namespace RpgGame.Interaction
             ObjectLog.AddChoice(CurrentKey, DialogueUi.PresentedPrefix + title, "present:" + topicId);
             ObjectPresentOutcome outcome = Objects.Present(CurrentDefinition, topicId, out ObjectAction action);
             bool nothing = outcome == ObjectPresentOutcome.Nothing || action == null;
-            string result = nothing ? "nothing came of it"
-                : (outcome == ObjectPresentOutcome.Unlocked ? "unlocked " : "already unlocked ") + ObjectActions.Label(action);
-            RpgGame.Playtest.PlaytestSession.Record("Presented", $"{title} to {CurrentName}: {result}");
+            TopicPresented?.Invoke(title, CurrentName, outcome, nothing ? null : action);
             Describe(nothing ? _settings.NothingComesOfIt : ClueFacts.Resolve(action.UnlockText, caseDef, action.Clues));
             RefreshActions();
             return true;

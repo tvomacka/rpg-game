@@ -74,6 +74,10 @@ namespace RpgGame.Dialogue
         public IReadOnlyList<string> OptionIds => _shownOptions.Select(o => o.TextID).ToList();
         /// <summary>For each option on screen: already asked, so shown dimmed.</summary>
         public IReadOnlyList<bool> OptionAsked => _optionAsked;
+        /// <summary>The player picked a question: who it was asked (their node) and the option's text as shown.</summary>
+        public event System.Action<string?, string>? Asked;
+        /// <summary>A journal topic was presented: to whom (their node) and the topic's title.</summary>
+        public event System.Action<string?, string>? TopicPresented;
         /// <summary>The option buttons on screen, in display order.</summary>
         public IReadOnlyList<Button> OptionButtons => _optionButtons;
         /// <summary>Every line shown in this conversation ("Mira: …" or bare narration), for tests.</summary>
@@ -115,7 +119,7 @@ namespace RpgGame.Dialogue
             _dialogue.Bridge.Presented = topicId;
             Log!.MarkPresented(_person!, topicId);
             Log.AddChoice(_person!, PresentedPrefix + _dialogue.Bridge.Title(topicId), "present:" + topicId);
-            RpgGame.Playtest.PlaytestSession.Record("Presented", $"{_dialogue.Bridge.Title(topicId)} to {_person}");
+            TopicPresented?.Invoke(_person, _dialogue.Bridge.Title(topicId));
             _chosen = _presentOption;
             return true;
         }
@@ -156,7 +160,7 @@ namespace RpgGame.Dialogue
         {
             if (!IsWaitingOnOptions || index < 0 || index >= _shownOptions.Count) return false;
             _chosen = _shownOptions[index];
-            RpgGame.Playtest.PlaytestSession.Record("Asked", $"{_person}: {_optionTexts[index]}");
+            Asked?.Invoke(_person, _optionTexts[index]);
             return true;
         }
 

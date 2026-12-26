@@ -18,6 +18,12 @@ namespace RpgGame.Dialogue
         private Action _onEnded;
 
         public DialogueRunner Runner => _runner;
+
+        /// <summary>A conversation started from this node (the person's).</summary>
+        public event Action<string> TalkStarted;
+
+        /// <summary>The conversation from this node ended, however it ended; raised before the caller's <c>onEnded</c>.</summary>
+        public event Action<string> TalkEnded;
         public DialogueBridge Bridge { get; private set; }
 
         /// <summary>Everything said with each person, and the questions asked, for as long as the case runs.</summary>
@@ -102,7 +108,7 @@ namespace RpgGame.Dialogue
             _running = true;
             CurrentNode = node;
             CurrentTitle = PersonName(node);
-            RpgGame.Playtest.PlaytestSession.Record("Talk started", node);
+            TalkStarted?.Invoke(node);
             _onEnded = onEnded;
             Run(node).Forget();
             return true;
@@ -133,7 +139,7 @@ namespace RpgGame.Dialogue
                 _running = false;
                 CurrentNode = null;
                 CurrentTitle = null;
-                RpgGame.Playtest.PlaytestSession.Record("Talk ended", node);
+                TalkEnded?.Invoke(node);
                 Action ended = _onEnded;
                 _onEnded = null;
                 ended?.Invoke();
