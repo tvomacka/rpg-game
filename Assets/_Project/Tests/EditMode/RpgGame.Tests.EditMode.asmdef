@@ -6,6 +6,7 @@
         "RpgGame.Editor",
         "CaseEditor.Editor",
         "YarnSpinner.Unity",
+        "Unity.AI.Navigation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
