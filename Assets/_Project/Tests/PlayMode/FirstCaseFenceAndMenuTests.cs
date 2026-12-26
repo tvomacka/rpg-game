@@ -19,7 +19,7 @@ namespace RpgGame.Tests.PlayMode
     /// </summary>
     public class FirstCaseFenceAndMenuTests
     {
-        // The fenced yard, as FirstCaseSceneBuilder lays it out (the house's back wall closes the north side).
+        // The fenced yard, as the FirstCase scene lays it out (the house's back wall closes the north side).
         private const float West = -12f, East = 7f, South = -11.5f, North = 3f;
 
         private PlayerInteractor _interactor;

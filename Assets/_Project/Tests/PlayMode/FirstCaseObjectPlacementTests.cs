@@ -202,8 +202,11 @@ namespace RpgGame.Tests.PlayMode
             Vector3 centre = _case.Definition.FindClue("withered_herbs").Trace.DiagramPosition;
             float frontSill = FirstCaseMovementTests.FlatDistance(Find("Study_FrontSill").transform.position, centre);
             float backSill = FirstCaseMovementTests.FlatDistance(Find("Study_BackSill").transform.position, centre);
-            Assert.That(FirstCaseMovementTests.FlatDistance(Find("Study_ChalkCircle", includeInactive: true).transform.position, centre),
-                Is.LessThan(0.05f), "The traces' diagram position isn't the circle in the scene");
+            // The circle's place is in the scene (decision: scene-owns-layout, #52); each clue of its draw repeats it.
+            Vector3 circle = Find("Study_ChalkCircle", includeInactive: true).transform.position;
+            foreach (string id in new[] { "chalk_circle", "circle_two_layers", "withered_herbs", "tarnished_inkstand", "stopped_clock" })
+                Assert.That(FirstCaseMovementTests.FlatDistance(circle, _case.Definition.FindClue(id).Trace.DiagramPosition),
+                    Is.LessThan(0.05f), $"'{id}''s diagram position isn't the chalk circle in the scene");
             // Owner (PR #34): the drained back sill plainly within the draw, the untouched front sill plainly outside it.
             Assert.That(frontSill, Is.GreaterThanOrEqualTo(2f * backSill), $"Front sill {frontSill:0.00} m, back sill {backSill:0.00} m from the circle");
             foreach (string id in new[] { "withered_herbs", "tarnished_inkstand", "stopped_clock" })
