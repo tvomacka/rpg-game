@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using RpgGame.CameraControl;
 using RpgGame.Dialogue;
@@ -35,8 +36,7 @@ namespace RpgGame.Editor
     public static partial class FirstCaseSceneBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/FirstCase.unity";
-        private const string SceneDataFolder = "Assets/_Project/Scenes/FirstCase";
-        private const string NavMeshPath = SceneDataFolder + "/NavMesh-Level.asset";
+        private const string NavMeshFile = "NavMesh-Level.asset";
         private const string MaterialsFolder = "Assets/_Project/Art/Placeholder";
         private const string MovementSettingsPath = "Assets/_Project/Data/PlayerMovement.asset";
         private const string InputActionsPath = "Assets/_Project/Input/GameControls.inputactions";
@@ -99,10 +99,20 @@ namespace RpgGame.Editor
         private const string WindowPrefab = PropPrefabs + "/House_WallWindow.prefab";
         private const string FloorPrefab = PropPrefabs + "/House_Floor.prefab";
 
+        /// <summary>
+        /// The scene's roots this builder makes and replaces on every rebuild, in the order it makes them. Every other root,
+        /// and everything under it, is the scene's own (the layout, placed by hand) and is never touched (#52).
+        /// </summary>
+        public static readonly string[] GeneratedRoots =
+        {
+            "EventSystem", "InteractionUI", "Case", "DialogueUI", "Dialogue", "JournalUI", "QuitGameUI", "CreditsUI",
+            "CloseCaseUI", "PlaytestConsentUI", "PlaytestRecorder",
+        };
+
         [MenuItem("RpgGame/Rebuild FirstCase Scene")]
         public static void Rebuild()
         {
-            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!SaveUnsavedScenesOrCancel()) return;
             Build();
             Debug.Log($"[FirstCaseSceneBuilder] Rebuilt {ScenePath}");
         }
@@ -122,42 +132,84 @@ namespace RpgGame.Editor
             }
         }
 
-        private static void Build()
-        {
-            // New scene FIRST: NewScene(Single) unloads unused assets, which would kill any asset loaded before it.
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        private static void Build() => UpdateScene(ScenePath);
 
-            EnsureFolder(SceneDataFolder);
-            CheckPieceSize(WallPrefab, WallPieceLength, FullWallHeight, WallPieceThickness);
-            CheckPieceSize(FloorPrefab, FloorTileSize, float.NaN, FloorTileSize);
+        /// <summary>
+        /// Opens the saved scene at <paramref name="scenePath"/>, replaces only its <see cref="GeneratedRoots"/>, connects
+        /// the Player's components to them, redraws the clock face from the case data and rebakes the NavMesh, then saves.
+        /// Never discards unsaved changes: with an open scene modified, it stops (#52).
+        /// </summary>
+        public static void UpdateScene(string scenePath)
+        {
+            foreach (Scene open in OpenScenes())
+                if (open.isDirty)
+                    throw new InvalidOperationException(
+                        $"'{(open.path.Length > 0 ? open.path : open.name)}' has unsaved changes. Save or discard them, then rebuild.");
+            if (!File.Exists(scenePath))
+                throw new InvalidOperationException(
+                    $"{scenePath} is missing. The scene holds the layout and is edited by hand: restore it from git (#52).");
+
+            // Open the scene FIRST: opening one unloads unused assets, which would kill any asset loaded before it.
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            foreach (GameObject root in scene.GetRootGameObjects())
+                if (Array.IndexOf(GeneratedRoots, root.name) >= 0)
+                    Object.DestroyImmediate(root);
+
+            // Its baked NavMesh lives in a folder named after the scene, beside it.
+            string dataFolder = $"{Path.GetDirectoryName(scenePath).Replace('\\', '/')}/{Path.GetFileNameWithoutExtension(scenePath)}";
+            EnsureFolder(dataFolder);
             var mats = new Materials();
-            MovementSettings movement = GetOrCreateMovementSettings();
             InteractionSettings interaction = GetOrCreateInteractionSettings();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath)
                           ?? throw new InvalidOperationException($"Missing input actions at {InputActionsPath}");
             var caseDef = AssetDatabase.LoadAssetAtPath<CaseDefinition>(CasePath)
                           ?? throw new InvalidOperationException($"Missing case data at {CasePath}");
 
-            GameObject level = BuildLevel(mats);
-            BuildInteractables(level.transform, interaction, caseDef, mats);
-            BuildRoof(mats);
-            ClickMarker marker = BuildClickMarker(mats);
-            GameObject player = BuildPlayer(movement, actions, marker);
-            SetRef(marker, "_mover", player.GetComponent<PlayerMover>());
-            Camera main = BuildCamera(player.transform, actions, player.GetComponent<ClickToMoveInput>());
+            // The layout's own objects the generated ones connect to.
+            GameObject player = Object.FindAnyObjectByType<PlayerMover>()?.gameObject
+                                ?? throw new InvalidOperationException($"{scenePath} has no Player (PlayerMover).");
+            ClickMarker marker = Object.FindAnyObjectByType<ClickMarker>()
+                                 ?? throw new InvalidOperationException($"{scenePath} has no ClickMarker.");
+            Camera main = Camera.main ?? throw new InvalidOperationException($"{scenePath} has no Main Camera.");
+            NavMeshSurface surface = Object.FindAnyObjectByType<NavMeshSurface>()
+                                     ?? throw new InvalidOperationException($"{scenePath} has no NavMeshSurface (on Level).");
+
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             InteractionUi ui = BuildInteractionUi();
             CaseRunner runner = BuildCase(caseDef);
             CaseDialogue dialogue = BuildDialogue(runner);
-            AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner, dialogue);
+            ConnectPlayer(player, actions, interaction, ui, marker, main, runner, dialogue);
             BuildJournalUi(actions, runner, dialogue);
             BuildPlaytestRecorder(runner, dialogue, player.GetComponent<PlayerInteractor>());
+            RedrawClockFace(caseDef, mats);
 
-            BakeNavMesh(level.GetComponent<NavMeshSurface>());
+            BakeNavMesh(surface, $"{dataFolder}/{NavMeshFile}");
 
-            if (!EditorSceneManager.SaveScene(scene, ScenePath))
-                throw new InvalidOperationException($"Failed to save {ScenePath}");
+            if (!EditorSceneManager.SaveScene(scene, scenePath))
+                throw new InvalidOperationException($"Failed to save {scenePath}");
             AssetDatabase.SaveAssets();
+        }
+
+        private static IEnumerable<Scene> OpenScenes()
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++) yield return SceneManager.GetSceneAt(i);
+        }
+
+        /// <summary>
+        /// In the editor, an open scene with unsaved changes is saved or the rebuild is cancelled; nothing is discarded.
+        /// (Batch mode never asks: <see cref="UpdateScene"/> stops instead.)
+        /// </summary>
+        private static bool SaveUnsavedScenesOrCancel()
+        {
+            if (Application.isBatchMode) return true;
+            var dirty = new List<Scene>();
+            foreach (Scene s in OpenScenes())
+                if (s.isDirty) dirty.Add(s);
+            if (dirty.Count == 0) return true;
+            if (!EditorUtility.DisplayDialog("Rebuild FirstCase Scene",
+                    "An open scene has unsaved changes. Save them before rebuilding?", "Save and rebuild", "Cancel"))
+                return false;
+            return EditorSceneManager.SaveScenes(dirty.ToArray());
         }
 
         // ---------- Geometry ----------
@@ -594,10 +646,50 @@ namespace RpgGame.Editor
 
             for (int h = 0; h < 12; h += 3)
                 ClockPiece($"Mark_{(h == 0 ? 12 : h)}", clock, centre, h * 30f, radius * 0.78f, radius * 0.14f, 0.03f, mats.ClockHand);
-            float minuteAngle = time.Minute * 6f;
-            float hourAngle = (time.Hour % 12 + time.Minute / 60f) * 30f;
-            ClockPiece("HourHand", clock, centre, hourAngle, radius * 0.27f, radius * 0.54f, 0.04f, mats.ClockHand);
-            ClockPiece("MinuteHand", clock, centre, minuteAngle, radius * 0.37f, radius * 0.74f, 0.025f, mats.ClockHand);
+            (float hourAngle, float minuteAngle) = HandAngles(time);
+            ClockPiece(HourHand, clock, centre, hourAngle, radius * 0.27f, radius * 0.54f, 0.04f, mats.ClockHand);
+            ClockPiece(MinuteHand, clock, centre, minuteAngle, radius * 0.37f, radius * 0.74f, 0.025f, mats.ClockHand);
+        }
+
+        public const string HourHand = "HourHand", MinuteHand = "MinuteHand";
+        /// <summary>The clue whose stop time the clock face shows; the face is drawn on the object that grants it.</summary>
+        public const string StoppedClockClue = "stopped_clock";
+        private const string ClockModel = "Prop_WallClock";
+
+        /// <summary>Degrees clockwise from 12 for the hour and minute hands at the clue's stop time.</summary>
+        public static (float Hour, float Minute) HandAngles(ClueDefinition stoppedClock) => HandAngles(StoppedAt(stoppedClock));
+
+        private static (float Hour, float Minute) HandAngles((int Hour, int Minute) time) =>
+            ((time.Hour % 12 + time.Minute / 60f) * 30f, time.Minute * 6f);
+
+        /// <summary>
+        /// The clock face is derived from the case data, so it is generated even though the clock itself is the scene's:
+        /// the marks and hands on the object that grants the stopped-clock clue are replaced, wherever it hangs.
+        /// </summary>
+        private static void RedrawClockFace(CaseDefinition caseDef, Materials mats)
+        {
+            ClueDefinition clue = caseDef.FindClue(StoppedClockClue)
+                                  ?? throw new InvalidOperationException($"{CasePath} has no clue '{StoppedClockClue}'.");
+            Transform clock = ClockOf(clue)
+                              ?? throw new InvalidOperationException($"No object in the scene grants '{StoppedClockClue}'.");
+            Transform model = clock.Find(ClockModel)
+                              ?? throw new InvalidOperationException($"{clock.name} has no {ClockModel} model to draw the face on.");
+            for (int i = clock.childCount - 1; i >= 0; i--)
+            {
+                Transform piece = clock.GetChild(i);
+                if (piece.name.StartsWith("Mark_") || piece.name == HourHand || piece.name == MinuteHand)
+                    Object.DestroyImmediate(piece.gameObject);
+            }
+            BuildClockFace(clock, PlaceholderArtBuilder.RendererBounds(model.gameObject), mats, StoppedAt(clue));
+        }
+
+        /// <summary>The object in the open scene whose definition grants <paramref name="clue"/>.</summary>
+        public static Transform ClockOf(ClueDefinition clue)
+        {
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (it.Definition != null && it.Definition.Clues != null && Array.IndexOf(it.Definition.Clues, clue) >= 0)
+                    return it.transform;
+            return null;
         }
 
         /// <summary>A thin bar on the clock face, <paramref name="angle"/> degrees clockwise from 12, centred <paramref name="distance"/> out.</summary>
@@ -984,11 +1076,15 @@ namespace RpgGame.Editor
 
         // ---------- Interaction: player components and UI ----------
 
-        private static void AddPlayerInteraction(GameObject player, InputActionAsset actions, InteractionSettings settings,
-                                                 InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner,
-                                                 CaseDialogue dialogue)
+        /// <summary>
+        /// The Player is the scene's own; its interaction components are kept (values set on them by hand stay) and only
+        /// their references to the rebuilt objects are set again. A component missing from the Player is added.
+        /// </summary>
+        private static void ConnectPlayer(GameObject player, InputActionAsset actions, InteractionSettings settings,
+                                          InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner,
+                                          CaseDialogue dialogue)
         {
-            var interactor = player.AddComponent<PlayerInteractor>();
+            var interactor = Ensure<PlayerInteractor>(player);
             SetRef(interactor, "_actions", actions);
             SetRef(interactor, "_mover", player.GetComponent<PlayerMover>());
             SetRef(interactor, "_settings", settings);
@@ -1000,7 +1096,7 @@ namespace RpgGame.Editor
             // Presenting to objects (#30): a journal entry dropped on the action menu goes to the open object.
             SetRef(ui.GetComponentInChildren<PresentDropTarget>(true), "_ui", interactor);
 
-            var hover = player.AddComponent<InteractionHover>();
+            var hover = Ensure<InteractionHover>(player);
             SetRef(hover, "_actions", actions);
             SetRef(hover, "_camera", cam);
             SetRef(hover, "_settings", settings);
@@ -2061,13 +2157,13 @@ namespace RpgGame.Editor
 
         // ---------- NavMesh ----------
 
-        private static void BakeNavMesh(NavMeshSurface surface)
+        private static void BakeNavMesh(NavMeshSurface surface, string path)
         {
             surface.BuildNavMesh();
             if (surface.navMeshData == null) throw new InvalidOperationException("NavMesh bake produced no data.");
 
-            if (AssetDatabase.LoadAssetAtPath<NavMeshData>(NavMeshPath) != null) AssetDatabase.DeleteAsset(NavMeshPath);
-            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+            if (AssetDatabase.LoadAssetAtPath<NavMeshData>(path) != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(surface.navMeshData, path);
             EditorUtility.SetDirty(surface);
         }
 
@@ -2170,6 +2266,12 @@ namespace RpgGame.Editor
                                    ?? throw new InvalidOperationException($"{component.GetType().Name} has no '{property}'.");
             p.objectReferenceValue = value;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static T Ensure<T>(GameObject go) where T : Component
+        {
+            var existing = go.GetComponent<T>();
+            return existing != null ? existing : go.AddComponent<T>();
         }
 
         private static void EnsureFolder(string path)
