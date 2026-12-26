@@ -17,7 +17,7 @@ namespace RpgGame.Interaction
     /// <summary>
     /// The objects' action menus (#30) for one case: which hidden actions presenting has unlocked, which once-only actions
     /// are done, what was presented to which object, and whether presenting to objects was taught yet. Plain C# so the
-    /// rules are EditMode-testable; <see cref="PlayerInteractor"/> owns the scene's instance (a restart resets it).
+    /// rules are EditMode-testable; <see cref="ObjectSession"/> owns the scene's instance (a restart resets it).
     /// </summary>
     public sealed class ObjectActions
     {

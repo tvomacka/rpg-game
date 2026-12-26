@@ -31,7 +31,7 @@ namespace RpgGame.Tests.PlayMode
             _interactor.CancelAndDismiss();
             Assert.That(_interactor.Interact(gate), Is.True);
             yield return Until(() => _interactor.IsPopupOpen, 25f, "The gate's window never opened");
-            Assert.That(_interactor.MenuIds, Does.Contain(GiveAccount));
+            Assert.That(_interactor.Session.MenuIds, Does.Contain(GiveAccount));
         }
 
         /// <summary>The gate's action: close the case and give your account (its <see cref="RpgGame.Interaction.ObjectAction.Id"/>).</summary>
@@ -67,7 +67,7 @@ namespace RpgGame.Tests.PlayMode
         {
             CloseCaseUi ui = CloseCase();
             yield return OpenGate();
-            Assert.That(_interactor.ChooseAction(_interactor.MenuIds.IndexOf(GiveAccount)), Is.True);
+            Assert.That(_interactor.ChooseAction(_interactor.Session.MenuIds.IndexOf(GiveAccount)), Is.True);
             yield return null;
             Assert.That(ui.IsOpen && ui.IsWindowShown, Is.True, "Close the case didn't open");
             Assert.That(_interactor.IsPopupOpen, Is.False, "The gate's window shows under Close the case");
@@ -76,7 +76,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             Assert.That(_interactor.IsPopupOpen, Is.True, "\"Not yet\" didn't bring the gate's window back");
 
-            Assert.That(_interactor.ChooseAction(_interactor.MenuIds.IndexOf(GiveAccount)), Is.True);
+            Assert.That(_interactor.ChooseAction(_interactor.Session.MenuIds.IndexOf(GiveAccount)), Is.True);
             yield return null;
             Pick(ui, "hollen", RightMethod);
             ui.AskToConfirm();
@@ -139,7 +139,7 @@ namespace RpgGame.Tests.PlayMode
 
             yield return OpenGate();
             Assert.That(ui.IsOpen, Is.False, "Reaching the gate opened the panel by itself");
-            Assert.That(_interactor.ChooseAction(_interactor.MenuIds.IndexOf(GiveAccount)), Is.True);
+            Assert.That(_interactor.ChooseAction(_interactor.Session.MenuIds.IndexOf(GiveAccount)), Is.True);
             yield return null;
             Assert.That(ui.IsOpen, Is.True, "The gate's action didn't open the panel");
             Assert.That(ui.CloseCaseButton.interactable, Is.False, "Closing needs a culprit and every part of the method");
