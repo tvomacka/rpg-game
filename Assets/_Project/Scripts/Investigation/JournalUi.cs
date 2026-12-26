@@ -426,6 +426,9 @@ namespace RpgGame.Investigation
             _notifications?.Changed(clue);
         }
 
+        /// <summary>The notification said, once, that there is nothing left to find (#8): its message.</summary>
+        public event System.Action<string> EverythingFoundAnnounced;
+
         /// <summary>"Journal updated: &lt;topic&gt;", naming each topic the event changed once, e.g. "Journal updated: The dust on Hollen's boots".</summary>
         private void ShowNotification()
         {
@@ -440,7 +443,7 @@ namespace RpgGame.Investigation
             {
                 _notificationText.text += "\n" + message;
                 seconds = Mathf.Max(seconds, _everythingFoundSeconds);
-                RpgGame.Playtest.PlaytestSession.Record("Journal", "Nothing left to find: " + message);
+                EverythingFoundAnnounced?.Invoke(message);
             }
 
             _notification.SetActive(true);

@@ -11,10 +11,8 @@ namespace RpgGame.Playtest
     /// no file is made. The choice holds for the rest of the run, "Start again" included.
     /// <para>
     /// What is recorded is exactly what <see cref="PlaytestConsent"/> tells the tester, so a new kind of event must be added
-    /// to that text too. The game calls <see cref="Record"/> where it happens: notes added to the journal
-    /// (<c>CaseRunner</c>), what is done with objects and presented to them (<c>PlayerInteractor</c>), conversations
-    /// (<c>CaseDialogue</c>), questions asked and topics presented in them (<c>DialogueUi</c>), and closing the case
-    /// (<c>CloseCaseUi</c>).
+    /// to that text too. The game itself never calls it (#48): it raises events, and <see cref="PlaytestRecorder"/> listens
+    /// and calls <see cref="Record"/>.
     /// </para>
     /// <para>
     /// Errors (owner, PR #40): with the log on, every exception, error and failed assert Unity reports, from any thread,

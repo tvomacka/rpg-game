@@ -29,6 +29,9 @@ namespace RpgGame.Interaction
         public Button QuitButton => _quitButton;
         public Button CancelButton => _cancelButton;
 
+        /// <summary>Quit was confirmed; raised before the game quits.</summary>
+        public event Action Quitting;
+
         private void Awake()
         {
             if (_confirm != null) _confirm.SetActive(false);
@@ -50,7 +53,7 @@ namespace RpgGame.Interaction
         public void Quit()
         {
             if (!IsAsking) return;
-            Playtest.PlaytestSession.RecordGameClosed();
+            Quitting?.Invoke();
             QuitAction?.Invoke();
         }
 

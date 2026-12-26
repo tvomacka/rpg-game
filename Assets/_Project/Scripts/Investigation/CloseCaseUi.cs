@@ -73,6 +73,17 @@ namespace RpgGame.Investigation
         public bool IsEndingShown => _ending != null && _ending.activeSelf;
         /// <summary>The ending the case was closed with; null while it's open.</summary>
         public EndingEntry ClosedWith { get; private set; }
+
+        /// <summary>The panel opened.</summary>
+        public event System.Action Opened;
+        /// <summary>"Not yet": the open panel closed without closing the case.</summary>
+        public event System.Action Cancelled;
+        /// <summary>The case was closed with this answer and its ending, which now shows.</summary>
+        public event System.Action<CaseAnswer, EndingEntry> CaseClosed;
+        /// <summary>"Start again": raised before the scene reloads.</summary>
+        public event System.Action Restarting;
+        /// <summary>The ending's Exit: raised before the game quits.</summary>
+        public event System.Action Exiting;
         public string EndingTitleText => _endingTitle != null ? _endingTitle.text : null;
         public string EndingBodyText => _endingText != null ? _endingText.text : null;
         public Text EndingBody => _endingText;
@@ -204,12 +215,12 @@ namespace RpgGame.Investigation
             _panel.SetActive(true);
             if (_confirm != null) _confirm.SetActive(false);
             Refresh();
-            RpgGame.Playtest.PlaytestSession.Record("Close the case", "panel opened");
+            Opened?.Invoke();
         }
 
         public void Cancel()
         {
-            if (IsOpen) RpgGame.Playtest.PlaytestSession.Record("Close the case", "not yet (panel closed)");
+            if (IsOpen) Cancelled?.Invoke();
             if (_panel != null) _panel.SetActive(false);
             if (_confirm != null) _confirm.SetActive(false);
             if (_reopenJournal && _journal != null) _journal.Open();
@@ -248,23 +259,7 @@ namespace RpgGame.Investigation
             if (_endingTitle != null) _endingTitle.text = CaseEndings.Title(ending, _case.Definition);
             if (_endingText != null) _endingText.text = CaseEndings.Text(ending, _case.Definition);
             if (_ending != null) _ending.SetActive(true);
-            RpgGame.Playtest.PlaytestSession.Record("Final answer", DescribeAnswer());
-            RpgGame.Playtest.PlaytestSession.Record("Ending", $"{ending.Id} ({ending.Outcome}): {CaseEndings.Title(ending, _case.Definition)}");
-        }
-
-        /// <summary>The answer as the panel shows it, for the playtest log: "Culprit: Hollen; How did it fire?: …".</summary>
-        private string DescribeAnswer()
-        {
-            CaseDefinition def = _case.Definition;
-            var parts = new List<string>();
-            string culprit = def.Suspects.Find(s => s.Id == Answer.Culprit)?.Name ?? Answer.Culprit;
-            parts.Add($"{def.CulpritPrompt} {culprit}");
-            foreach (MethodQuestion q in def.MethodQuestions)
-            {
-                string id = Answer.Choice(q.Id);
-                parts.Add($"{q.Prompt} {q.Options.Find(o => o.Id == id)?.Label ?? id}");
-            }
-            return string.Join("; ", parts);
+            CaseClosed?.Invoke(Answer, ending);
         }
 
         public Button EndingCreditsButton => _creditsButton;
@@ -282,7 +277,7 @@ namespace RpgGame.Investigation
         /// <summary>Starts the case again: the scene reloads with a fresh case state.</summary>
         public void Restart()
         {
-            RpgGame.Playtest.PlaytestSession.Record("Started again");
+            Restarting?.Invoke();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
         }
 
@@ -293,7 +288,7 @@ namespace RpgGame.Investigation
         public void Exit()
         {
             if (!IsEndingShown) return;
-            RpgGame.Playtest.PlaytestSession.RecordGameClosed();
+            Exiting?.Invoke();
             Interaction.QuitGameUi.QuitAction?.Invoke();
         }
     }
