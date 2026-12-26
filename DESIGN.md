@@ -100,6 +100,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `iron-is-folk-belief` | See §3, 15, 4. | Owner, 2026-12-16 (#72) |
 | `our-own-words` | See §3, 15, 5. | Owner, 2026-12-16 (#72) |
 | `mage-is-wick` | A mage is a "wick", never a "conduit" (§3, 5). | Owner, 2026-12-16 (#72) |
+| `scene-owns-layout` | A case's layout is placed by hand in Unity's scene editor and saved in its scene, which is its only copy: a hand-moved object stays where it was put. The scene builder only replaces the scene's generated parts (UI, case and dialogue runners, the clock face, the NavMesh) and has no code that places the layout. | Owner, 2026-12-14 (#52) |
 | `case-graph-drawn` | The case report's Graph tab is the evidence flow (where → clue → side by side → answer → ending) in fixed columns, with highlight, "what if missed" and a skill filter, drawn by the tool itself (UI Toolkit in the window, inline SVG in the export), not Unity's GraphView or Mermaid. Its reachability is the report checks' own (`CaseReachability`). | Owner, 2026-12-16 (#70) |
 
 ### First case
