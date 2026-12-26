@@ -113,13 +113,19 @@ flowchart TB
 - Checked by: not yet.
 
 **S3. Generated files are outputs; never edit them by hand.**
-- Why: the scene and the prefabs are rebuilt by `FirstCaseSceneBuilder` and `PlaceholderArtBuilder`, so a hand edit is
-  lost. Their sources are the builders and the data assets in `Data/`, which are edited by hand.
-- Content facts (where a clue's object stands, the clock's time) belong in the content data, not in the builder (C3).
-  A builder never seeds content either: it only reads data. Text it writes "the first time" is a second copy nobody
-  reads.
+- Why: the prefabs are rebuilt by `PlaceholderArtBuilder`, and the scene's generated parts (its UI, the case and
+  dialogue runners, the clock face, the NavMesh, the placeholder materials) by `FirstCaseSceneBuilder`, so a hand edit
+  there is lost. Their sources are the builders and the data assets in `Data/`, which are edited by hand.
+- The scene's layout is not generated: it is placed by hand and saved in the scene, its only copy (decision
+  `scene-owns-layout`, #52). A builder has no code that places it, and a rebuild never touches it. What may be edited
+  where is in [LevelDesign.md](LevelDesign.md).
+- Content facts (the clock's time, what an object says and grants) belong in the content data, not in the builder or
+  the scene (C3). A builder never seeds content either: it only reads data. Text it writes "the first time" is a second
+  copy nobody reads.
 - Checked by: the builders, and `DialogueUi`'s warning when the scene is out of date. `SceneBuilderContentTests` fails
-  when an object's text (from `Data/Interactables`) is written in `FirstCaseSceneBuilder` (#52).
+  when an object's text (from `Data/Interactables`) is written in `FirstCaseSceneBuilder` (#52). `SceneLayoutTests`
+  fails when a rebuild would change the layout, and when the scene's clock face or NavMesh no longer match the data
+  and the layout.
 
 **S4. Every kind of document has one home.**
 - DESIGN.md: what the game is, and the owner's decisions, each with a short name.
@@ -128,6 +134,7 @@ flowchart TB
 - `Docs/Testing.md`: how to run tests, builds and the smoke test.
 - `Docs/MVP-plan.md`: the first case's content draft and milestone history, no decisions.
 - `Docs/Releasing.md`: how a playtest build is made, versioned and published.
+- `Docs/LevelDesign.md`: how a level designer moves or adds things in a scene, and what not to edit by hand.
 - CHANGELOG.md: what changed for players, per version.
 - README.md: what the project is and how to open it, linking to DESIGN.md.
 - CREDITS.md: third-party assets and their licences.

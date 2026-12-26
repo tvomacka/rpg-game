@@ -13,7 +13,7 @@ namespace RpgGame.Tests.PlayMode
     /// </summary>
     public class FirstCaseWallTests
     {
-        // Layout from FirstCaseSceneBuilder: house x ∈ [-5, 5], z ∈ [-3, 3]; front door in the south wall.
+        // Layout of the FirstCase scene: house x ∈ [-5, 5], z ∈ [-3, 3]; front door in the south wall.
         private const float SouthWallZ = -3f;
         private const float WestWallX = -5f;
         private const float FrontDoorMinX = -3.3f;

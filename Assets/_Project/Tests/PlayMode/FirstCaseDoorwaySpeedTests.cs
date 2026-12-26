@@ -25,7 +25,7 @@ namespace RpgGame.Tests.PlayMode
             public bool Contains(Vector3 p) => p.x >= Min.x && p.x <= Max.x && p.z >= Min.y && p.z <= Max.y;
         }
 
-        // Layout from FirstCaseSceneBuilder: house x ∈ [-5, 5], z ∈ [-3, 3]. Doorways are 1.6 m wide in 0.4 m walls;
+        // Layout of the FirstCase scene: house x ∈ [-5, 5], z ∈ [-3, 3]. Doorways are 1.6 m wide in 0.4 m walls;
         // the zones reach 0.6 m either side of the wall line, covering the narrow NavMesh corridor through each.
         private static readonly Zone FrontDoor = new(-3.3f, -1.7f, -3.6f, -2.4f);
         private static readonly Zone InnerDoorway = new(-0.6f, 0.6f, -0.8f, 0.8f);

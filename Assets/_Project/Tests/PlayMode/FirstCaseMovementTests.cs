@@ -14,7 +14,7 @@ namespace RpgGame.Tests.PlayMode
     {
         public const string SceneName = "FirstCase";
 
-        // Points in the grey-box layout (see FirstCaseSceneBuilder). The house is centred on the origin.
+        // Points in the grey-box layout (the FirstCase scene). The house is centred on the origin.
         public static readonly Vector3 KitchenPoint = new(2.5f, 0f, 1.2f);
         public static readonly Vector3 StudyPoint = new(-2.5f, 0f, 0.3f);
         public static readonly Vector3 YardPoint = new(-5f, 0f, -9f);

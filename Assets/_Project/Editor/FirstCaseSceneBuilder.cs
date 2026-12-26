@@ -1,15 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
-using RpgGame.CameraControl;
 using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
 using RpgGame.Movement;
-using RpgGame.Occlusion;
 using RpgGame.Playtest;
 using Unity.AI.Navigation;
-using Unity.Cinemachine;
-using Unity.Cinemachine.TargetTracking;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -17,7 +14,6 @@ using UnityEngine.AI;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
-using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Yarn.Unity;
@@ -26,83 +22,48 @@ using Object = UnityEngine.Object;
 namespace RpgGame.Editor
 {
     /// <summary>
-    /// Generates the FirstCase scene from the KayKit placeholder prefabs (see <see cref="PlaceholderArtBuilder"/>):
-    /// yard with fence, two-room house with cutaway walls, roof that hides when the player is inside, the player
-    /// and two NPCs, the case's clue objects (M3), click marker, isometric Cinemachine camera, the journal UI and baked NavMesh.
-    /// The scene is an output of this script — hand edits are lost on rebuild.
+    /// Updates the generated parts of the saved FirstCase scene (decision: scene-owns-layout, #52). The scene itself holds
+    /// the layout, placed by hand in Unity's scene editor: the house, the yard and fence, the objects and their art, the
+    /// people, interaction points, the player's start and the camera. A rebuild never touches those. It replaces the
+    /// <see cref="GeneratedRoots"/> (each screen's UI, the debug panel, the case and dialogue runners, the playtest
+    /// recorder), connects the Player to them, redraws the clock face from the case data, rebakes the NavMesh and
+    /// regenerates the art assets in Art/Placeholder (FirstCaseSceneBuilder.Art.cs). How to edit the layout: Docs/LevelDesign.md.
     /// Batch mode: Unity.exe -batchmode -projectPath . -executeMethod RpgGame.Editor.FirstCaseSceneBuilder.BuildFromCommandLine
     /// </summary>
     public static partial class FirstCaseSceneBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/FirstCase.unity";
-        private const string SceneDataFolder = "Assets/_Project/Scenes/FirstCase";
-        private const string NavMeshPath = SceneDataFolder + "/NavMesh-Level.asset";
+        private const string NavMeshFile = "NavMesh-Level.asset";
         private const string MaterialsFolder = "Assets/_Project/Art/Placeholder";
-        private const string MovementSettingsPath = "Assets/_Project/Data/PlayerMovement.asset";
         private const string InputActionsPath = "Assets/_Project/Input/GameControls.inputactions";
         private const string InteractionSettingsPath = "Assets/_Project/Data/Interaction.asset";
-        private const string InteractablesFolder = "Assets/_Project/Data/Interactables";
         private const string HoverCursorPath = MaterialsFolder + "/T_CursorInteract.png";
         private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
         private const string PlayerSkillsPath = "Assets/_Project/Data/PlayerSkills.asset";
         private const string ChalkCircleMeshPath = MaterialsFolder + "/ChalkCircle.asset";
         public const string YarnProjectPath = "Assets/_Project/Dialogue/FirstCase.yarnproject";
 
-        /// <summary>Centre of the chalk circle under the rug. The circle clues' trace data uses the same point.</summary>
-        // Owner (PR #34): the drained sill (back, by the desk) must be plainly nearer the circle than the untouched one (front,
-        // east of the front door): the desk, the rug and the circle sit under the back window, about 1.8 m from its sill and
-        // 4.3 m from the front sill, which lies across the screen from the default camera, so the gap shows. Moving them means moving the traces' DiagramPosition in the clue data too.
-        public static readonly Vector3 ChalkCircleCentre = new(-1.5f, 0f, 1.25f);
-        private static readonly Vector3 DeskPosition = new(-1.4f, 0f, 2.2f);
-        private const float FrontSillX = -0.85f; // the study's front wall, between the front door and the partition
+        /// <summary>The chalk circle mesh's outer radius; the circle's collider in the scene is this size too.</summary>
         private const float ChalkCircleRadius = 0.5f;
         /// <summary>The fact on the stopped-clock clue that the clock face shows ("9:40"); the clue texts insert the same value.</summary>
         private const string StoppedAtFact = "stopped_at";
 
-        private const int IgnoreRaycastLayer = 2;
-        private const int NotWalkableArea = 1; // built-in NavMesh area index
-
-        // House footprint (metres), centred on the origin. Camera looks from the south-west (−x, −z).
-        private const float HouseWidth = 10f;   // x
-        private const float HouseDepth = 6f;    // z
-        private const float WallThickness = 0.4f;
-        private const float FullWallHeight = 3f; // a KayKit wall at KayKitScale
-        private const float CutawayWallHeight = PlaceholderArtBuilder.LowWallHeight;
-        private const float DoorWidth = 1.6f;
-        private const float FrontDoorX = -2.5f; // front door in the study's south wall
-        // The fenced yard (owner, PR #33): the fence runs round these lines and the house's back wall closes the north.
-        private const float YardWest = -12f, YardEast = 7f, YardSouth = -11.5f;
-
-        /// <summary>Inner face of the north wall: things hung on it or standing against it go here.</summary>
-        private const float NorthInner = HouseDepth / 2f - WallThickness / 2f;
-        private const float EastInner = HouseWidth / 2f - WallThickness / 2f;
-
-        // KayKit house pieces at KayKitScale: 3 m long, 0.75 m thick (measured; checked in Build).
-        private const float WallPieceLength = 3f;
-        private const float WallPieceThickness = 0.75f;
-        private const float FloorTileSize = 3f;
-        /// <summary>Top of the wood floor tiles. Flat things on the floor (the chalk circle) go just above it.</summary>
-        private const float FloorTop = 0.02f;
-
-        private const float CameraPitch = IsometricView.DefaultPitch;
-        private const float CameraYaw = IsometricView.DefaultYaw;
-        private const float CameraDistance = 40f;
-        private const float StartOrthoSize = 7f;
-
-        private static readonly Vector3 PlayerStart = new(FrontDoorX, 0f, -7f);
-
-        // Prefabs from PlaceholderArtBuilder.
-        private const string Prefabs = PlaceholderArtBuilder.PrefabRoot;
         private const string PropPrefabs = PlaceholderArtBuilder.PropFolder;
-        private const string WallPrefab = PropPrefabs + "/House_Wall.prefab";
-        private const string LowWallPrefab = PropPrefabs + "/" + PlaceholderArtBuilder.LowWallPrefab + ".prefab";
-        private const string WindowPrefab = PropPrefabs + "/House_WallWindow.prefab";
-        private const string FloorPrefab = PropPrefabs + "/House_Floor.prefab";
+
+        /// <summary>
+        /// The scene's roots this builder makes and replaces on every rebuild, in the order it makes them. Every other root,
+        /// and everything under it, is the scene's own (the layout, placed by hand) and is never touched (#52).
+        /// </summary>
+        public static readonly string[] GeneratedRoots =
+        {
+            "EventSystem", "InteractionUI", "Case", "DialogueUI", "Dialogue", "JournalUI", "QuitGameUI", "CreditsUI",
+            "CloseCaseUI", "PlaytestConsentUI", "PlaytestRecorder",
+        };
 
         [MenuItem("RpgGame/Rebuild FirstCase Scene")]
         public static void Rebuild()
         {
-            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!SaveUnsavedScenesOrCancel()) return;
             Build();
             Debug.Log($"[FirstCaseSceneBuilder] Rebuilt {ScenePath}");
         }
@@ -124,450 +85,89 @@ namespace RpgGame.Editor
 
         private static void Build()
         {
-            // New scene FIRST: NewScene(Single) unloads unused assets, which would kill any asset loaded before it.
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            GenerateArt();
+            UpdateScene(ScenePath);
+        }
 
-            EnsureFolder(SceneDataFolder);
-            CheckPieceSize(WallPrefab, WallPieceLength, FullWallHeight, WallPieceThickness);
-            CheckPieceSize(FloorPrefab, FloorTileSize, float.NaN, FloorTileSize);
+        /// <summary>
+        /// Opens the saved scene at <paramref name="scenePath"/>, replaces only its <see cref="GeneratedRoots"/>, connects
+        /// the Player's components to them, redraws the clock face from the case data and rebakes the NavMesh, then saves.
+        /// Never discards unsaved changes: with an open scene modified, it stops (#52).
+        /// </summary>
+        public static void UpdateScene(string scenePath)
+        {
+            foreach (Scene open in OpenScenes())
+                if (open.isDirty)
+                    throw new InvalidOperationException(
+                        $"'{(open.path.Length > 0 ? open.path : open.name)}' has unsaved changes. Save or discard them, then rebuild.");
+            if (!File.Exists(scenePath))
+                throw new InvalidOperationException(
+                    $"{scenePath} is missing. The scene holds the layout and is edited by hand: restore it from git (#52).");
+
+            // Open the scene FIRST: opening one unloads unused assets, which would kill any asset loaded before it.
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            foreach (GameObject root in scene.GetRootGameObjects())
+                if (Array.IndexOf(GeneratedRoots, root.name) >= 0)
+                    Object.DestroyImmediate(root);
+
+            // Its baked NavMesh lives in a folder named after the scene, beside it.
+            string dataFolder = $"{Path.GetDirectoryName(scenePath).Replace('\\', '/')}/{Path.GetFileNameWithoutExtension(scenePath)}";
+            EnsureFolder(dataFolder);
             var mats = new Materials();
-            MovementSettings movement = GetOrCreateMovementSettings();
             InteractionSettings interaction = GetOrCreateInteractionSettings();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath)
                           ?? throw new InvalidOperationException($"Missing input actions at {InputActionsPath}");
             var caseDef = AssetDatabase.LoadAssetAtPath<CaseDefinition>(CasePath)
                           ?? throw new InvalidOperationException($"Missing case data at {CasePath}");
 
-            GameObject level = BuildLevel(mats);
-            BuildInteractables(level.transform, interaction, caseDef, mats);
-            BuildRoof(mats);
-            ClickMarker marker = BuildClickMarker(mats);
-            GameObject player = BuildPlayer(movement, actions, marker);
-            SetRef(marker, "_mover", player.GetComponent<PlayerMover>());
-            Camera main = BuildCamera(player.transform, actions, player.GetComponent<ClickToMoveInput>());
+            // The layout's own objects the generated ones connect to.
+            GameObject player = Object.FindAnyObjectByType<PlayerMover>()?.gameObject
+                                ?? throw new InvalidOperationException($"{scenePath} has no Player (PlayerMover).");
+            ClickMarker marker = Object.FindAnyObjectByType<ClickMarker>()
+                                 ?? throw new InvalidOperationException($"{scenePath} has no ClickMarker.");
+            Camera main = Camera.main ?? throw new InvalidOperationException($"{scenePath} has no Main Camera.");
+            NavMeshSurface surface = Object.FindAnyObjectByType<NavMeshSurface>()
+                                     ?? throw new InvalidOperationException($"{scenePath} has no NavMeshSurface (on Level).");
+
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             InteractionUi ui = BuildInteractionUi();
             CaseRunner runner = BuildCase(caseDef);
             CaseDialogue dialogue = BuildDialogue(runner);
-            AddPlayerInteraction(player, actions, interaction, ui, marker, main, runner, dialogue);
+            ConnectPlayer(player, actions, interaction, ui, marker, main, runner, dialogue);
             BuildJournalUi(actions, runner, dialogue);
             BuildPlaytestRecorder(runner, dialogue, player.GetComponent<PlayerInteractor>());
+            RedrawClockFace(caseDef, mats);
 
-            BakeNavMesh(level.GetComponent<NavMeshSurface>());
+            BakeNavMesh(surface, $"{dataFolder}/{NavMeshFile}");
 
-            if (!EditorSceneManager.SaveScene(scene, ScenePath))
-                throw new InvalidOperationException($"Failed to save {ScenePath}");
+            if (!EditorSceneManager.SaveScene(scene, scenePath))
+                throw new InvalidOperationException($"Failed to save {scenePath}");
             AssetDatabase.SaveAssets();
         }
 
-        // ---------- Geometry ----------
-
-        private static GameObject BuildLevel(Materials mats)
+        private static IEnumerable<Scene> OpenScenes()
         {
-            var level = new GameObject("Level");
-            var surface = level.AddComponent<NavMeshSurface>();
-            surface.collectObjects = CollectObjects.Children;
-            // Physics colliders, not render meshes: the invisible full-height wall blockers must be baked.
-            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-
-            // Big enough that the ground's edge stays off-screen even at maximum zoom-out. Only seen, never walked: the
-            // walkable ground is the fenced yard (owner, PR #33), so the NavMesh ends at the fence.
-            GameObject grass = Box("Yard", level.transform, new Vector3(0f, -0.1f, 0f), new Vector3(80f, 0.2f, 80f), mats.Grass);
-            Object.DestroyImmediate(grass.GetComponent<Collider>());
-            GameObject ground = Box("YardGround", level.transform,
-                new Vector3((YardWest + YardEast) / 2f, -0.1f, (YardSouth + HouseDepth / 2f) / 2f),
-                new Vector3(YardEast - YardWest, 0.2f, HouseDepth / 2f - YardSouth), null);
-            Object.DestroyImmediate(ground.GetComponent<MeshRenderer>());
-            Object.DestroyImmediate(ground.GetComponent<MeshFilter>());
-
-            var house = new GameObject("House").transform;
-            house.SetParent(level.transform, false);
-            BuildFloor(house);
-            Transform walls = new GameObject("Walls").transform; // visual only: no colliders
-            walls.SetParent(house, false);
-            Transform blockers = NotWalkableGroup("WallBlockers", house);
-
-            float hw = HouseWidth / 2f, hd = HouseDepth / 2f, t = WallThickness;
-
-            // Back walls (camera looks at their inner face): full height. The study's window is in the north wall.
-            // No back door: the only openings are the front door and the study/kitchen doorway. A door that never
-            // opens teaches players that objects lie (owner decision, PR #15).
-            Wall("Wall_North", walls, blockers, -hw - t / 2f, hw + t / 2f, hd, alongX: true,
-                WallPrefab, WindowPrefab, WallPrefab, WallPrefab);
-            Wall("Wall_East", walls, blockers, -hd, hd, hw, alongX: false, WallPrefab, WallPrefab);
-
-            // Camera-facing walls: low cutaways so the interior stays visible.
-            float doorL = FrontDoorX - DoorWidth / 2f, doorR = FrontDoorX + DoorWidth / 2f;
-            LowWall("Wall_South_A", walls, blockers, -hw - t / 2f, doorL, -hd, alongX: true);
-            LowWall("Wall_South_B", walls, blockers, doorR, hw + t / 2f, -hd, alongX: true);
-            LowWall("Wall_West", walls, blockers, -hd, hd, -hw, alongX: false);
-
-            // Study | kitchen partition with a doorway. Its study-side face points at the camera, so it is low too.
-            LowWall("Partition_A", walls, blockers, -hd, -DoorWidth / 2f, 0f, alongX: false);
-            LowWall("Partition_B", walls, blockers, DoorWidth / 2f, hd, 0f, alongX: false);
-
-            // Plain props. The case's objects (desk, brazier, …) are interactables, built in BuildInteractables.
-            Transform props = NotWalkableGroup("Props", level.transform);
-
-            // Study (x ∈ [-5, 0], z ∈ [-3, 3]).
-            Place("Prop_Chair", props, new Vector3(DeskPosition.x - 1.35f, 0f, 2.05f), yaw: 90f); // at the desk's west end
-            // The wall shelf above the desk is an interactable since PR #34 ("Bookshelf"): see BuildInteractables.
-
-            // Kitchen (x ∈ [0, 5], z ∈ [-3, 3]).
-            // Keep aisles ≥ 0.5 m (after the agent's 0.5 m clearance) between furniture and walls: the bake drops
-            // small walkable pockets that are cut off, so a stool too close to the partition loses the whole corner.
-            Place("Prop_KitchenTable", props, new Vector3(3f, 0f, -0.4f)).transform.localScale = new Vector3(0.85f, 1f, 0.85f);
-            Place("Prop_Stool", props, new Vector3(1.95f, 0f, -0.4f));
-            Place("Prop_Stool", props, new Vector3(4.05f, 0f, -0.4f), yaw: 30f);
-            // The wall shelves (bread and herbs) are an interactable: see BuildInteractables.
-            Place("Prop_Hearth", props, new Vector3(EastInner - 0.2f, 0f, 1.85f), yaw: 90f); // faces the room (−x)
-            Place("Prop_Keg", props, new Vector3(3f, 0f, 2.3f), yaw: 90f);
-            Place("Prop_Barrel", props, new Vector3(4.3f, 0f, -2.3f));
-            Place("Prop_Crates", props, new Vector3(3.3f, 0f, -2.35f));
-
-            BuildFence(NotWalkableGroup("Fence", level.transform));
-            return level;
-        }
-
-        /// <summary>Wood floor tiles (visual) over one flat collider, which is what clicks and the NavMesh use.</summary>
-        private static void BuildFloor(Transform house)
-        {
-            GameObject floor = Box("Floor", house, Vector3.zero, new Vector3(HouseWidth, 0.04f, HouseDepth), null);
-            Object.DestroyImmediate(floor.GetComponent<MeshRenderer>());
-            Object.DestroyImmediate(floor.GetComponent<MeshFilter>());
-
-            int nx = Mathf.Max(1, Mathf.RoundToInt(HouseWidth / FloorTileSize));
-            int nz = Mathf.Max(1, Mathf.RoundToInt(HouseDepth / FloorTileSize));
-            float sx = HouseWidth / nx, sz = HouseDepth / nz;
-            var tiles = new GameObject("FloorTiles").transform;
-            tiles.SetParent(house, false);
-            for (int x = 0; x < nx; x++)
-            for (int z = 0; z < nz; z++)
-            {
-                var pos = new Vector3(-HouseWidth / 2f + sx * (x + 0.5f), 0f, -HouseDepth / 2f + sz * (z + 0.5f));
-                GameObject tile = Instantiate(FloorPrefab, tiles, pos);
-                tile.transform.localScale = new Vector3(sx / FloorTileSize, 1f, sz / FloorTileSize);
-                SitOn(tile, FloorTop, top: true);
-            }
+            for (int i = 0; i < SceneManager.sceneCount; i++) yield return SceneManager.GetSceneAt(i);
         }
 
         /// <summary>
-        /// A full-height wall segment from <paramref name="from"/> to <paramref name="to"/> along one axis, at a fixed
-        /// coordinate on the other, made of the given KayKit pieces stretched to share the length equally.
+        /// In the editor, an open scene with unsaved changes is saved or the rebuild is cancelled; nothing is discarded.
+        /// (Batch mode never asks: <see cref="UpdateScene"/> stops instead.)
         /// </summary>
-        private static void Wall(string name, Transform parent, Transform blockerParent, float from, float to, float at,
-                                 bool alongX, params string[] pieces)
+        private static bool SaveUnsavedScenesOrCancel()
         {
-            Transform segment = Segment(name, parent, from, to, at, alongX);
-            float length = to - from, pieceLength = length / pieces.Length;
-            for (int i = 0; i < pieces.Length; i++)
-            {
-                GameObject piece = Instantiate(pieces[i], segment, new Vector3(-length / 2f + pieceLength * (i + 0.5f), 0f, 0f));
-                piece.name = $"{name}_{i}_{Path.GetFileNameWithoutExtension(pieces[i])}";
-                piece.transform.localScale = new Vector3(pieceLength / WallPieceLength, 1f, WallThickness / WallPieceThickness);
-                foreach (Collider c in piece.GetComponentsInChildren<Collider>()) c.enabled = false; // the blocker blocks
-            }
-
-            Blocker(name, blockerParent, from, to, at, alongX);
+            if (Application.isBatchMode) return true;
+            var dirty = new List<Scene>();
+            foreach (Scene s in OpenScenes())
+                if (s.isDirty) dirty.Add(s);
+            if (dirty.Count == 0) return true;
+            if (!EditorUtility.DisplayDialog("Rebuild FirstCase Scene",
+                    "An open scene has unsaved changes. Save them before rebuilding?", "Save and rebuild", "Cancel"))
+                return false;
+            return EditorSceneManager.SaveScenes(dirty.ToArray());
         }
 
-        /// <summary>
-        /// A cutaway (low) wall: the generated low KayKit wall, plus an invisible full-height blocker, otherwise the
-        /// agent's step height (0.75 m for Humanoid) lets the NavMesh bake straight over it.
-        /// </summary>
-        private static void LowWall(string name, Transform parent, Transform blockerParent, float from, float to, float at, bool alongX)
-        {
-            int count = Mathf.Max(1, Mathf.RoundToInt((to - from) / WallPieceLength));
-            var pieces = new string[count];
-            for (int i = 0; i < count; i++) pieces[i] = LowWallPrefab;
-            Wall(name, parent, blockerParent, from, to, at, alongX, pieces);
-        }
-
-        /// <summary>Empty parent for one wall segment: centred on it, its local +x running along the wall.</summary>
-        private static Transform Segment(string name, Transform parent, float from, float to, float at, bool alongX)
-        {
-            var segment = new GameObject(name).transform;
-            segment.SetParent(parent, false);
-            Vector3 centre = WallCenter(from, to, at, alongX, 0f);
-            segment.localPosition = new Vector3(centre.x, 0f, centre.z);
-            segment.localRotation = Quaternion.Euler(0f, alongX ? 0f : -90f, 0f); // −90: local +x → world +z
-            return segment;
-        }
-
-        /// <summary>Invisible full-height collider the NavMesh bakes as solid. On Ignore Raycast so clicks go through.</summary>
-        private static void Blocker(string name, Transform parent, float from, float to, float at, bool alongX)
-        {
-            var blocker = new GameObject(name + "_Blocker") { layer = IgnoreRaycastLayer };
-            blocker.transform.SetParent(parent, false);
-            blocker.transform.localPosition = WallCenter(from, to, at, alongX, FullWallHeight);
-            blocker.AddComponent<BoxCollider>().size = WallSize(from, to, alongX, FullWallHeight);
-        }
-
-        private static Vector3 WallCenter(float from, float to, float at, bool alongX, float height)
-        {
-            float mid = (from + to) / 2f;
-            return alongX ? new Vector3(mid, height / 2f, at) : new Vector3(at, height / 2f, mid);
-        }
-
-        private static Vector3 WallSize(float from, float to, bool alongX, float height) =>
-            alongX ? new Vector3(to - from, height, WallThickness) : new Vector3(WallThickness, height, to - from);
-
-        /// <summary>
-        /// The yard is fenced on every side (owner, PR #33): the case is solved here and the player can't walk off. The
-        /// fence runs from the house's back corners round the yard; behind each run is an invisible full-height blocker,
-        /// so the NavMesh ends at the fence with no gaps, and the walkable ground stops there too (see BuildLevel). The
-        /// gate, in line with the front door, is how the investigator came in, and where the case is closed (owner, PR #33):
-        /// its action opens the Close the case panel; Look and Step away never end anything.
-        /// </summary>
-        private static void BuildFence(Transform parent)
-        {
-            float hw = HouseWidth / 2f, back = HouseDepth / 2f;
-            GameObject gate = FenceRun("Fence_South", parent, YardWest, YardEast, YardSouth, alongX: true, gateNear: FrontDoorX);
-            FenceRun("Fence_West", parent, YardSouth, back, YardWest, alongX: false, gateNear: float.NaN);
-            FenceRun("Fence_East", parent, YardSouth, back, YardEast, alongX: false, gateNear: float.NaN);
-            FenceRun("Fence_NorthWest", parent, YardWest, -hw, back, alongX: true, gateNear: float.NaN); // to the house's corner
-            FenceRun("Fence_NorthEast", parent, hw, YardEast, back, alongX: true, gateNear: float.NaN);
-
-            gate.name = "Yard_Gate";
-            AddInteractable(gate, Definition("Yard_Gate"),
-                interactionPoint: new Vector3(gate.transform.position.x, 0f, YardSouth + 1.4f));
-            gate.AddComponent<OpenCloseCaseOnAction>(); // the action opens the Close the case panel
-        }
-
-        /// <summary>One straight run of fence pieces with a blocker behind it. Returns the gate piece, if it has one.</summary>
-        private static GameObject FenceRun(string name, Transform parent, float from, float to, float at, bool alongX, float gateNear)
-        {
-            const float pieceLength = 1.848f; // Prop_Fence at its prefab scale
-            int count = Mathf.Max(1, Mathf.RoundToInt((to - from) / pieceLength));
-            float length = (to - from) / count;
-            int gate = float.IsNaN(gateNear) ? -1 : Mathf.Clamp(Mathf.RoundToInt((gateNear - from) / length - 0.5f), 0, count - 1);
-            GameObject gatePiece = null;
-            for (int i = 0; i < count; i++)
-            {
-                float along = from + length * (i + 0.5f);
-                Vector3 pos = alongX ? new Vector3(along, 0f, at) : new Vector3(at, 0f, along);
-                GameObject piece = Place(i == gate ? "Prop_FenceGate" : "Prop_Fence", parent, pos, yaw: alongX ? 0f : 90f);
-                piece.name = $"{name}_{i}";
-                piece.transform.localScale = new Vector3(length / pieceLength, 1f, 1f);
-                if (i == gate) gatePiece = piece;
-            }
-
-            // Past both ends by a little, so runs and the house's walls overlap at the corners: no gap to slip through.
-            Blocker(name, parent, from - 0.2f, to + 0.2f, at, alongX);
-            return gatePiece;
-        }
-
-        // ---------- Interactables ----------
-
-        /// <summary>
-        /// The case's objects and people. Each is placed here with an InteractionPoint child on open floor; what it is,
-        /// says and grants is its <see cref="InteractableDefinition"/> asset in Data/Interactables (#52).
-        /// Solid things sit under Not Walkable groups in Level so the NavMesh bakes round them; the rug and the chalk
-        /// circle are outside Level so the floor under them stays walkable.
-        /// </summary>
-        private static void BuildInteractables(Transform level, InteractionSettings settings, CaseDefinition caseDef, Materials mats)
-        {
-            Transform props = NotWalkableGroup("Interactables", level);
-            ClueDefinition Clue(string id) => caseDef.FindClue(id)
-                                              ?? throw new InvalidOperationException($"{CasePath} has no clue '{id}'.");
-
-            // Study (x ∈ [-5, 0], z ∈ [-3, 3]). The north wall is full height, so wall-mounted things go there.
-            // The circle under the rug is the centre of the draw: the window plants and the inkstand near it are
-            // withered and tarnished; the plants on the far sill (on the south wall) are untouched.
-            // Owner (PR #33): no pixel-hunting. A surface holding small things is a container: its Look describes it
-            // neutrally and lists what's on it, and each thing is an action of its own after that, ordinary things
-            // included so the list doesn't single out the clue (ordinary ones add nothing to the journal).
-            Interactable desk = MakeInteractable("Study_Desk", props, DeskPosition, Definition("Study_Desk"),
-                interactionPoint: DeskPosition + new Vector3(0f, 0f, -1.25f));
-
-            // Owner (PR #34): at most four things per container. The letters and the candle stub moved from the desk to the
-            // wall shelf beside it (the back window is above the desk), close to the circle too, so they still show the draw.
-            Interactable bookshelf = MakeInteractable("Study_Bookshelf", props, new Vector3(-4.1f, 1.3f, NorthInner - 0.375f),
-                Definition("Study_Bookshelf"),
-                interactionPoint: new Vector3(-3.9f, 0f, 1.0f));
-            var items = new ItemMaterials(); // #8: every thing a container lists has a model (FirstCaseSceneBuilder.Items.cs)
-            // Wall-mounted beside the desk: a board with its books, letters and candle stub, all in view (#8).
-            BuildBookshelf(bookshelf.transform, NorthInner, items);
-            GameObject deskModel = Place("Prop_Desk", desk.transform, Vector3.zero);
-            deskModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f); // the kit's long table is 2.25 m: too big for the study
-            float deskTop = PlaceholderArtBuilder.RendererBounds(deskModel).max.y;
-            GameObject ledger = Place("Prop_Ledger", desk.transform, new Vector3(0.35f, 0f, -0.05f));
-            ledger.transform.localRotation = Quaternion.Euler(0f, 20f, 90f); // lying flat on the desk
-            ledger.transform.localScale = Vector3.one * 1.4f;
-            SitOn(ledger, deskTop, top: false);
-            MarkItem(ledger, "ledger");
-            GameObject inkstand = Place("Prop_Inkstand", desk.transform, new Vector3(-0.45f, 0f, 0.2f));
-            inkstand.name = "Inkstand"; // named in the inkstand clue's affected objects
-            SitOn(inkstand, deskTop, top: false);
-            Paint(inkstand, Tinted(inkstand, "Trace_TarnishedInkstand", new Color(0.42f, 0.38f, 0.24f))); // brass gone dark
-            MarkItem(inkstand, "inkstand_quill");
-            Quill(desk.transform, new Vector3(-0.2f, 0f, 0.15f), items);
-            RestOn(desk.transform.Find("Quill"), deskTop);
-
-            // The heart drops: a model on the desk, reached through the desk's menu ("Look at the bottle"), not an
-            // interactable of their own (owner, PR #33). Clicking the bottle clicks the desk.
-            GameObject bottle = Place("Prop_HeartDrops", desk.transform, Vector3.zero);
-            bottle.name = "HeartDrops";
-            bottle.transform.position = new Vector3(DeskPosition.x + 0.65f, deskTop, DeskPosition.z - 0.3f);
-            MarkItem(bottle, "bottle");
-
-            Interactable clock = MakeInteractable("Study_Clock", props, new Vector3(-2.95f, 0f, NorthInner), // between the shelf and the window
-                Definition("Study_Clock"),
-                interactionPoint: new Vector3(-3.0f, 0f, 1.0f));
-            GameObject clockModel = Place("Prop_WallClock", clock.transform, Vector3.zero); // hangs 1.8 m up, face toward −z
-            BuildClockFace(clock.transform, PlaceholderArtBuilder.RendererBounds(clockModel), mats, StoppedAt(Clue("stopped_clock")));
-
-            // The window is the second of four pieces in the north wall: centred at x = −5.2 + 1.5 × 2.6.
-            float windowX = -HouseWidth / 2f - WallThickness / 2f + 1.5f * (HouseWidth + WallThickness) / 4f;
-            Interactable plants = MakeInteractable("Study_BackSill", props, new Vector3(windowX, WindowSillHeight(), HouseDepth / 2f),
-                Definition("Study_BackSill"),
-                interactionPoint: new Vector3(windowX + 0.3f, 0f, 1.0f)); // the desk stands under the window
-            // The back sill's herbs are withered: the same pots as the front sill's, their greens turned a dry brown.
-            Material withered = Withered(LoadPrefab($"{PropPrefabs}/Prop_PlantPot_Small.prefab"), "Trace_WitheredHerbs");
-            SillRow(plants.transform, withered, sill => WaterJug(sill, items));
-
-            // The front sill (the gate's side), on top of the low south wall between the front door and the kitchen: the
-            // player compares. Named by where it is in the house, never by what it means (owner, PR #34).
-            Interactable frontSill = MakeInteractable("Study_FrontSill", props,
-                new Vector3(FrontSillX, PlaceholderArtBuilder.LowWallHeight, -HouseDepth / 2f),
-                Definition("Study_FrontSill"),
-                interactionPoint: new Vector3(FrontSillX, 0f, -2.1f));
-            SillRow(frontSill.transform, null, sill => WoodenBird(sill, items));
-            // Owner (PR #20): it can also be looked at from the yard, through the window. An explicit second point, not a
-            // fallback: the player uses whichever of the two is the shorter walk.
-            AddExtraInteractionPoint(frontSill, "InteractionPoint_Outside", new Vector3(FrontSillX, 0f, -3.9f));
-
-            Interactable sideTable = MakeInteractable("Study_SideTable", props, new Vector3(-4.35f, 0f, -0.6f),
-                Definition("Study_SideTable"),
-                interactionPoint: new Vector3(-3.4f, 0f, -0.6f));
-            GameObject table = Place("Prop_SideTable", sideTable.transform, Vector3.zero);
-            GameObject brush = Hairbrush(sideTable.transform, items); // #8: the size of the things beside it (was the kit's cutting board)
-            table.transform.localScale = new Vector3(1.3f, 1f, 1.2f); // room for three things side by side (#8)
-            Bounds tableBounds = PlaceholderArtBuilder.RendererBounds(table);
-            float tableTop = tableBounds.max.y;
-            // #8: the three things side by side along the table's long side, none hiding another from the camera.
-            bool alongZ = tableBounds.size.z >= tableBounds.size.x;
-            Vector3 Slot(float f) => alongZ
-                ? new Vector3(tableBounds.center.x, 0f, tableBounds.center.z + f * tableBounds.extents.z)
-                : new Vector3(tableBounds.center.x + f * tableBounds.extents.x, 0f, tableBounds.center.z);
-            void CentreOn(GameObject go, Vector3 slot)
-            {
-                Bounds b = PlaceholderArtBuilder.RendererBounds(go);
-                go.transform.position += new Vector3(slot.x - b.center.x, 0f, slot.z - b.center.z);
-                SitOn(go, tableTop, top: false);
-            }
-
-            CentreOn(brush, Slot(0f));
-            Handkerchief(sideTable.transform, Vector3.zero, items);
-            CentreOn(sideTable.transform.Find("Item_handkerchief").gameObject, Slot(0.62f));
-            GameObject prayerBook = Place("Prop_Ledger", sideTable.transform, Vector3.zero);
-            prayerBook.name = "PrayerBook";
-            prayerBook.transform.localRotation = Quaternion.Euler(0f, -10f, 90f); // lying flat, like the ledger
-            prayerBook.transform.localScale = Vector3.one * 0.65f; // small: a prayer book, not a ledger
-            Paint(prayerBook, Tinted(prayerBook, "Item_PrayerBook", new Color(0.5f, 0.22f, 0.2f))); // a dark cover, not the ledger's
-            CentreOn(prayerBook, Slot(-0.62f));
-            MarkItem(prayerBook, "book");
-
-            // The rug lies over the circle (#30). Looking at it shows it askew, with powder at its edge. Presenting "The rug"
-            // or "The dust on Hollen's boots" to it unlocks "Lift the rug", which folds it back (towards the door) and
-            // reveals the circle: the only way to find it.
-            var walkableProps = new GameObject("WalkableInteractables").transform; // outside Level: not baked
-            Interactable rug = MakeInteractable("Study_Rug", walkableProps, ChalkCircleCentre + new Vector3(-0.1f, 0f, -0.05f), // over the circle, slightly askew
-                Definition("Study_Rug"),
-                interactionPoint: ChalkCircleCentre + new Vector3(0f, 0f, -1.6f));
-            GameObject rugModel = Place("Prop_Rug", rug.transform, new Vector3(0f, 0.01f, 0f));
-            rugModel.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
-
-            Interactable circle = MakeInteractable("Study_ChalkCircle", walkableProps, ChalkCircleCentre,
-                Definition("Study_ChalkCircle"),
-                interactionPoint: ChalkCircleCentre + new Vector3(0f, 0f, -1.0f));
-            BuildChalkCircle(circle.transform, mats);
-            circle.gameObject.SetActive(false);
-
-            float rugDepth = PlaceholderArtBuilder.RendererBounds(rugModel).size.z;
-            const float foldedScale = 0.45f;
-            float circleSouth = ChalkCircleCentre.z - ChalkCircleRadius - 0.05f;
-            var reveal = rug.gameObject.AddComponent<RevealOnAction>();
-            var so = new SerializedObject(reveal);
-            SerializedProperty list = so.FindProperty("_reveal");
-            list.arraySize = 1;
-            list.GetArrayElementAtIndex(0).objectReferenceValue = circle.gameObject;
-            so.FindProperty("_move").objectReferenceValue = rugModel.transform;
-            // Folded rug: its north edge just south of the circle, a bit thicker.
-            float foldedCentreZ = circleSouth - rugDepth * foldedScale / 2f - rug.transform.position.z;
-            so.FindProperty("_movedLocalPosition").vector3Value = new Vector3(0f, 0.02f, foldedCentreZ);
-            so.FindProperty("_movedLocalScale").vector3Value = new Vector3(0.8f, 2f, 0.8f * foldedScale);
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            // Kitchen: the wall shelves, with the one shelf of bread and herbs the memory-wipe scroll drew on.
-            Interactable shelf = MakeInteractable("Kitchen_Shelf", props, new Vector3(1.4f, 0f, NorthInner - 0.5625f),
-                Definition("Kitchen_Shelf"),
-                interactionPoint: new Vector3(1.4f, 0f, 1.3f));
-            GameObject shelves = Place("Prop_KitchenShelves", shelf.transform, Vector3.zero); // wall-mounted
-            Vector3 shelfLine = shelf.transform.position + new Vector3(0f, 0f, 0.375f);
-            float shelfY = ClosestSurface(shelves, shelfLine, 1.1f);
-            GameObject bread = Place("Prop_Bread", shelf.transform, new Vector3(-0.4f, 0f, 0.375f));
-            bread.name = "Bread";
-            FitOnShelf(bread, shelves, shelfY);
-            Paint(bread, Tinted(bread, "Trace_MouldyBread", new Color(0.62f, 0.74f, 0.56f))); // furred grey-green
-            MouldOn(bread, items);
-            MarkItem(bread, "bread");
-            GameObject herbs = Place("Prop_Herbs", shelf.transform, new Vector3(0.3f, 0f, 0.375f), yaw: 60f);
-            herbs.name = "Herbs";
-            FitOnShelf(herbs, shelves, shelfY);
-            Paint(herbs, Withered(herbs, "Trace_DriedHerbs")); // dried to dust
-            MarkItem(herbs, "herbs");
-            // The salt crock and the jars stand on the other board: the draw took from the one shelf of bread and herbs.
-            float upperY = ClosestSurface(shelves, shelfLine, shelfY + 0.6f);
-            if (Mathf.Abs(upperY - shelfY) < 0.2f)
-                throw new InvalidOperationException($"Prop_KitchenShelves has no second board above {shelfY:0.00}.");
-            SaltCrock(shelf.transform, new Vector3(-0.35f, 0f, 0.375f), items);
-            FitOnShelf(shelf.transform.Find("Item_salt").gameObject, shelves, upperY);
-            Jars(shelf.transform, new Vector3(0.25f, 0f, 0.375f), items);
-            FitOnShelf(shelf.transform.Find("Item_jars").gameObject, shelves, upperY);
-
-            // Yard.
-            Interactable brazier = MakeInteractable("Yard_Brazier", props, new Vector3(-7f, 0f, -5f),
-                Definition("Yard_Brazier"),
-                interactionPoint: new Vector3(-6f, 0f, -5.6f));
-            Place("Prop_Brazier", brazier.transform, Vector3.zero);
-            // Half-burnt sheets sticking out of the pot, above the flames.
-            Place("Prop_Papers", brazier.transform, new Vector3(0.08f, 0.62f, -0.02f)).transform.localRotation = Quaternion.Euler(-35f, 20f, 10f);
-            Place("Prop_Papers", brazier.transform, new Vector3(-0.1f, 0.6f, 0.06f)).transform.localRotation = Quaternion.Euler(40f, 110f, -15f);
-
-            // People, facing into the space they stand in.
-            Transform npcs = NotWalkableGroup("NPCs", level);
-            Npc("NPC_Mira", npcs, new Vector3(3.9f, 0f, 0.6f), yaw: 250f, settings,
-                Definition("NPC_Mira"),
-                interactionPoint: new Vector3(2.7f, 0f, 1f));
-            Npc("NPC_Hollen", npcs, new Vector3(-8f, 0f, -7.5f), yaw: 120f, settings, // watching the path from the gate
-                Definition("NPC_Hollen"),
-                interactionPoint: new Vector3(-6.9f, 0f, -6.9f));
-        }
-
-        /// <summary>
-        /// Puts <paramref name="item"/> on a shelf of <paramref name="shelves"/> at height <paramref name="shelfY"/>,
-        /// scaled down to the shelf's depth if needed and kept behind its front edge. Nothing may hang over the front:
-        /// it would carve the NavMesh in front of the shelf (PR #22's doorway test walks right past it).
-        /// </summary>
-        private static void FitOnShelf(GameObject item, GameObject shelves, float shelfY)
-        {
-            Bounds shelf = PlaceholderArtBuilder.RendererBounds(shelves);
-            Bounds b = SolidBounds(item);
-            float depth = shelf.size.z * 0.9f;
-            if (b.size.z > depth) item.transform.localScale *= depth / b.size.z;
-            b = SolidBounds(item);
-            item.transform.position += Vector3.forward * (shelf.center.z - b.center.z); // centred in depth
-            SitOn(item, shelfY, top: false);
-        }
-        /// <summary>Renderers and colliders together: a rotated box collider reaches further than its mesh, and the bake uses colliders.</summary>
-        private static Bounds SolidBounds(GameObject go)
-        {
-            Bounds b = PlaceholderArtBuilder.RendererBounds(go);
-            Physics.SyncTransforms();
-            foreach (Collider c in go.GetComponentsInChildren<Collider>()) b.Encapsulate(c.bounds);
-            return b;
-        }
+        // ---------- Clock face ----------
 
         /// <summary>The clock's stop time, read from the clue's fact ("H:MM") so the face and the texts share one value.</summary>
         private static (int Hour, int Minute) StoppedAt(ClueDefinition clock)
@@ -594,10 +194,50 @@ namespace RpgGame.Editor
 
             for (int h = 0; h < 12; h += 3)
                 ClockPiece($"Mark_{(h == 0 ? 12 : h)}", clock, centre, h * 30f, radius * 0.78f, radius * 0.14f, 0.03f, mats.ClockHand);
-            float minuteAngle = time.Minute * 6f;
-            float hourAngle = (time.Hour % 12 + time.Minute / 60f) * 30f;
-            ClockPiece("HourHand", clock, centre, hourAngle, radius * 0.27f, radius * 0.54f, 0.04f, mats.ClockHand);
-            ClockPiece("MinuteHand", clock, centre, minuteAngle, radius * 0.37f, radius * 0.74f, 0.025f, mats.ClockHand);
+            (float hourAngle, float minuteAngle) = HandAngles(time);
+            ClockPiece(HourHand, clock, centre, hourAngle, radius * 0.27f, radius * 0.54f, 0.04f, mats.ClockHand);
+            ClockPiece(MinuteHand, clock, centre, minuteAngle, radius * 0.37f, radius * 0.74f, 0.025f, mats.ClockHand);
+        }
+
+        public const string HourHand = "HourHand", MinuteHand = "MinuteHand";
+        /// <summary>The clue whose stop time the clock face shows; the face is drawn on the object that grants it.</summary>
+        public const string StoppedClockClue = "stopped_clock";
+        private const string ClockModel = "Prop_WallClock";
+
+        /// <summary>Degrees clockwise from 12 for the hour and minute hands at the clue's stop time.</summary>
+        public static (float Hour, float Minute) HandAngles(ClueDefinition stoppedClock) => HandAngles(StoppedAt(stoppedClock));
+
+        private static (float Hour, float Minute) HandAngles((int Hour, int Minute) time) =>
+            ((time.Hour % 12 + time.Minute / 60f) * 30f, time.Minute * 6f);
+
+        /// <summary>
+        /// The clock face is derived from the case data, so it is generated even though the clock itself is the scene's:
+        /// the marks and hands on the object that grants the stopped-clock clue are replaced, wherever it hangs.
+        /// </summary>
+        private static void RedrawClockFace(CaseDefinition caseDef, Materials mats)
+        {
+            ClueDefinition clue = caseDef.FindClue(StoppedClockClue)
+                                  ?? throw new InvalidOperationException($"{CasePath} has no clue '{StoppedClockClue}'.");
+            Transform clock = ClockOf(clue)
+                              ?? throw new InvalidOperationException($"No object in the scene grants '{StoppedClockClue}'.");
+            Transform model = clock.Find(ClockModel)
+                              ?? throw new InvalidOperationException($"{clock.name} has no {ClockModel} model to draw the face on.");
+            for (int i = clock.childCount - 1; i >= 0; i--)
+            {
+                Transform piece = clock.GetChild(i);
+                if (piece.name.StartsWith("Mark_") || piece.name == HourHand || piece.name == MinuteHand)
+                    Object.DestroyImmediate(piece.gameObject);
+            }
+            BuildClockFace(clock, PlaceholderArtBuilder.RendererBounds(model.gameObject), mats, StoppedAt(clue));
+        }
+
+        /// <summary>The object in the open scene whose definition grants <paramref name="clue"/>.</summary>
+        public static Transform ClockOf(ClueDefinition clue)
+        {
+            foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (it.Definition != null && it.Definition.Clues != null && Array.IndexOf(it.Definition.Clues, clue) >= 0)
+                    return it.transform;
+            return null;
         }
 
         /// <summary>A thin bar on the clock face, <paramref name="angle"/> degrees clockwise from 12, centred <paramref name="distance"/> out.</summary>
@@ -611,262 +251,6 @@ namespace RpgGame.Editor
             Object.DestroyImmediate(bar.GetComponent<Collider>()); // the plate's collider is what gets clicked
         }
 
-        /// <summary>The circle's flat chalk lines and a thin collider to click it by. Starts hidden under the rug.</summary>
-        private static void BuildChalkCircle(Transform root, Materials mats)
-        {
-            var chalk = new GameObject("Chalk");
-            chalk.transform.SetParent(root, false);
-            chalk.transform.localPosition = new Vector3(0f, FloorTop + 0.006f, 0f); // just above the floorboards
-            chalk.AddComponent<MeshFilter>().sharedMesh = GetOrCreateChalkCircleMesh();
-            var r = chalk.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mats.Chalk;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-
-            var box = chalk.AddComponent<BoxCollider>();
-            box.center = Vector3.zero;
-            box.size = new Vector3(ChalkCircleRadius * 2f, 0.02f, ChalkCircleRadius * 2f);
-        }
-
-        /// <summary>
-        /// Two rings with a five-pointed star inside and ticks between them: reads as a drawn diagram from the
-        /// isometric camera. Flat, facing up. Regenerated on every build (same asset, so its GUID stays).
-        /// </summary>
-        private static Mesh GetOrCreateChalkCircleMesh()
-        {
-            var verts = new System.Collections.Generic.List<Vector3>();
-            var tris = new System.Collections.Generic.List<int>();
-            const float line = 0.04f;
-
-            void Strip(Vector3 a, Vector3 b)
-            {
-                Vector3 side = Vector3.Cross(Vector3.up, (b - a).normalized) * (line / 2f);
-                int start = verts.Count;
-                verts.Add(a - side);
-                verts.Add(a + side);
-                verts.Add(b + side);
-                verts.Add(b - side);
-                // Both windings, so it shows whichever way the cross product turned out.
-                tris.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
-                tris.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
-            }
-
-            Vector3 OnCircle(float angle, float radius) => new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-
-            void Ring(float radius, int segments)
-            {
-                for (int i = 0; i < segments; i++)
-                    Strip(OnCircle(i * Mathf.PI * 2f / segments, radius), OnCircle((i + 1) * Mathf.PI * 2f / segments, radius));
-            }
-
-            float outer = ChalkCircleRadius - line, inner = ChalkCircleRadius * 0.78f;
-            Ring(outer, 48);
-            Ring(inner, 40);
-            for (int i = 0; i < 5; i++) // star: join every second of five points on the inner ring
-                Strip(OnCircle(Mathf.PI / 2f + i * Mathf.PI * 0.4f, inner), OnCircle(Mathf.PI / 2f + (i + 2) * Mathf.PI * 0.4f, inner));
-            for (int i = 0; i < 12; i++) // ticks between the rings
-                Strip(OnCircle(i * Mathf.PI / 6f, inner + line), OnCircle(i * Mathf.PI / 6f, outer - line));
-
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ChalkCircleMeshPath);
-            bool created = mesh == null;
-            if (created) mesh = new Mesh { name = "ChalkCircle" };
-            mesh.Clear();
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            var normals = new Vector3[verts.Count];
-            for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
-            mesh.normals = normals;
-            mesh.RecalculateBounds();
-            if (created) AssetDatabase.CreateAsset(mesh, ChalkCircleMeshPath);
-            else EditorUtility.SetDirty(mesh);
-            return mesh;
-        }
-
-        /// <summary>
-        /// Heights of the upward faces under a vertical line at <paramref name="worldXZ"/> through <paramref name="go"/>'s
-        /// meshes; returns the one closest to <paramref name="preferredY"/>. For putting things on a shelf.
-        /// </summary>
-        private static float ClosestSurface(GameObject go, Vector3 worldXZ, float preferredY)
-        {
-            var added = new System.Collections.Generic.List<MeshCollider>();
-            try
-            {
-                foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>())
-                {
-                    var c = f.gameObject.AddComponent<MeshCollider>();
-                    c.sharedMesh = f.sharedMesh;
-                    added.Add(c);
-                }
-
-                Physics.SyncTransforms();
-                float best = float.NaN;
-                foreach (MeshCollider c in added)
-                {
-                    var ray = new Ray(new Vector3(worldXZ.x, FullWallHeight + 1f, worldXZ.z), Vector3.down);
-                    for (int i = 0; i < 32 && c.Raycast(ray, out RaycastHit hit, 10f); i++)
-                    {
-                        if (hit.normal.y > 0.7f && (float.IsNaN(best) || Mathf.Abs(hit.point.y - preferredY) < Mathf.Abs(best - preferredY)))
-                            best = hit.point.y;
-                        ray.origin = hit.point + Vector3.down * 0.005f;
-                    }
-                }
-
-                if (float.IsNaN(best)) throw new InvalidOperationException($"No surface found in '{go.name}' at {worldXZ}.");
-                return best;
-            }
-            finally
-            {
-                foreach (MeshCollider c in added) Object.DestroyImmediate(c);
-            }
-        }
-
-        /// <summary>An NPC from its character prefab. Its capsule collider is what the pointer hits and the NavMesh bakes round.</summary>
-        private static void Npc(string name, Transform parent, Vector3 position, float yaw, InteractionSettings settings,
-                                InteractableDefinition definition, Vector3 interactionPoint)
-        {
-            GameObject npc = Instantiate($"{Prefabs}/{name}.prefab", parent, position);
-            npc.name = name;
-            npc.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            // They stand still in the MVP. An enabled agent would sit in the hole its own collider carves in the NavMesh.
-            npc.GetComponent<NavMeshAgent>().enabled = false;
-            AddInteractable(npc, definition, interactionPoint);
-            SetRef(npc.AddComponent<NpcFacing>(), "_settings", settings); // turns to the player while talking
-        }
-
-        /// <summary>Unscaled root with the <see cref="Interactable"/>; models go in children.</summary>
-        private static Interactable MakeInteractable(string name, Transform parent, Vector3 position,
-                                                     InteractableDefinition definition, Vector3 interactionPoint)
-        {
-            var root = new GameObject(name);
-            root.transform.SetParent(parent, false);
-            root.transform.position = position;
-            return AddInteractable(root, definition, interactionPoint);
-        }
-
-        private static Interactable AddInteractable(GameObject root, InteractableDefinition definition, Vector3 interactionPoint)
-        {
-            var interactable = root.AddComponent<Interactable>();
-            var point = new GameObject("InteractionPoint").transform;
-            point.SetParent(root.transform, false);
-            point.position = interactionPoint;
-
-            SetRef(interactable, "_definition", definition);
-            SetRef(interactable, "_interactionPoint", point);
-            return interactable;
-        }
-
-        /// <summary>Another explicit place the object can be used from (e.g. outside under a window).</summary>
-        private static void AddExtraInteractionPoint(Interactable interactable, string name, Vector3 position)
-        {
-            var point = new GameObject(name).transform;
-            point.SetParent(interactable.transform, false);
-            point.position = position;
-            var so = new SerializedObject(interactable);
-            SerializedProperty list = so.FindProperty("_extraInteractionPoints");
-            list.arraySize++;
-            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = point;
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>
-        /// The definition asset for one object. Its content (name, texts, actions, clues, dialogue node) lives only in
-        /// that asset, edited by hand; the builder only reads it (rules C3, S3; #52). A missing asset stops the build.
-        /// </summary>
-        public static InteractableDefinition Definition(string file)
-        {
-            string path = $"{InteractablesFolder}/{file}.asset";
-            return AssetDatabase.LoadAssetAtPath<InteractableDefinition>(path)
-                   ?? throw new InvalidOperationException(
-                       $"Interactable asset '{path}' is missing. Object content lives only in {InteractablesFolder}: " +
-                       "restore it from git or create it there by hand (Create > RpgGame > Interactable).");
-        }
-
-        /// <summary>
-        /// Height of the window's sill, read from the mesh: drop a ray down the middle of a window piece and take
-        /// the lowest upward face above knee height (lower ones are the stones at the wall's foot).
-        /// </summary>
-        private static float WindowSillHeight()
-        {
-            var probe = (GameObject)PrefabUtility.InstantiatePrefab(LoadPrefab(WindowPrefab));
-            try
-            {
-                MeshFilter filter = probe.GetComponentInChildren<MeshFilter>();
-                var collider = filter.gameObject.AddComponent<MeshCollider>();
-                collider.sharedMesh = filter.sharedMesh;
-                Physics.SyncTransforms();
-
-                float sill = float.NaN;
-                var ray = new Ray(new Vector3(0f, FullWallHeight + 1f, 0f), Vector3.down);
-                for (int i = 0; i < 32 && collider.Raycast(ray, out RaycastHit hit, 10f); i++)
-                {
-                    if (hit.point.y > 0.4f) sill = hit.point.y;
-                    ray.origin = hit.point + Vector3.down * 0.005f;
-                }
-
-                if (float.IsNaN(sill)) throw new InvalidOperationException("Couldn't find the window sill in House_WallWindow.");
-                return sill;
-            }
-            finally
-            {
-                Object.DestroyImmediate(probe);
-            }
-        }
-
-        /// <summary>Group whose whole hierarchy bakes as Not Walkable, so nothing can be stood on or stepped over.</summary>
-        private static Transform NotWalkableGroup(string name, Transform parent)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var modifier = go.AddComponent<NavMeshModifier>();
-            modifier.overrideArea = true;
-            modifier.area = NotWalkableArea;
-            modifier.applyToChildren = true;
-            return go.transform;
-        }
-
-        // ---------- Prefab placement ----------
-
-        private static GameObject LoadPrefab(string path) =>
-            AssetDatabase.LoadAssetAtPath<GameObject>(path)
-            ?? throw new InvalidOperationException($"Missing prefab {path}. Run RpgGame → Rebuild Placeholder Art Prefabs.");
-
-        private static GameObject Instantiate(string path, Transform parent, Vector3 localPosition)
-        {
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(LoadPrefab(path), parent);
-            go.transform.localPosition = localPosition;
-            return go;
-        }
-
-        /// <summary>A prop prefab from Prefabs/Props by name.</summary>
-        private static GameObject Place(string prop, Transform parent, Vector3 localPosition, float yaw = 0f)
-        {
-            GameObject go = Instantiate($"{PropPrefabs}/{prop}.prefab", parent, localPosition);
-            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            return go;
-        }
-
-        /// <summary>Moves <paramref name="go"/> vertically so its visible bottom (or top) is at world height <paramref name="y"/>.</summary>
-        private static void SitOn(GameObject go, float y, bool top)
-        {
-            Bounds b = PlaceholderArtBuilder.RendererBounds(go);
-            go.transform.position += Vector3.up * (y - (top ? b.max.y : b.min.y));
-        }
-
-        /// <summary>The scene's layout assumes these piece sizes; fail loudly if the kit or its import scale changes.</summary>
-        private static void CheckPieceSize(string path, float x, float y, float z)
-        {
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(LoadPrefab(path));
-            try
-            {
-                Vector3 size = PlaceholderArtBuilder.RendererBounds(go).size;
-                bool ok = Mathf.Abs(size.x - x) < 0.05f && Mathf.Abs(size.z - z) < 0.05f && (float.IsNaN(y) || Mathf.Abs(size.y - y) < 0.05f);
-                if (!ok) throw new InvalidOperationException($"{path} is {size}, the layout expects ({x}, {y}, {z}).");
-            }
-            finally
-            {
-                Object.DestroyImmediate(go);
-            }
-        }
-
         private static GameObject Box(string name, Transform parent, Vector3 position, Vector3 size, Material mat)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -878,117 +262,18 @@ namespace RpgGame.Editor
             return go;
         }
 
-        private static void BuildRoof(Materials mats)
-        {
-            // Outside "Level" so it is not baked into the NavMesh.
-            var interior = new GameObject("House_Interior");
-            interior.layer = IgnoreRaycastLayer;
-            var trigger = interior.AddComponent<BoxCollider>();
-            trigger.isTrigger = true;
-            trigger.center = new Vector3(0f, 1.2f, 0f);
-            trigger.size = new Vector3(HouseWidth - WallThickness, 2.4f, HouseDepth - WallThickness);
-
-            GameObject roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            roof.name = "Roof";
-            Object.DestroyImmediate(roof.GetComponent<Collider>()); // never block click raycasts
-            roof.transform.SetParent(interior.transform, false);
-            roof.transform.localPosition = new Vector3(0f, FullWallHeight + 0.1f, 0f);
-            roof.transform.localScale = new Vector3(HouseWidth + 0.6f, 0.2f, HouseDepth + 0.6f);
-            var roofRenderer = roof.GetComponent<Renderer>();
-            roofRenderer.sharedMaterial = mats.Roof;
-
-            var hider = interior.AddComponent<RoofHider>();
-            var so = new SerializedObject(hider);
-            SerializedProperty list = so.FindProperty("_roofRenderers");
-            list.arraySize = 1;
-            list.GetArrayElementAtIndex(0).objectReferenceValue = roofRenderer;
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        // ---------- Player, marker, camera ----------
-
-        private static ClickMarker BuildClickMarker(Materials mats)
-        {
-            var root = new GameObject("ClickMarker");
-            GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            disc.name = "Visual";
-            Object.DestroyImmediate(disc.GetComponent<Collider>());
-            disc.layer = IgnoreRaycastLayer;
-            disc.transform.SetParent(root.transform, false);
-            disc.transform.localScale = new Vector3(0.5f, 0.01f, 0.5f);
-            var r = disc.GetComponent<Renderer>();
-            r.sharedMaterial = mats.Marker;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-
-            var marker = root.AddComponent<ClickMarker>();
-            SetRef(marker, "_visual", r);
-            return marker;
-        }
-
-        /// <summary>
-        /// The Player prefab (model, NavMeshAgent, run/idle animation, kinematic body, Ignore Raycast layer)
-        /// plus the scene-specific movement components.
-        /// </summary>
-        private static GameObject BuildPlayer(MovementSettings movement, InputActionAsset actions, ClickMarker marker)
-        {
-            GameObject player = Instantiate($"{Prefabs}/Player.prefab", null, PlayerStart);
-            player.name = "Player";
-
-            var mover = player.AddComponent<PlayerMover>();
-            SetRef(mover, "_settings", movement);
-
-            var input = player.AddComponent<ClickToMoveInput>();
-            SetRef(input, "_actions", actions);
-            SetRef(input, "_mover", mover);
-            SetRef(input, "_marker", marker);
-            return player;
-        }
-
-        private static Camera BuildCamera(Transform target, InputActionAsset actions, ClickToMoveInput input)
-        {
-            Camera main = Camera.main ?? throw new InvalidOperationException("Default scene has no Main Camera.");
-            main.orthographic = true;
-            main.orthographicSize = StartOrthoSize;
-            main.gameObject.AddComponent<CinemachineBrain>();
-            SetRef(input, "_camera", main);
-
-            Quaternion rotation = IsometricView.Rotation(CameraPitch, CameraYaw);
-            Vector3 offset = IsometricView.FollowOffset(CameraPitch, CameraYaw, CameraDistance);
-
-            var go = new GameObject("IsoCamera");
-            go.transform.SetPositionAndRotation(target.position + offset, rotation);
-
-            var cam = go.AddComponent<CinemachineCamera>();
-            LensSettings lens = LensSettings.Default;
-            lens.ModeOverride = LensSettings.OverrideModes.Orthographic;
-            lens.OrthographicSize = StartOrthoSize;
-            lens.NearClipPlane = 0.1f;
-            lens.FarClipPlane = 200f;
-            cam.Lens = lens;
-            cam.Follow = target;
-
-            // No rotation-control component: the camera keeps its fixed isometric rotation.
-            var follow = go.AddComponent<CinemachineFollow>();
-            follow.FollowOffset = offset;
-            TrackerSettings tracker = TrackerSettings.Default;
-            tracker.BindingMode = BindingMode.WorldSpace;
-            tracker.PositionDamping = new Vector3(0.6f, 0.6f, 0.6f);
-            follow.TrackerSettings = tracker;
-
-            var zoom = go.AddComponent<CameraZoom>();
-            SetRef(zoom, "_actions", actions);
-
-            main.transform.SetPositionAndRotation(go.transform.position, rotation);
-            return main;
-        }
 
         // ---------- Interaction: player components and UI ----------
 
-        private static void AddPlayerInteraction(GameObject player, InputActionAsset actions, InteractionSettings settings,
-                                                 InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner,
-                                                 CaseDialogue dialogue)
+        /// <summary>
+        /// The Player is the scene's own; its interaction components are kept (values set on them by hand stay) and only
+        /// their references to the rebuilt objects are set again. A component missing from the Player is added.
+        /// </summary>
+        private static void ConnectPlayer(GameObject player, InputActionAsset actions, InteractionSettings settings,
+                                          InteractionUi ui, ClickMarker marker, Camera cam, CaseRunner runner,
+                                          CaseDialogue dialogue)
         {
-            var interactor = player.AddComponent<PlayerInteractor>();
+            var interactor = Ensure<PlayerInteractor>(player);
             SetRef(interactor, "_actions", actions);
             SetRef(interactor, "_mover", player.GetComponent<PlayerMover>());
             SetRef(interactor, "_settings", settings);
@@ -1000,7 +285,7 @@ namespace RpgGame.Editor
             // Presenting to objects (#30): a journal entry dropped on the action menu goes to the open object.
             SetRef(ui.GetComponentInChildren<PresentDropTarget>(true), "_ui", interactor);
 
-            var hover = player.AddComponent<InteractionHover>();
+            var hover = Ensure<InteractionHover>(player);
             SetRef(hover, "_actions", actions);
             SetRef(hover, "_camera", cam);
             SetRef(hover, "_settings", settings);
@@ -2061,26 +1346,17 @@ namespace RpgGame.Editor
 
         // ---------- NavMesh ----------
 
-        private static void BakeNavMesh(NavMeshSurface surface)
+        private static void BakeNavMesh(NavMeshSurface surface, string path)
         {
             surface.BuildNavMesh();
             if (surface.navMeshData == null) throw new InvalidOperationException("NavMesh bake produced no data.");
 
-            if (AssetDatabase.LoadAssetAtPath<NavMeshData>(NavMeshPath) != null) AssetDatabase.DeleteAsset(NavMeshPath);
-            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+            if (AssetDatabase.LoadAssetAtPath<NavMeshData>(path) != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(surface.navMeshData, path);
             EditorUtility.SetDirty(surface);
         }
 
         // ---------- Assets ----------
-
-        private static MovementSettings GetOrCreateMovementSettings()
-        {
-            var existing = AssetDatabase.LoadAssetAtPath<MovementSettings>(MovementSettingsPath);
-            if (existing != null) return existing; // keep designer-tuned values
-            var created = ScriptableObject.CreateInstance<MovementSettings>();
-            AssetDatabase.CreateAsset(created, MovementSettingsPath);
-            return created;
-        }
 
         private static PlayerSkillsDefinition GetOrCreatePlayerSkills()
         {
@@ -2135,30 +1411,6 @@ namespace RpgGame.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(HoverCursorPath);
         }
 
-        private sealed class Materials
-        {
-            // Everything else is KayKit art; these have no kit equivalent.
-            public readonly Material Grass = Get("Grass", new Color(0.36f, 0.52f, 0.30f));
-            public readonly Material Roof = Get("Roof", new Color(0.55f, 0.25f, 0.20f));
-            public readonly Material Marker = Get("Marker", new Color(1.00f, 0.85f, 0.20f));
-            public readonly Material Chalk = Get("Chalk", new Color(0.90f, 0.90f, 0.86f));
-            public readonly Material ClockHand = Get("ClockHand", new Color(0.12f, 0.10f, 0.08f));
-
-            private static Material Get(string name, Color color)
-            {
-                string path = $"{MaterialsFolder}/M_{name}.mat";
-                var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (existing != null) return existing;
-
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit")
-                                ?? throw new InvalidOperationException("URP Lit shader not found.");
-                var mat = new Material(shader) { name = $"M_{name}" };
-                mat.SetColor("_BaseColor", color);
-                AssetDatabase.CreateAsset(mat, path);
-                return mat;
-            }
-        }
-
         // ---------- Helpers ----------
 
         private static void SetRef(Object component, string property, Object value)
@@ -2170,6 +1422,12 @@ namespace RpgGame.Editor
                                    ?? throw new InvalidOperationException($"{component.GetType().Name} has no '{property}'.");
             p.objectReferenceValue = value;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static T Ensure<T>(GameObject go) where T : Component
+        {
+            var existing = go.GetComponent<T>();
+            return existing != null ? existing : go.AddComponent<T>();
         }
 
         private static void EnsureFolder(string path)
