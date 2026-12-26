@@ -118,7 +118,8 @@ flowchart TB
 - Content facts (where a clue's object stands, the clock's time) belong in the content data, not in the builder (C3).
   A builder never seeds content either: it only reads data. Text it writes "the first time" is a second copy nobody
   reads.
-- Checked by: the builders, and `DialogueUi`'s warning when the scene is out of date.
+- Checked by: the builders, and `DialogueUi`'s warning when the scene is out of date. `SceneBuilderContentTests` fails
+  when an object's text (from `Data/Interactables`) is written in `FirstCaseSceneBuilder` (#52).
 
 **S4. Every kind of document has one home.**
 - DESIGN.md: what the game is, and the owner's decisions, each with a short name.
