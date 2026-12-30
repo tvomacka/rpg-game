@@ -1,4 +1,4 @@
-# Main plot: outline (draft 2)
+# Main plot: outline
 
 **Spoilers for the whole game.** The plot is the owner's (December 2026, #79). Lines marked *Suggestion* are DesignerConsultant's and not decided. Nobody has a name yet.
 
@@ -41,17 +41,16 @@ The older investigator is found early, because he was never hiding. The truth co
 1. **Loyal to the king.** The main character is given their father's lands. They may take a lesser reward to have their father spared and sent into exile.
 2. **Loyal to the father.** The king is overthrown, and the main character becomes the new director of the academy once it is rebuilt.
 3. **Playing them both.** The main character becomes the new king.
+4. **Telling the whole truth.** The main character exposes the king, the father and the director, and gets no reward.
 
 - *Suggestion:* each ending has a price the player sees. Under the old king the land keeps dying. The father's throne was bought with murders. The third way uses the director's own methods.
-- *Suggestion:* a fourth ending, telling the whole truth about everyone, with no reward.
 
 ## Still open
 1. What happens to the director in each ending?
-2. Is there a fourth ending?
-3. How can a bastard claim the throne in the third ending?
-4. Who was killed in act two, by whom, and which clues point each way?
-5. What is the difficult case in act two, and is it connected to the rest?
-6. Where does the friend from "the wrong supper" (#80) belong?
-7. What happens when the player closes a main case wrongly?
-8. Which races and genders fit the fixed origin?
-9. How long is each act?
+2. How can a bastard claim the throne in the third ending?
+3. Who was killed in act two, by whom, and which clues point each way?
+4. What is the difficult case in act two, and is it connected to the rest?
+5. Where does the friend from "the wrong supper" (#80) belong?
+6. What happens when the player closes a main case wrongly?
+7. Which races and genders fit the fixed origin?
+8. How long is each act?
