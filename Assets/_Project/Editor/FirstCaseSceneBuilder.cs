@@ -29,15 +29,8 @@ namespace RpgGame.Editor
     public static partial class FirstCaseSceneBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/FirstCase.unity";
-        private const string MaterialsFolder = "Assets/_Project/Art/Placeholder";
         private const string InputActionsPath = "Assets/_Project/Input/GameControls.inputactions";
         private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
-        private const string ChalkCircleMeshPath = MaterialsFolder + "/ChalkCircle.asset";
-
-        /// <summary>The chalk circle mesh's outer radius; the circle's collider in the scene is this size too.</summary>
-        private const float ChalkCircleRadius = 0.5f;
-
-        private const string PropPrefabs = PlaceholderArtBuilder.PropFolder;
 
         /// <summary>
         /// The scene's roots this builder makes and replaces on every rebuild, in the order it makes them. Every other root,

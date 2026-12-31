@@ -17,6 +17,13 @@ namespace RpgGame.Editor
     /// </summary>
     public static partial class FirstCaseSceneBuilder
     {
+        private const string MaterialsFolder = "Assets/_Project/Art/Placeholder";
+        private const string ChalkCircleMeshPath = MaterialsFolder + "/ChalkCircle.asset";
+        private const string PropPrefabs = PlaceholderArtBuilder.PropFolder;
+
+        /// <summary>The chalk circle mesh's outer radius; the circle's collider in the scene is this size too.</summary>
+        private const float ChalkCircleRadius = 0.5f;
+
         private static void GenerateArt()
         {
             _ = new Materials();
