@@ -45,6 +45,20 @@ The older investigator is found early, because he was never hiding. The truth co
 - *Suggestion:* the overthrow has a date. Travel time then forces the hard choices, such as saving a loved one or keeping a clue.
 - *Suggestion:* the player hunts for the director's proof against the baron.
 
+## The cases, in order
+About six main cases, plus optional ones that make the world bigger. This list is a starting point and will change as we go. Names in *italics* are placeholders.
+
+| # | Case | Act | What it must set up |
+|---|---|---|---|
+| 1 | The Stopped Clock (built) | One | The first glimpse of the lender, and a murder by magic that looks natural |
+| 2 | *A small case with the friend* | One | The player gets to know the friend |
+| 3 | *A case about drained land* | One | What draining does to people; the friend helps |
+| 4 | The wrong supper (#80) | Two | The friend's murder, while the academy falls apart; a clue that later points at the apprentice |
+| 5 | *The dead man* | Three | Proof that the director survived the fire, and the race with the apprentice to find him |
+| 6 | *The king's heart* | Three | The attempt on the king, planned the way case 1 was rehearsed; the player decides about the director |
+
+- *Suggestion:* the milkless cow (#26) could become case 2 or 3, because it is already about who pays for magic.
+
 ## How it can end
 The player decides what happens to the director, and that decision shapes the ending.
 

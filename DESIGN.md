@@ -354,7 +354,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 3. ~~**Region travel:** walk to the edge, or a travel map between known places?~~ Decided: both. Walking to a
    region's edge (or a dialogue, or an exit point) opens a world map of the roads and places the player knows (§8,
    *Travel between regions*).
-4. **Main story:** not written yet. Owner's note (2026-12-14): it should use travel time (§8, *Travel between
+4. **Main story:** outlined in [Docs/MainPlot.md](Docs/MainPlot.md) (spoilers), not written yet. Owner's note (2026-12-14): it should use travel time (§8, *Travel between
    regions*, 5) for hard choices, e.g. saving a loved one from certain death or losing a clue needed to find the main
    villain.
 
