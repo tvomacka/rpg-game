@@ -10,7 +10,6 @@ using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.AI;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
@@ -33,7 +32,6 @@ namespace RpgGame.Editor
     public static partial class FirstCaseSceneBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/FirstCase.unity";
-        private const string NavMeshFile = "NavMesh-Level.asset";
         private const string MaterialsFolder = "Assets/_Project/Art/Placeholder";
         private const string InputActionsPath = "Assets/_Project/Input/GameControls.inputactions";
         private const string InteractionSettingsPath = "Assets/_Project/Data/Interaction.asset";
@@ -968,18 +966,6 @@ namespace RpgGame.Editor
             label.gameObject.SetActive(false);
             popup.gameObject.SetActive(false);
             return ui;
-        }
-
-        // ---------- NavMesh ----------
-
-        private static void BakeNavMesh(NavMeshSurface surface, string path)
-        {
-            surface.BuildNavMesh();
-            if (surface.navMeshData == null) throw new InvalidOperationException("NavMesh bake produced no data.");
-
-            if (AssetDatabase.LoadAssetAtPath<NavMeshData>(path) != null) AssetDatabase.DeleteAsset(path);
-            AssetDatabase.CreateAsset(surface.navMeshData, path);
-            EditorUtility.SetDirty(surface);
         }
 
         // ---------- Assets ----------
