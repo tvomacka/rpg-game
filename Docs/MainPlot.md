@@ -34,10 +34,9 @@ The main character is now an independent investigator with a first really diffic
 - *Suggestion:* the player says whom they blame. The fire happens either way, but the answer changes the next meeting.
 
 ## Act three: the hunt
-The older investigator is found early, because he was never hiding. The truth comes out: the director set the fire. The older investigator was deceived too, by his own apprentice. The hunt for the director begins.
+The older investigator is found early, because he was never hiding. The truth comes out: the director set the fire. The older investigator was deceived too, by his own apprentice. The hunt for the director begins. The apprentice is a rival who hunts the same people for the king: the director and the baron.
 
 - *Suggestion:* later in the act the player learns that the director is also the lender, and that the baron is his customer.
-- *Suggestion:* the apprentice hunts the director and the baron too, so the player has to be faster to save their father.
 - *Suggestion:* the overthrow has a date. Travel time then forces the hard choices, such as saving a loved one or keeping a clue.
 - *Suggestion:* the player hunts for the director's proof against the baron.
 
