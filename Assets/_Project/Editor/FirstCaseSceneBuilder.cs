@@ -24,6 +24,7 @@ namespace RpgGame.Editor
     /// <see cref="GeneratedRoots"/> (each screen's UI, the debug panel, the case and dialogue runners, the playtest
     /// recorder), connects the Player to them, redraws the clock face from the case data, rebakes the NavMesh and
     /// regenerates the art assets in Art/Placeholder (FirstCaseSceneBuilder.Art.cs). How to edit the layout: Docs/LevelDesign.md.
+    /// This file runs the rebuild; each other part, FirstCaseSceneBuilder.&lt;Part&gt;.cs, builds one thing (a screen, the clock face, ...).
     /// Batch mode: Unity.exe -batchmode -projectPath . -executeMethod RpgGame.Editor.FirstCaseSceneBuilder.BuildFromCommandLine
     /// </summary>
     public static partial class FirstCaseSceneBuilder

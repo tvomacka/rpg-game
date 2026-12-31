@@ -152,7 +152,7 @@ The **Debug (F4)** button under the Journal button (top right), or **F4**, opens
   **Open Close the case** opens the panel straight away.
 
 The shortcuts work while the panel is collapsed. To start with the panel open, tick **Open At Start** on `DebugPanel`.
-To add a section, call `DebugSection(body, "…")` in `FirstCaseSceneBuilder.BuildDebugPanel` and add its controls there.
+To add a section, call `DebugSection(body, "…")` in `BuildDebugPanel` (`FirstCaseSceneBuilder.DebugPanel.cs`) and add its controls there.
 In a release build the whole panel, its button and its keys are switched off when the scene starts, and ids stay hidden.
 
 ## Play-mode screenshots

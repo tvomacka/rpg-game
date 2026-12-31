@@ -71,7 +71,8 @@ Some facts are in both, and a test fails when they don't match:
 ## Don't edit by hand
 
 - **Anything under a generated root** (listed above). A rebuild deletes and remakes those roots, so whatever you put
-  there is lost. Their look and contents come from `Assets/_Project/Editor/FirstCaseSceneBuilder.cs`.
+  there is lost. Their look and contents come from the builder, one file per screen or other part:
+  `Assets/_Project/Editor/FirstCaseSceneBuilder.<Part>.cs`.
 - **The clock's face pieces**, `NavMesh-Level.asset`, and the materials in `Assets/_Project/Art/Placeholder`: they are
   regenerated (their colours are in `FirstCaseSceneBuilder.Art.cs`).
 - **The prefabs in `Assets/_Project/Prefabs`**, made by `PlaceholderArtBuilder`; and nothing in `Assets/ThirdParty` (rule S5).
