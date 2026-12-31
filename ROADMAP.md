@@ -54,11 +54,17 @@ a candidate for a case that needs it:
 4. **Dangerous roads and encounters, once combat exists:** a case where the shorter, more dangerous road may prevent
    a crime.
 
+## The main story
+
+About six main cases, plus optional ones. The first case is the first of them. Their order and what each must set up
+are in [Docs/MainPlot.md](Docs/MainPlot.md) (**spoilers**). The list is a starting point and will change as we go
+([#79](https://github.com/tvomacka/rpg-game/issues/79)).
+
 ## Before the main story: authoring tools
 
 The main story and the game's main features are designed by people: a story writer and a level designer, with agents
 helping on the same files. Their tools ([#64](https://github.com/tvomacka/rpg-game/issues/64)) must be ready before
-the main story arc is written. The first step is in M2: content in hand-editable files and scenes laid out in Unity
+the main story arc is written. The outline exists already, because the early cases have to prepare the later ones. The first step is in M2: content in hand-editable files and scenes laid out in Unity
 ([#52](https://github.com/tvomacka/rpg-game/issues/52)).
 
 ## Open decisions, and when they must be made
