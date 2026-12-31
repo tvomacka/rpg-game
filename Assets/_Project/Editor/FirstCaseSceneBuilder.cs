@@ -35,7 +35,6 @@ namespace RpgGame.Editor
         private const string MaterialsFolder = "Assets/_Project/Art/Placeholder";
         private const string InputActionsPath = "Assets/_Project/Input/GameControls.inputactions";
         private const string CasePath = "Assets/_Project/Data/Case/FirstCase.asset";
-        private const string PlayerSkillsPath = "Assets/_Project/Data/PlayerSkills.asset";
         private const string ChalkCircleMeshPath = MaterialsFolder + "/ChalkCircle.asset";
         public const string YarnProjectPath = "Assets/_Project/Dialogue/FirstCase.yarnproject";
 
@@ -159,16 +158,6 @@ namespace RpgGame.Editor
                     "An open scene has unsaved changes. Save them before rebuilding?", "Save and rebuild", "Cancel"))
                 return false;
             return EditorSceneManager.SaveScenes(dirty.ToArray());
-        }
-
-        // ---------- Case: clues, skills and the journal ----------
-
-        private static CaseRunner BuildCase(CaseDefinition caseDef)
-        {
-            var runner = new GameObject("Case").AddComponent<CaseRunner>();
-            SetRef(runner, "_case", caseDef);
-            SetRef(runner, "_skills", GetOrCreatePlayerSkills());
-            return runner;
         }
 
         // ---------- Dialogue (M4) ----------
@@ -894,17 +883,6 @@ namespace RpgGame.Editor
             layout.childForceExpandHeight = false;
             UiText("Heading", section.transform, font, FontStyle.Bold, new Color(1f, 0.7f, 0.6f)).text = title;
             return section.transform;
-        }
-
-        // ---------- Assets ----------
-
-        private static PlayerSkillsDefinition GetOrCreatePlayerSkills()
-        {
-            var existing = AssetDatabase.LoadAssetAtPath<PlayerSkillsDefinition>(PlayerSkillsPath);
-            if (existing != null) return existing; // keep designer-tuned values
-            var created = ScriptableObject.CreateInstance<PlayerSkillsDefinition>(); // Arcane Sense trained, Medicine not
-            AssetDatabase.CreateAsset(created, PlayerSkillsPath);
-            return created;
         }
 
         // ---------- Helpers ----------
