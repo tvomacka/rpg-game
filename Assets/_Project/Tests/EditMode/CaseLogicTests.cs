@@ -317,11 +317,11 @@ namespace RpgGame.Tests.EditMode
             return c;
         }
 
-        private ClueDefinition Magical(string id, string working, int tier = 3, float age = 12f, Vector3 pos = default)
+        private ClueDefinition Magical(string id, string working, int tier = 3, float age = 12f, string centre = "Circle")
         {
             ClueDefinition c = Clue(id);
             c.IsMagical = true;
-            c.Trace = new TraceData { WorkingId = working, Tier = tier, AgeHours = age, DiagramPosition = pos, AffectedObjects = new[] { "X" } };
+            c.Trace = new TraceData { WorkingId = working, Tier = tier, AgeHours = age, DrawCentre = centre, AffectedObjects = new[] { "X" } };
             return c;
         }
 
@@ -346,9 +346,17 @@ namespace RpgGame.Tests.EditMode
         }
 
         [Test]
-        public void Validation_FlagsOneWorkingDescribedTwoWays() =>
+        public void Validation_FlagsOneWorkingDescribedTwoWays()
+        {
             Assert.That(CaseValidation.Validate(Case(Magical("a", "w", tier: 3), Magical("b", "w", tier: 4))),
                 Has.Some.Contains("describe it differently"));
+            Assert.That(CaseValidation.Validate(Case(Magical("a", "w"), Magical("b", "w", centre: "Elsewhere"))),
+                Has.Some.Contains("describe it differently"));
+        }
+
+        [Test]
+        public void Validation_FlagsATraceWithNoDrawCentre() =>
+            Assert.That(CaseValidation.Validate(Case(Magical("a", "w", centre: ""))), Has.Some.Contains("no draw centre"));
 
         /// <summary>#29: every clue is a line of exactly one topic, and a side-by-side line shares its sides' topic.</summary>
         [Test]

@@ -24,7 +24,7 @@ MonoBehaviour:
   IsMagical: 0
   Trace:
     WorkingId: 
-    DiagramPosition: {x: 0, y: 0, z: 0}
+    DrawCentre: 
     Tier: 1
     AgeHours: 0
     School: 0

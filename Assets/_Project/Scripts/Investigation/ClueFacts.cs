@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using UnityEngine;
 
 namespace RpgGame.Investigation
 {
@@ -131,7 +130,7 @@ namespace RpgGame.Investigation
             var here = new HashSet<string>();
             foreach (ClueDefinition c in caseDef.Clues)
                 if (c != null && c.IsMagical && c.Trace != null &&
-                    Vector3.Distance(c.Trace.DiagramPosition, trace.DiagramPosition) < 0.01f)
+                    c.Trace.DrawCentre == trace.DrawCentre)
                     here.Add(c.Trace.WorkingId);
             return here.Count;
         }

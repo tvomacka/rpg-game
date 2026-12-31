@@ -27,11 +27,11 @@ namespace RpgGame.Tests.EditMode
             return c;
         }
 
-        private ClueDefinition Layer(string id, string working, float age, Vector3 at)
+        private ClueDefinition Layer(string id, string working, float age, string at)
         {
             ClueDefinition c = Clue(id, "x");
             c.IsMagical = true;
-            c.Trace = new TraceData { WorkingId = working, AgeHours = age, Tier = 1, DiagramPosition = at, AffectedObjects = new[] { "o" } };
+            c.Trace = new TraceData { WorkingId = working, AgeHours = age, Tier = 1, DrawCentre = at, AffectedObjects = new[] { "o" } };
             return c;
         }
 
@@ -74,10 +74,9 @@ namespace RpgGame.Tests.EditMode
         [Test]
         public void TraceAgesAndLayerCounts_ComeFromTheTraceData()
         {
-            var circle = new Vector3(1f, 0f, 2f);
-            ClueDefinition fired = Layer("fired", "w_fired", 12.5f, circle);
-            ClueDefinition drawn = Layer("drawn", "w_drawn", 35f, circle);
-            ClueDefinition elsewhere = Layer("elsewhere", "w_other", 3f, Vector3.zero);
+            ClueDefinition fired = Layer("fired", "w_fired", 12.5f, "Circle");
+            ClueDefinition drawn = Layer("drawn", "w_drawn", 35f, "Circle");
+            ClueDefinition elsewhere = Layer("elsewhere", "w_other", 3f, "Shelf");
             CaseDefinition c = Case(fired, drawn, elsewhere);
 
             Assert.That(ClueFacts.Resolve("{Layers:w_fired} layers: {age:w_fired} and {age:w_drawn} old.", c),

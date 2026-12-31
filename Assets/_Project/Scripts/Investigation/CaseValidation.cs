@@ -161,7 +161,7 @@ namespace RpgGame.Investigation
                 errors.Add($"{who}: tier {t.Tier} is outside {TraceData.MinTier}–{TraceData.MaxTier}.");
             if (!(t.AgeHours >= 0f && t.AgeHours <= TraceData.MaxAgeHours)) // also catches NaN
                 errors.Add($"{who}: age {t.AgeHours} h is outside 0–{TraceData.MaxAgeHours} h.");
-            if (!IsFinite(t.DiagramPosition)) errors.Add($"{who}: diagram position isn't a number.");
+            if (string.IsNullOrWhiteSpace(t.DrawCentre)) errors.Add($"{who}: trace has no draw centre.");
             if (t.AffectedObjects == null || t.AffectedObjects.Length == 0) errors.Add($"{who}: trace affects no objects.");
             else
                 foreach (string o in t.AffectedObjects)
@@ -176,7 +176,7 @@ namespace RpgGame.Investigation
 
             // One working, one trace: every clue it left must describe it the same way.
             TraceData f = first.Trace;
-            if (Vector3.Distance(f.DiagramPosition, t.DiagramPosition) > 0.01f || f.Tier != t.Tier ||
+            if (f.DrawCentre != t.DrawCentre || f.Tier != t.Tier ||
                 Mathf.Abs(f.AgeHours - t.AgeHours) > 0.01f || f.School != t.School)
                 errors.Add($"{who} and '{first.Id}' both come from working '{t.WorkingId}' but describe it differently.");
         }
@@ -276,8 +276,5 @@ namespace RpgGame.Investigation
                 else if (!seen.Add(i)) errors.Add($"Duplicate {what} id '{i}'.");
             }
         }
-
-        private static bool IsFinite(Vector3 v) =>
-            float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
     }
 }

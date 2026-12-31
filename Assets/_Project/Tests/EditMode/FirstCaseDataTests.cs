@@ -185,7 +185,7 @@ namespace RpgGame.Tests.EditMode
 
             TraceData drawn = _case.FindClue("circle_two_layers").Trace;
             Assert.That(drawn.WorkingId, Is.Not.EqualTo(fired.WorkingId), "Drawing and firing are two layers");
-            Assert.That(drawn.DiagramPosition, Is.EqualTo(fired.DiagramPosition), "Both layers are on the circle");
+            Assert.That(new[] { fired.DrawCentre, drawn.DrawCentre }, Is.All.EqualTo("Study_ChalkCircle"), "Both layers are on the circle");
             Assert.That(drawn.Tier, Is.LessThan(fired.Tier), "The drawing layer is fainter");
             Assert.That(drawn.AgeHours - fired.AgeHours, Is.InRange(18f, 30f), "Drawn about a day before it fired");
 
