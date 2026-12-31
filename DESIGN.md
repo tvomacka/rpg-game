@@ -105,6 +105,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `only-humans-playable` | The player character is always human; there are no other playable races. | Owner, 2026-12-31 (#9) |
 | `creatures-show-the-land` | Magical creatures stand for the state of a place: where they live, and where they are missing, tells the investigator about the land (§4). | Owner, 2026-12-31 (#9) |
 | `creatures-cant-cast` | No creature can cast magic (§3, 13). | Owner, 2026-12-31 (#9) |
+| `wasteland-takes-years` | Land stays dead only after being drained again and again for years; one working never does it (§3, 4). | Owner, 2026-12-31 (#9) |
 | `case-graph-drawn` | The case report's Graph tab is the evidence flow (where → clue → side by side → answer → ending) in fixed columns, with highlight, "what if missed" and a skill filter, drawn by the tool itself (UI Toolkit in the window, inline SVG in the export), not Unity's GraphView or Mermaid. Its reachability is the report checks' own (`CaseReachability`). | Owner, 2026-12-16 (#70) |
 
 ### First case
@@ -147,6 +148,7 @@ Workings are measured in rough tiers. Each tier needs about ten times the quinte
 - **So the size of a trace depends on both the working's strength and how rich the surroundings were.** The same tier-3 working leaves a small trace in a greenhouse and a huge one in a stone cellar.
 - What a working takes from its own target is lost, never recovered, so magic is never a free source of energy.
 - Drained places recover only as new life grows back: weeks, not hours.
+- **Land drained again and again for years stops recovering** and stays dead. A single working never makes such a wasteland.
 
 ### 5. The wick: mages, scrolls and danger
 - **Mage training is learning to be a wick:** letting the drawn quintessence flow through you into the working without it being taken from you.
@@ -235,7 +237,7 @@ A working that hides traces draws quintessence too and leaves its own fainter tr
 - **Land is a resource.** Forests, farms and noble gardens hold quintessence. Drain rights, ruined harvests and dead zones are sources of conflict.
 - **Healing has a price.** Healing a person costs a garden's worth of life, so hospitals keep greenhouses, and a healer working in a crowded room endangers everyone around.
 - **Creatures show the state of the land.** Magical creatures live only where the land suits them: fairies where a forest is untouched and clean, wraiths and will-o'-the-wisps in bogs, where they lure people to drown, genies in the deepest deserts. Where the quintessence is totally drained, they disappear. A missing creature is a clue.
-- **The people of the drained lands.** People who live where the land is totally drained may be horribly disfigured and mutated. The rest of society hates them. They form small outcast tribes and live off the scraps they find there.
+- **The people of the drained lands.** People who live where the land is totally drained may be horribly disfigured and mutated. It happens slowly, over years, and is worse for children born there. It shows as something missing, never something grown: stunted, hairless, blind, old at thirty, but no extra limbs. The rest of society hates them. They form small outcast tribes and live off the scraps they find there.
 
 ## 5. Not in this game (for now)
 
@@ -365,8 +367,6 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 4. **Main story:** outlined in [Docs/MainPlot.md](Docs/MainPlot.md) (spoilers), not written yet. Owner's note (2026-12-14): it should use travel time (§8, *Travel between
    regions*, 5) for hard choices, e.g. saving a loved one from certain death or losing a clue needed to find the main
    villain.
-5. **Drained lands:** drained places recover in weeks (§3, 4), so what makes land stay dead? And what does living there do to
-   people, when a drained person today only greys, ages and tires (§3, 6)?
 
 ## 13. Decision log
 
@@ -419,7 +419,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-16 | Case editor (owner, #66): a Unity editor window, report first and editing after; the tool and its case model are kept apart from the game's code so they could be extracted. |
 | 2026-12-16 | Our own magic (owner, #72): the magic is presented as leaving evidence, not as having a cost; withering is found afterwards, never watched; Arcane Sense is text, never a highlight overlay; no carried magic detector, though a carried clock is fine; iron stays a folk belief; the game uses its own words, so the mage of §3, 5 is now a "wick" (it was "conduit"). Why: players shouldn't read the magic and investigation as a copy of the Witcher (the books, the Netflix series, The Witcher 3's witcher senses) or of Arcanum. The rules are in §2 (pillar 1) and §3, 15. |
 | 2026-12-16 | Case graph (owner, #70, after trying a mockup): the case report gets a Graph tab, the evidence-flow graph with highlight, "what if missed" and a skill filter, drawn by the tool itself (decision `case-graph-drawn`). |
-| 2026-12-31 | Humans and creatures (owner, #9): only humans are playable. Other beings aren't races to pick but signs of the land's condition (fairies, wraiths, will-o'-the-wisps, genies), and none of them can cast magic. Totally drained land loses its magical life, and the people living there are disfigured outcasts. |
+| 2026-12-31 | Humans and creatures (owner, #9): only humans are playable. Other beings aren't races to pick but signs of the land's condition (fairies, wraiths, will-o'-the-wisps, genies), and none of them can cast magic. Totally drained land loses its magical life, and the people living there are disfigured outcasts. Land stays dead only when it is drained again and again for years; living there slowly takes something from people and never adds anything. |
 
 ## 14. Influences
 
