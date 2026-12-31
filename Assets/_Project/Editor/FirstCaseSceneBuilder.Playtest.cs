@@ -5,7 +5,6 @@ using RpgGame.Playtest;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 
 namespace RpgGame.Editor
 {
