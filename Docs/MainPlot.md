@@ -46,15 +46,18 @@ The older investigator is found early, because he was never hiding. The truth co
 - *Suggestion:* the player hunts for the director's proof against the baron.
 
 ## How it can end
+The player decides what happens to the director, and that decision shapes the ending.
+
 1. **Loyal to the king.** The main character is given their father's lands. They may take a lesser reward to have their father spared and sent into exile.
 2. **Loyal to the father.** The king is overthrown, and the main character becomes the new director of the academy once it is rebuilt.
 3. **Playing them both.** The main character becomes the new king.
 4. **Telling the whole truth.** The main character exposes the king, the father and the director, and gets no reward.
 
+- *Suggestion:* handing the director to the king puts the father's life at stake. Keeping his proof gives the player a hold over the father. A public trial brings out the whole truth.
 - *Suggestion:* each ending has a price the player sees. Under the old king the land keeps dying. The father's throne was bought with murders. The third way uses the director's own methods.
 
 ## Still open
-1. What happens to the director in each ending?
+1. Which choices about the director lead to which ending?
 2. How can a bastard claim the throne in the third ending?
 3. Who are the other victims in act two, and which clues point each way?
 4. In which act one cases does the player meet the friend?
