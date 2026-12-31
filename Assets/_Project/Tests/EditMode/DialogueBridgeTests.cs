@@ -53,7 +53,7 @@ namespace RpgGame.Tests.EditMode
             c.Text = text;
             _created.Add(c);
             _case.Clues.Add(c);
-            _case.Topics.Add(new JournalTopic { Id = id, Title = title, Lines = { c } }); // #29: the title is the topic's
+            _case.Topics.Add(new JournalTopic { Id = id, Title = title, Lines = { c.Id } }); // #29: the title is the topic's
             return c;
         }
 

@@ -24,7 +24,7 @@ MonoBehaviour:
   IsMagical: 1
   Trace:
     WorkingId: scroll_kitchen
-    DiagramPosition: {x: 1.4, y: 0.0, z: 1.6}
+    DrawCentre: Kitchen_ScrollUsed
     Tier: 2
     AgeHours: 35.0
     School: 1

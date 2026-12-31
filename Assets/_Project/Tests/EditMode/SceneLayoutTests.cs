@@ -20,7 +20,7 @@ namespace RpgGame.Tests.EditMode
     /// The saved FirstCase scene holds the layout, placed by hand (decision: scene-owns-layout, #52). A rebuild replaces
     /// only the builder's generated roots, never a moved or added object, and never discards unsaved work. What the scene
     /// holds and the case data must agree: the clock face shows the stopped clock's time, and the baked NavMesh is the
-    /// one the layout gives. (Item models against action ids, the traces' objects and the diagram position are checked in
+    /// one the layout gives. (Item models against action ids, the traces' objects and draw centres are checked in
     /// the scene by the PlayMode tests FirstCaseVisibleTracesTests and FirstCaseObjectPlacementTests.)
     /// </summary>
     public class SceneLayoutTests

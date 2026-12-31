@@ -12,9 +12,9 @@ namespace RpgGame.Investigation
         [Tooltip("What the Close the case panel shows.")]
         public string Name;
 
-        [Tooltip("Clues that point to this answer. Read by the case report (Tools › Case Report), never by the game. " +
+        [Tooltip("The ids of the clues that point to this answer. Read by the case report (Tools › Case Report), never by the game. " +
                  "Its three-clue check counts them for the answers the right ending needs.")]
-        public List<ClueDefinition> SupportedBy = new();
+        public List<string> SupportedBy = new();
     }
 
     /// <summary>One option of a <see cref="MethodQuestion"/>.</summary>
@@ -25,9 +25,9 @@ namespace RpgGame.Investigation
         [Tooltip("Neutral: one part of a method, never a whole account the right answer could be recognised by.")]
         public string Label;
 
-        [Tooltip("Clues that point to this answer. Read by the case report (Tools › Case Report), never by the game. " +
+        [Tooltip("The ids of the clues that point to this answer. Read by the case report (Tools › Case Report), never by the game. " +
                  "Its three-clue check counts them for the answers the right ending needs.")]
-        public List<ClueDefinition> SupportedBy = new();
+        public List<string> SupportedBy = new();
     }
 
     /// <summary>
@@ -87,6 +87,7 @@ namespace RpgGame.Investigation
     {
         public string Id;
         public string Title;
+        [Tooltip("Every clue of the case, as files: the one place a clue's file is named. Everything else names a clue by its id.")]
         public List<ClueDefinition> Clues = new();
 
         [Tooltip("#8, M6: what the journal says once everything in the case has been found (CaseState.HasFoundEverything). " +
@@ -113,6 +114,20 @@ namespace RpgGame.Investigation
             foreach (ClueDefinition c in Clues)
                 if (c != null && c.Id == id) return c;
             return null;
+        }
+
+        /// <summary>
+        /// The clues with these ids, in order: how data that names clues by id (objects, actions) gets them. An id no clue
+        /// has is logged as an error and left out; <see cref="CaseValidation.ValidateClueIds"/> finds it in the tests.
+        /// </summary>
+        public List<ClueDefinition> FindClues(IEnumerable<string> ids)
+        {
+            var clues = new List<ClueDefinition>();
+            if (ids == null) return clues;
+            foreach (string id in ids)
+                if (FindClue(id) is { } clue) clues.Add(clue);
+                else Debug.LogError($"No clue of case '{Id}' has the id '{id}'.", this);
+            return clues;
         }
 
         public JournalTopic FindTopic(string id) => id == null ? null : Topics.Find(t => t != null && t.Id == id);

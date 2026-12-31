@@ -73,13 +73,13 @@ namespace RpgGame.Interaction
         /// What doing <paramref name="action"/> shows and records: its own text and clues; for a skill look, the plain look's
         /// text and clues followed by its own clues, whose skill finding the result then shows (never a repeat of the text).
         /// </summary>
-        public static (string Text, ClueDefinition[] Clues) Result(InteractableDefinition def, ObjectAction action)
+        public static (string Text, string[] Clues) Result(InteractableDefinition def, ObjectAction action)
         {
             ObjectAction plain = IsSkillLook(action) ? def?.FindAction(action.LooksAt) : null;
-            if (plain == null) return (action.Text, action.Clues ?? new ClueDefinition[0]);
-            var clues = new List<ClueDefinition>(plain.Clues ?? new ClueDefinition[0]);
-            foreach (ClueDefinition c in action.Clues ?? new ClueDefinition[0])
-                if (!clues.Contains(c)) clues.Add(c);
+            if (plain == null) return (action.Text, action.Clues ?? new string[0]);
+            var clues = new List<string>(plain.Clues ?? new string[0]);
+            foreach (string id in action.Clues ?? new string[0])
+                if (!clues.Contains(id)) clues.Add(id);
             return (plain.Text, clues.ToArray());
         }
 

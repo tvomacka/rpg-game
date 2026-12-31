@@ -192,7 +192,7 @@ namespace RpgGame.Interaction
         private void Do(ObjectAction action)
         {
             InteractableDefinition def = CurrentDefinition;
-            (string text, ClueDefinition[] clues) = ObjectActions.Result(def, action); // a skill look: plain look + finding
+            (string text, string[] clues) = ObjectActions.Result(def, action); // a skill look: plain look + finding
             string body = _state != null ? _state.Inspect(text, clues, _skills) : text;
             Objects.MarkDone(def, action.Id);
             if (ObjectActions.IsSkillLook(action)) Objects.MarkDone(def, action.LooksAt); // the plain look was done too

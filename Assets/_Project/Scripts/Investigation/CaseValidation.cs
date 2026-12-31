@@ -31,16 +31,15 @@ namespace RpgGame.Investigation
 
                 string who = $"Clue '{clue.Id}' ({clue.name})";
                 if (string.IsNullOrWhiteSpace(clue.Id)) errors.Add($"{clue.name} has no id.");
-                else if (!ids.Add(clue.Id)) errors.Add($"Duplicate clue id '{clue.Id}'.");
+                else if (!ids.Add(clue.Id)) errors.Add($"Duplicate clue id '{clue.Id}': {c.FindClue(clue.Id).name}.asset and {clue.name}.asset.");
                 if (string.IsNullOrWhiteSpace(clue.Text)) errors.Add($"{who} has no text.");
                 if (clue.Kind == JournalLineKind.Statement && !clue.Text.TrimStart().StartsWith(clue.Speaker.Trim(), StringComparison.Ordinal))
                     errors.Add($"{who} is a statement by {clue.Speaker}, but its text doesn't start with who said it.");
                 if (!string.IsNullOrWhiteSpace(clue.Speaker) && (clue.IsContradiction || clue.FoundOnlyIfCheckPasses))
                     errors.Add($"{who}: only a statement has a speaker.");
-                if (clue.RecordedOnlyAfterAnyOf != null)
-                    foreach (ClueDefinition other in clue.RecordedOnlyAfterAnyOf)
-                        if (other == null || other == clue || !c.Clues.Contains(other))
-                            errors.Add($"{who}: 'recorded only after' must name other clues of this case.");
+                ValidateClueIds(c, clue.RecordedOnlyAfterAnyOf, $"{clue.name}.asset: {nameof(clue.RecordedOnlyAfterAnyOf)}", errors);
+                if (clue.RecordedOnlyAfterAnyOf != null && clue.RecordedOnlyAfterAnyOf.Contains(clue.Id))
+                    errors.Add($"{who}: 'recorded only after' must name other clues.");
 
                 if (clue.Check.HasCheck && clue.Check.MinRank < 1) errors.Add($"{who}: a check needs rank 1 or more.");
                 if (!clue.Check.HasCheck && !string.IsNullOrEmpty(clue.CheckText)) errors.Add($"{who} has check text but no check.");
@@ -77,24 +76,28 @@ namespace RpgGame.Investigation
             }
 
             foreach (SuspectEntry s in c.Suspects)
-                if (s != null) ValidateSupport(c, s.SupportedBy, $"Suspect '{s.Id}'", errors);
+                if (s != null) ValidateClueIds(c, s.SupportedBy, $"{c.name}.asset: suspect '{s.Id}', {nameof(s.SupportedBy)}", errors);
             foreach (MethodQuestion q in c.MethodQuestions)
                 if (q?.Options != null)
                     foreach (MethodOption o in q.Options)
-                        if (o != null) ValidateSupport(c, o.SupportedBy, $"Answer '{q.Id}={o.Id}'", errors);
+                        if (o != null) ValidateClueIds(c, o.SupportedBy, $"{c.name}.asset: answer '{q.Id}={o.Id}', {nameof(o.SupportedBy)}", errors);
 
             errors.AddRange(CaseEndings.Validate(c));
             return errors;
         }
 
-        /// <summary>The clues an answer lists as pointing to it (#66, for the case report) are clues of this case, each once.</summary>
-        private static void ValidateSupport(CaseDefinition c, List<ClueDefinition> supportedBy, string who, List<string> errors)
+        /// <summary>
+        /// Data names clues by id (#52), which nothing but this checks: each id is a clue of the case, named once.
+        /// <paramref name="where"/> is the file and the field, so the message leads to the line to correct.
+        /// </summary>
+        public static void ValidateClueIds(CaseDefinition c, IEnumerable<string> clueIds, string where, List<string> errors)
         {
-            if (supportedBy == null) return;
-            var seen = new HashSet<ClueDefinition>();
-            foreach (ClueDefinition clue in supportedBy)
-                if (clue == null || !c.Clues.Contains(clue)) errors.Add($"{who}: the clues pointing to it must be clues of this case.");
-                else if (!seen.Add(clue)) errors.Add($"{who} lists clue '{clue.Id}' twice.");
+            if (clueIds == null) return;
+            var seen = new HashSet<string>();
+            foreach (string id in clueIds)
+                if (string.IsNullOrWhiteSpace(id)) errors.Add($"{where} has an empty clue id.");
+                else if (c.FindClue(id) == null) errors.Add($"{where}: no clue of case '{c.Id}' has the id '{id}' (a new clue's file must be in the case's Clues).");
+                else if (!seen.Add(id)) errors.Add($"{where} names clue '{id}' twice.");
         }
 
         private static readonly System.Text.RegularExpressions.Regex PlaceholderLeft = new(@"\{[A-Za-z_]+(:[A-Za-z0-9_]+)?\}");
@@ -158,7 +161,7 @@ namespace RpgGame.Investigation
                 errors.Add($"{who}: tier {t.Tier} is outside {TraceData.MinTier}–{TraceData.MaxTier}.");
             if (!(t.AgeHours >= 0f && t.AgeHours <= TraceData.MaxAgeHours)) // also catches NaN
                 errors.Add($"{who}: age {t.AgeHours} h is outside 0–{TraceData.MaxAgeHours} h.");
-            if (!IsFinite(t.DiagramPosition)) errors.Add($"{who}: diagram position isn't a number.");
+            if (string.IsNullOrWhiteSpace(t.DrawCentre)) errors.Add($"{who}: trace has no draw centre.");
             if (t.AffectedObjects == null || t.AffectedObjects.Length == 0) errors.Add($"{who}: trace affects no objects.");
             else
                 foreach (string o in t.AffectedObjects)
@@ -173,7 +176,7 @@ namespace RpgGame.Investigation
 
             // One working, one trace: every clue it left must describe it the same way.
             TraceData f = first.Trace;
-            if (Vector3.Distance(f.DiagramPosition, t.DiagramPosition) > 0.01f || f.Tier != t.Tier ||
+            if (f.DrawCentre != t.DrawCentre || f.Tier != t.Tier ||
                 Mathf.Abs(f.AgeHours - t.AgeHours) > 0.01f || f.School != t.School)
                 errors.Add($"{who} and '{first.Id}' both come from working '{t.WorkingId}' but describe it differently.");
         }
@@ -186,9 +189,10 @@ namespace RpgGame.Investigation
         private static void ValidateSideBySide(CaseDefinition c, ClueDefinition clue, string who, List<string> errors)
         {
             if (clue.SideBySide.Count != 2) errors.Add($"{who} must put exactly two entries side by side.");
-            foreach (ClueDefinition side in clue.SideBySide)
-                if (side == null || side == clue || side.IsContradiction || !c.Clues.Contains(side))
-                    errors.Add($"{who}: side-by-side entries must be other, ordinary clues of this case.");
+            ValidateClueIds(c, clue.SideBySide, $"{clue.name}.asset: {nameof(clue.SideBySide)}", errors);
+            List<ClueDefinition> sides = clue.SideBySide.Select(c.FindClue).Where(side => side != null).ToList();
+            if (sides.Exists(side => side == clue || side.IsContradiction))
+                errors.Add($"{who}: side-by-side entries must be other, ordinary clues.");
             if (clue.Check.HasCheck || clue.IsMagical) errors.Add($"{who}: a contradiction is an observation, not a skill finding or a trace.");
             if (clue.Facts != null && clue.Facts.Count > 0) errors.Add($"{who}: a contradiction quotes its two entries' facts and has none of its own.");
             if ((clue.Text ?? string.Empty).Split('\n').Count(s => !string.IsNullOrWhiteSpace(s)) != 2)
@@ -197,8 +201,8 @@ namespace RpgGame.Investigation
             foreach (string key in PlaceholderKeys(clue.Text))
             {
                 bool theirs = false;
-                foreach (ClueDefinition side in clue.SideBySide)
-                    if (side != null && ShowsFact(side, key)) theirs = true;
+                foreach (ClueDefinition side in sides)
+                    if (ShowsFact(side, key)) theirs = true;
                 if (!theirs) errors.Add($"{who}: {{{key}}} isn't a fact either entry it puts side by side shows.");
             }
         }
@@ -210,7 +214,7 @@ namespace RpgGame.Investigation
         private static void ValidateTopics(CaseDefinition c, List<string> errors)
         {
             ValidateIds(c.Topics, t => t.Id, "topic", errors);
-            var seen = new Dictionary<ClueDefinition, JournalTopic>();
+            var seen = new Dictionary<string, JournalTopic>();
             foreach (JournalTopic t in c.Topics)
             {
                 if (t == null) continue;
@@ -222,28 +226,25 @@ namespace RpgGame.Investigation
                     continue;
                 }
 
-                foreach (ClueDefinition line in t.Lines)
-                {
-                    if (line == null || !c.Clues.Contains(line)) errors.Add($"Topic '{t.Id}': every line must be a clue of this case.");
-                    else if (seen.TryGetValue(line, out JournalTopic other))
-                        errors.Add($"Clue '{line.Id}' is a line of both topic '{other.Id}' and topic '{t.Id}'.");
-                    else seen[line] = t;
-                }
+                ValidateClueIds(c, t.Lines, $"{c.name}.asset: topic '{t.Id}', {nameof(t.Lines)}", errors);
+                foreach (string line in t.Lines.Where(id => c.FindClue(id) != null).Distinct())
+                    if (!seen.TryAdd(line, t))
+                        errors.Add($"Clue '{line}' is a line of both topic '{seen[line].Id}' and topic '{t.Id}'.");
             }
 
             foreach (ClueDefinition clue in c.Clues)
             {
                 if (clue == null) continue;
-                if (!seen.TryGetValue(clue, out JournalTopic topic))
+                if (clue.Id == null || !seen.TryGetValue(clue.Id, out JournalTopic topic))
                 {
                     errors.Add($"Clue '{clue.Id}' is a line of no topic.");
                     continue;
                 }
 
                 if (clue.IsContradiction)
-                    foreach (ClueDefinition side in clue.SideBySide)
-                        if (side != null && !topic.Contains(side))
-                            errors.Add($"Clue '{clue.Id}' puts '{side.Id}' side by side, which is in another topic.");
+                    foreach (string side in clue.SideBySide)
+                        if (c.FindClue(side) != null && !topic.Lines.Contains(side))
+                            errors.Add($"Clue '{clue.Id}' puts '{side}' side by side, which is in another topic.");
             }
         }
 
@@ -275,8 +276,5 @@ namespace RpgGame.Investigation
                 else if (!seen.Add(i)) errors.Add($"Duplicate {what} id '{i}'.");
             }
         }
-
-        private static bool IsFinite(Vector3 v) =>
-            float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
     }
 }

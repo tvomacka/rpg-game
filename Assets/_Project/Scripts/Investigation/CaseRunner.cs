@@ -25,7 +25,7 @@ namespace RpgGame.Investigation
         }
 
         /// <summary>Grants what the player finds on an inspected object and returns the popup body.</summary>
-        public string Inspect(string inspectText, IReadOnlyList<ClueDefinition> clues) => State.Inspect(inspectText, clues, Skills);
+        public string Inspect(string inspectText, IReadOnlyList<string> clueIds) => State.Inspect(inspectText, clueIds, Skills);
 
         /// <summary>
         /// The player meets <paramref name="clue"/> (see <see cref="CaseState.Notice"/>). Inspection uses it now;

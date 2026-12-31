@@ -17,13 +17,13 @@ MonoBehaviour:
   InspectText: A thick woven rug in front of the desk. It lies slightly askew, and
     at its edge there is a trace of {powder}.
   Clues:
-  - {fileID: 11400000, guid: d5486b642e9d45cd81227f8d813a3719, type: 2}
+  - rug_askew
   Actions:
   - Id: lift
     Label: Lift the rug
     Text: You fold back the rug. There is chalk on the floorboards underneath.
     Clues:
-    - {fileID: 11400000, guid: 722934d69dd44aa090894296a6377392, type: 2}
+    - chalk_circle
     UnlockedBy:
     - rug
     - dust_boots

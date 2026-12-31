@@ -32,10 +32,10 @@ namespace RpgGame.Investigation
         [Tooltip("Neutral: a person, place or object (\"The rug\"), never a conclusion.")]
         public string Title;
 
-        [Tooltip("The clues that are this topic's lines. The journal lists the found ones in the order they were found.")]
-        public List<ClueDefinition> Lines = new();
+        [Tooltip("The ids of the clues that are this topic's lines. The journal lists the found ones in the order they were found.")]
+        public List<string> Lines = new();
 
-        public bool Contains(ClueDefinition clue) => clue != null && Lines != null && Lines.Contains(clue);
+        public bool Contains(ClueDefinition clue) => clue != null && Lines != null && Lines.Contains(clue.Id);
     }
 
     /// <summary>One line of a topic as the journal shows it: facts filled in, times in words.</summary>

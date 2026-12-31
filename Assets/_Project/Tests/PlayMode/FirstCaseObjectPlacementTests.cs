@@ -161,13 +161,9 @@ namespace RpgGame.Tests.PlayMode
             foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (it.Definition == null) continue;
-                if (it.Definition.Clues != null)
-                    foreach (ClueDefinition c in it.Definition.Clues)
-                        if (c != null) granted.Add(c.Id);
+                if (it.Definition.Clues != null) granted.UnionWith(it.Definition.Clues);
                 foreach (ObjectAction a in it.Definition.Actions) // #30: Lift the rug, [Medicine] on the drops
-                    if (a?.Clues != null)
-                        foreach (ClueDefinition c in a.Clues)
-                            if (c != null) granted.Add(c.Id);
+                    if (a?.Clues != null) granted.UnionWith(a.Clues);
             }
 
             // What people say and show is granted by their dialogue (M4).
@@ -181,9 +177,9 @@ namespace RpgGame.Tests.PlayMode
         }
 
         [Test]
-        public void EveryTracesAffectedObject_IsInTheScene()
+        public void EveryTracesAffectedObjectAndDrawCentre_AreInTheScene()
         {
-            var names = new HashSet<string>();
+            var names = new List<string>();
             foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 names.Add(t.name);
 
@@ -192,21 +188,22 @@ namespace RpgGame.Tests.PlayMode
                 if (!clue.IsMagical) continue;
                 foreach (string o in clue.Trace.AffectedObjects)
                     Assert.That(names, Does.Contain(o), $"'{clue.Id}' affects '{o}', which isn't in the scene");
+                // The scene alone says where the centre is, so the name must lead to one object (decision: scene-owns-layout, #52).
+                Assert.That(names.FindAll(n => n == clue.Trace.DrawCentre).Count, Is.EqualTo(1),
+                    $"'{clue.Id}' is centred on '{clue.Trace.DrawCentre}', which must be one object in the scene");
             }
         }
 
-        /// <summary>The draw is centred on the circle: what it affected is nearer than the untouched front windowsill.</summary>
+        /// <summary>
+        /// The draw is centred on the circle, wherever the scene has it: what it affected is nearer than the untouched front
+        /// windowsill.
+        /// </summary>
         [Test]
         public void TheAffectedObjects_AreCloserToTheCircleThanTheFrontSill()
         {
-            Vector3 centre = _case.Definition.FindClue("withered_herbs").Trace.DiagramPosition;
+            Vector3 centre = FindTransform(_case.Definition.FindClue("withered_herbs").Trace.DrawCentre).position;
             float frontSill = FirstCaseMovementTests.FlatDistance(Find("Study_FrontSill").transform.position, centre);
             float backSill = FirstCaseMovementTests.FlatDistance(Find("Study_BackSill").transform.position, centre);
-            // The circle's place is in the scene (decision: scene-owns-layout, #52); each clue of its draw repeats it.
-            Vector3 circle = Find("Study_ChalkCircle", includeInactive: true).transform.position;
-            foreach (string id in new[] { "chalk_circle", "circle_two_layers", "withered_herbs", "tarnished_inkstand", "stopped_clock" })
-                Assert.That(FirstCaseMovementTests.FlatDistance(circle, _case.Definition.FindClue(id).Trace.DiagramPosition),
-                    Is.LessThan(0.05f), $"'{id}''s diagram position isn't the chalk circle in the scene");
             // Owner (PR #34): the drained back sill plainly within the draw, the untouched front sill plainly outside it.
             Assert.That(frontSill, Is.GreaterThanOrEqualTo(2f * backSill), $"Front sill {frontSill:0.00} m, back sill {backSill:0.00} m from the circle");
             foreach (string id in new[] { "withered_herbs", "tarnished_inkstand", "stopped_clock" })

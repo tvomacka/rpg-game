@@ -208,9 +208,8 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(rugBefore.Intersects(circleBounds), Is.True, "The circle wasn't under the rug to begin with");
             Assert.That(rugAfter.max.z, Is.LessThan(circleBounds.min.z), "The folded rug still covers the circle");
 
-            // The circle is where its trace data says the diagram is.
-            Vector3 diagram = _case.Definition.FindClue("chalk_circle").Trace.DiagramPosition;
-            Assert.That(FirstCaseMovementTests.FlatDistance(circle.transform.position, diagram), Is.LessThan(0.05f));
+            Assert.That(_case.Definition.FindClue("chalk_circle").Trace.DrawCentre, Is.EqualTo(circle.name),
+                "The revealed circle isn't the centre its trace names");
         }
 
         /// <summary>

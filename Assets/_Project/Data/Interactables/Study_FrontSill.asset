@@ -21,7 +21,7 @@ MonoBehaviour:
     Label: Look at the herbs
     Text: The potted herbs are green and healthy.
     Clues:
-    - {fileID: 11400000, guid: cdcbb0a289354bf0bb6d949df953c64f, type: 2}
+    - healthy_herbs
     UnlockedBy: []
     UnlockText: 
     Skill:

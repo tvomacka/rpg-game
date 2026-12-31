@@ -173,13 +173,11 @@ namespace RpgGame.Tests.EditMode
         [Test]
         public void EveryClueTheFirstCasesAnswersList_IsAClueOfTheCase()
         {
-            Assert.That(CaseValidation.Validate(Case()).Where(e => e.Contains("pointing to it") || e.Contains("twice")), Is.Empty);
+            Assert.That(CaseValidation.Validate(Case()).Where(e => e.Contains("SupportedBy")), Is.Empty);
 
             var c = ScriptableObject.CreateInstance<CaseDefinition>();
-            var stranger = ScriptableObject.CreateInstance<ClueDefinition>();
-            c.Suspects.Add(new SuspectEntry { Id = "x", Name = "X", SupportedBy = { stranger } });
-            Assert.That(CaseValidation.Validate(c), Has.Some.Contains("Suspect 'x': the clues pointing to it must be clues of this case"));
-            Object.DestroyImmediate(stranger);
+            c.Suspects.Add(new SuspectEntry { Id = "x", Name = "X", SupportedBy = { "stranger" } });
+            Assert.That(CaseValidation.Validate(c), Has.Some.Contains("suspect 'x', SupportedBy: no clue").And.Some.Contains("'stranger'"));
             Object.DestroyImmediate(c);
         }
 

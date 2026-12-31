@@ -16,9 +16,9 @@ MonoBehaviour:
   Text: "On the front windowsill, the potted herbs are green and healthy."
   Facts: []
   RecordedOnlyAfterAnyOf:
-  - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
-  - {fileID: 11400000, guid: 829ffd7953454c7ebffe437e8c63211a, type: 2}
-  - {fileID: 11400000, guid: c7a6ce9af17c49238b375a213158e0d8, type: 2}
+  - withered_herbs
+  - tarnished_inkstand
+  - stopped_clock
   Optional: 0
   Check:
     HasCheck: 0
@@ -29,7 +29,7 @@ MonoBehaviour:
   IsMagical: 0
   Trace:
     WorkingId: 
-    DiagramPosition: {x: 0, y: 0, z: 0}
+    DrawCentre: 
     Tier: 1
     AgeHours: 0
     School: 0

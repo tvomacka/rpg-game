@@ -26,6 +26,11 @@ anything you add under them or as a new root stays.
 
 A plain prop (a stool, a barrel) is moved the same way, under `Level/Props`.
 
+**The chalk circle** (`WalkableInteractables/Study_ChalkCircle`, hidden until the rug is lifted, so switched off in the
+scene) is moved the same way, and **no clue needs editing**: the clues of its draw name the object, and the scene alone
+says where it is. Keep it under the rug, clear of the rug once folded back, and at least twice as far from the front
+windowsill as from the back one (decision `back-and-front-sills`): the tests check all three.
+
 ## Add an object
 
 - **A plain prop:** drag its prefab from `Assets/_Project/Prefabs/Props` into `Level/Props`. Everything under `Props`
@@ -33,6 +38,7 @@ A plain prop (a stool, a barrel) is moved the same way, under `Level/Props`.
 - **A case object** (something the player can look at):
   1. Create its content: **Create > RpgGame > Interactable** in `Assets/_Project/Data/Interactables`, named like the
      object (`Kitchen_Hearth`), and fill in its name, Look text, actions and clues there.
+     A clue is named by its id, typed as text (see [Naming a clue](#naming-a-clue)).
   2. In the scene, add an empty object under `Level/Interactables` (or under `WalkableInteractables` if the floor under it
      must stay walkable, like the rug), with the same name. Start the name with the room: `Study_`, `Kitchen_` or `Yard_`
      (the tests check that the object is used from its own room).
@@ -43,16 +49,32 @@ A plain prop (a stool, a barrel) is moved the same way, under `Level/Props`.
      whose id is the id of the action that looks at it, and a **NavMeshModifier** with *Ignore From Build* ticked. Every
      such action needs its model, and every model its action (rule `art-never-leaks`; `FirstCaseVisibleTracesTests`).
 
+## Naming a clue
+
+Every clue has a readable **Id** in its own asset in `Assets/_Project/Data/Case/Clues` (`rug_askew`). Objects, their
+actions, topics, answers and other clues name it by that id, in the Inspector or in the asset file with a text editor:
+
+```yaml
+  Clues:
+  - rug_askew
+```
+
+- **A new clue** is also added once to the **Clues** list of the case (`Data/Case/FirstCase.asset`): drag its file in. That
+  list is the only place that refers to a clue's file; everything else uses the id.
+- **A typo isn't caught while you type.** The tests catch it and say where, for example `Study_Rug.asset: Clues: no clue
+  of case 'stopped_clock' has the id 'rug_askw'` (`ClueReferencesTests`). In the running game it is an error in the Console.
+- **Renaming an id** means renaming it everywhere, in the dialogue (`.yarn`) too. The tests list what you missed.
+
 ## Where the scene and the case data must agree
 
 Some facts are in both, and a test fails when they don't match:
 
-- **The chalk circle's position** is also the **Diagram Position** of the five clues of its draw: `chalk_circle`,
-  `circle_two_layers`, `withered_herbs`, `tarnished_inkstand` and `stopped_clock` (in `Assets/_Project/Data/Case/Clues`).
-  Move the circle, and change all five. The objects the draw affected must also stay nearer the circle than the front
-  windowsill (decision `back-and-front-sills`).
-- **Names the clue data uses:** a clue's **Affected Objects** names objects in the scene (`Inkstand`, `Bread`, `Herbs`,
-  `Study_BackSill`, `Study_Clock`, `Study_ChalkCircle`). Don't rename these, or rename them in the clue too.
+- **Names the clue data uses:** a magical clue names scene objects: the ones its trace shows on (**Affected Objects**:
+  `Inkstand`, `Bread`, `Herbs`, `Study_BackSill`, `Study_Clock`, `Study_ChalkCircle`) and the one its draw is centred on
+  (**Draw Centre**: `Study_ChalkCircle`, or `Kitchen_ScrollUsed`, an empty object under `Level` that marks where the
+  scroll's user stood). Move them freely, but don't rename them, or rename them in the clue too.
+- **What a draw reached:** the objects the circle's draw affected must stay nearer the circle than the front windowsill
+  (decision `back-and-front-sills`).
 - **The clock's time** is the `stopped_at` fact on the `stopped_clock` clue. Don't turn the hands by hand: change the fact
   and rebuild, and the face is redrawn on whichever object grants that clue.
 - **The NavMesh** is baked from the layout. After moving anything solid it is out of date until you rebuild.
@@ -63,8 +85,8 @@ Some facts are in both, and a test fails when they don't match:
 2. **RpgGame > Rebuild FirstCase Scene.** It rebakes the NavMesh and updates the generated parts; your layout stays as
    it is. If a scene has unsaved changes it asks to save them first (or cancel); it never throws them away.
 3. Run the tests: `.\run-unity.ps1 -RunEditModeTests -RunPlayModeTests` (see [Testing.md](Testing.md)). They catch an
-   interaction point off the NavMesh or in the wrong room, a missing content asset, a trace or diagram that no longer
-   matches the scene, an out-of-date NavMesh or clock face.
+   interaction point off the NavMesh or in the wrong room, a missing content asset, a trace that names something not in
+   the scene, an out-of-date NavMesh or clock face.
 4. Commit the scene together with `FirstCase/NavMesh-Level.asset` and its `.meta`: a rebuild makes a new NavMesh file,
    and the scene points at it.
 
