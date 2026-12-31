@@ -23,7 +23,7 @@ What every feature is measured against. If a feature serves none of these, it wa
    use magic, or find evidence. Not every route is open to every character, but there is never only one.
 3. **A world worth wandering.** No pressure to follow the main case. Side cases, hidden ruins and
    dungeons are found by paying attention — a rumour, a clue, an odd detail — not by map markers.
-4. **Character is skills, not class.** Who you are is your race, attributes, skills and perks.
+4. **Character is skills, not class.** Who you are is your attributes, skills and perks.
 
 ## Design principles
 
@@ -102,6 +102,10 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `mage-is-wick` | A mage is a "wick", never a "conduit" (§3, 5). | Owner, 2026-12-16 (#72) |
 | `scene-owns-layout` | A case's layout is placed by hand in Unity's scene editor and saved in its scene, which is its only copy: a hand-moved object stays where it was put. The scene builder only replaces the scene's generated parts (UI, case and dialogue runners, the clock face, the NavMesh) and has no code that places the layout. | Owner, 2026-12-14 (#52) |
 | `clues-by-id` | Object, clue and case content stays in Unity asset files, and these name a clue by its readable id, never by GUID, so a person can read and hand-edit them. Only the case's own list of clues refers to the clue files. A test over the real data names the file and the id of any mistake. | Owner, 2026-12 (#52) |
+| `only-humans-playable` | The player character is always human; there are no other playable races. | Owner, 2026-12-31 (#9) |
+| `creatures-show-the-land` | Magical creatures stand for the state of a place: where they live, and where they are missing, tells the investigator about the land (§4). | Owner, 2026-12-31 (#9) |
+| `creatures-cant-cast` | No creature can cast magic (§3, 13). | Owner, 2026-12-31 (#9) |
+| `wasteland-takes-years` | Land stays dead only after being drained again and again for years; one working never does it (§3, 4). | Owner, 2026-12-31 (#9) |
 | `case-graph-drawn` | The case report's Graph tab is the evidence flow (where → clue → side by side → answer → ending) in fixed columns, with highlight, "what if missed" and a skill filter, drawn by the tool itself (UI Toolkit in the window, inline SVG in the export), not Unity's GraphView or Mermaid. Its reachability is the report checks' own (`CaseReachability`). | Owner, 2026-12-16 (#70) |
 
 ### First case
@@ -144,6 +148,7 @@ Workings are measured in rough tiers. Each tier needs about ten times the quinte
 - **So the size of a trace depends on both the working's strength and how rich the surroundings were.** The same tier-3 working leaves a small trace in a greenhouse and a huge one in a stone cellar.
 - What a working takes from its own target is lost, never recovered, so magic is never a free source of energy.
 - Drained places recover only as new life grows back: weeks, not hours.
+- **Land drained again and again for years stops recovering** and stays dead. A single working never makes such a wasteland.
 
 ### 5. The wick: mages, scrolls and danger
 - **Mage training is learning to be a wick:** letting the drawn quintessence flow through you into the working without it being taken from you.
@@ -197,6 +202,7 @@ A working that hides traces draws quintessence too and leaves its own fainter tr
 - No raising the dead, and no reading a dead person's memories.
 - No seeing into the past.
 - No reliable lie detection.
+- **No creature can cast.** Every working comes from a diagram, and a person is behind every diagram. "A fairy did it" is never the answer to a case.
 - **No spell reveals who cast or commissioned a working.** Magic shows *what*, *where*, *when* and *how strongly*. *Who* is always found by investigation.
 
 ### 14. The investigator's senses
@@ -230,6 +236,8 @@ A working that hides traces draws quintessence too and leaves its own fainter tr
 - **Law:** casting near people without enough fuel is a crime, and drawing from a person is murder. Scroll trade is licensed; there is a black market.
 - **Land is a resource.** Forests, farms and noble gardens hold quintessence. Drain rights, ruined harvests and dead zones are sources of conflict.
 - **Healing has a price.** Healing a person costs a garden's worth of life, so hospitals keep greenhouses, and a healer working in a crowded room endangers everyone around.
+- **Creatures show the state of the land.** Magical creatures live only where the land suits them: fairies where a forest is untouched and clean, wraiths and will-o'-the-wisps in bogs, where they lure people to drown, genies in the deepest deserts. Where the quintessence is totally drained, they disappear. A missing creature is a clue.
+- **The people of the drained lands.** People who live where the land is totally drained may be horribly disfigured and mutated. It happens slowly, over years, and is worse for children born there. It shows as something missing, never something grown: stunted, hairless, blind, old at thirty, but no extra limbs. The rest of society hates them. They form small outcast tribes and live off the scraps they find there.
 
 ## 5. Not in this game (for now)
 
@@ -258,7 +266,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
 
 ## 7. Player character
 
-- **Races:** humans, dwarves, elves, halflings (classic set; final list **OPEN**).
+- **Human only.** There are no other playable races (`only-humans-playable`).
 - **Attributes:** strength, dexterity, intelligence, … (final list **OPEN**).
 - **Skills:** combat (swords, archery…), movement (running, swimming, riding), stealth, social,
   and **investigation skills** — e.g. Arcane Sense, Medicine, Diagram lore (working name, after the MVP; §3.14), Lore, Insight. These are what make
@@ -351,7 +359,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 
 ## 12. Open questions
 
-1. **Final lists** of races, attributes and skills (investigation skills first).
+1. **Final lists** of attributes and skills (investigation skills first).
 2. ~~**Deduction UI:** how the player states a conclusion~~ Decided: the "Close the case" panel (Docs/MVP-plan.md, M5), opened at the gate in the MVP.
 3. ~~**Region travel:** walk to the edge, or a travel map between known places?~~ Decided: both. Walking to a
    region's edge (or a dialogue, or an exit point) opens a world map of the roads and places the player knows (§8,
@@ -411,6 +419,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-16 | Case editor (owner, #66): a Unity editor window, report first and editing after; the tool and its case model are kept apart from the game's code so they could be extracted. |
 | 2026-12-16 | Our own magic (owner, #72): the magic is presented as leaving evidence, not as having a cost; withering is found afterwards, never watched; Arcane Sense is text, never a highlight overlay; no carried magic detector, though a carried clock is fine; iron stays a folk belief; the game uses its own words, so the mage of §3, 5 is now a "wick" (it was "conduit"). Why: players shouldn't read the magic and investigation as a copy of the Witcher (the books, the Netflix series, The Witcher 3's witcher senses) or of Arcanum. The rules are in §2 (pillar 1) and §3, 15. |
 | 2026-12-16 | Case graph (owner, #70, after trying a mockup): the case report gets a Graph tab, the evidence-flow graph with highlight, "what if missed" and a skill filter, drawn by the tool itself (decision `case-graph-drawn`). |
+| 2026-12-31 | Humans and creatures (owner, #9): only humans are playable. Other beings aren't races to pick but signs of the land's condition (fairies, wraiths, will-o'-the-wisps, genies), and none of them can cast magic. Totally drained land loses its magical life, and the people living there are disfigured outcasts. Land stays dead only when it is drained again and again for years; living there slowly takes something from people and never adds anything. |
 
 ## 14. Influences
 
