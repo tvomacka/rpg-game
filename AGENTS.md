@@ -23,6 +23,7 @@ we are in a windows system unless otherwise noted. ALWAYS use powershell for you
 To get an understanding of the project, read [DESIGN.md](DESIGN.md) — the single source of truth for the game.
 For what comes next, see [ROADMAP.md](ROADMAP.md).
 For running tests, see [Docs/Testing.md](Docs/Testing.md).
+Before editing a scene, read [Docs/LevelDesign.md](Docs/LevelDesign.md): the layout is placed by hand, its UI is generated.
 Before changing code, read [Docs/CodingRules.md](Docs/CodingRules.md): the rules for writing code, testing and project structure.
 
 ## Issue workflow

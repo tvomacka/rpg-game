@@ -1,12 +1,13 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RpgGame.Editor;
 using RpgGame.Interaction;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace RpgGame.Tests.EditMode
 {
@@ -59,23 +60,26 @@ namespace RpgGame.Tests.EditMode
                 string.Join("\n", found));
         }
 
+        /// <summary>
+        /// Every object in the saved scene has its content asset in Data/Interactables (the scene holds the layout since
+        /// #52 part 2, so a deleted or moved asset shows here, not first in a playtest).
+        /// </summary>
         [Test]
-        public void SceneBuilder_MissingInteractableAsset_FailsNamingIt()
+        public void EveryInteractableInTheScene_HasItsAsset()
         {
-            var e = Assert.Throws<InvalidOperationException>(() => FirstCaseSceneBuilder.Definition("No_Such_Object"));
-            Assert.That(e.Message, Does.Contain($"{InteractablesFolder}/No_Such_Object.asset"));
-        }
-
-        [Test]
-        public void EveryInteractableTheBuilderPlaces_HasItsAsset()
-        {
-            var names = Directory.GetFiles(EditorFolder, BuilderFiles)
-                .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\bDefinition\(""(\w+)""\)").Select(m => m.Groups[1].Value))
-                .Distinct().ToList();
-            Assert.That(names, Is.Not.Empty, "the builder places interactables");
-
-            var missing = names.Where(n => AssetDatabase.LoadAssetAtPath<InteractableDefinition>($"{InteractablesFolder}/{n}.asset") == null);
-            Assert.That(missing, Is.Empty, "the builder places objects with no asset in " + InteractablesFolder);
+            try
+            {
+                EditorSceneManager.OpenScene(FirstCaseSceneBuilder.ScenePath, OpenSceneMode.Single);
+                Interactable[] all = Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                Assert.That(all, Is.Not.Empty, "the scene has interactables");
+                var wrong = all.Where(i => i.Definition == null || !AssetDatabase.GetAssetPath(i.Definition).StartsWith(InteractablesFolder + "/"))
+                    .Select(i => i.name).ToList();
+                Assert.That(wrong, Is.Empty, $"objects in the scene with no content asset in {InteractablesFolder}");
+            }
+            finally
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
         }
 
         private static IEnumerable<InteractableDefinition> Definitions() =>
