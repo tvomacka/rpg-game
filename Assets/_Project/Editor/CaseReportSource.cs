@@ -48,8 +48,8 @@ namespace RpgGame.Editor
                     Id = clue.Id, Text = clue.Text, ShownText = ClueFacts.Resolve(clue.Text, c, new[] { clue }), Speaker = clue.Speaker, Topic = c.TopicOf(clue)?.Id, Optional = clue.Optional,
                     CheckSkill = clue.Check.HasCheck ? SkillNames.Of(clue.Check.Skill) : null,
                     FoundOnlyIfCheckPasses = clue.FoundOnlyIfCheckPasses,
-                    RecordedOnlyAfterAnyOf = Ids(clue.RecordedOnlyAfterAnyOf),
-                    SideBySide = Ids(clue.SideBySide),
+                    RecordedOnlyAfterAnyOf = Ids(c, clue.RecordedOnlyAfterAnyOf),
+                    SideBySide = Ids(c, clue.SideBySide),
                 });
                 if (clue.Facts != null)
                     foreach (ClueFact f in clue.Facts.Where(f => f != null))
@@ -70,12 +70,10 @@ namespace RpgGame.Editor
             foreach (InteractableDefinition o in objects.Where(o => o != null && o.Action == InteractionKind.Inspect))
             {
                 string name = $"{o.DisplayName} ({o.name})";
-                bool ours = (o.Clues ?? Array.Empty<ClueDefinition>()).Concat((o.Actions ?? new List<ObjectAction>()).SelectMany(a => a?.Clues ?? Array.Empty<ClueDefinition>()))
-                    .Any(x => x != null && c.Clues.Contains(x));
-                if (!ours) continue;
+                if (Ids(c, o.Clues).Count == 0 && !(o.Actions ?? new List<ObjectAction>()).Any(a => Ids(c, a?.Clues).Count > 0)) continue; // another case's
 
-                foreach (ClueDefinition clue in (o.Clues ?? Array.Empty<ClueDefinition>()).Where(c.Clues.Contains))
-                    m.Sources.Add(new ClueSource { ClueId = clue.Id, Kind = SourceKind.Object, Where = $"{name} › Look", Place = o.DisplayName, Routes = { Route.Open } });
+                foreach (string clueId in Ids(c, o.Clues))
+                    m.Sources.Add(new ClueSource { ClueId = clueId, Kind = SourceKind.Object, Where = $"{name} › Look", Place = o.DisplayName, Routes = { Route.Open } });
                 AddText(m, $"{name} › Look", o.InspectText);
 
                 foreach (ObjectAction a in (o.Actions ?? new List<ObjectAction>()).Where(a => a != null))
@@ -83,8 +81,8 @@ namespace RpgGame.Editor
                     var route = new Route();
                     if (a.Skill.HasCheck) route.Skills.Add(SkillNames.Of(a.Skill.Skill));
                     if (a.IsHidden) route.ClueGroups.Add(a.UnlockedBy.SelectMany(t => TopicClues(c, t)).Distinct().ToList());
-                    foreach (ClueDefinition clue in (a.Clues ?? Array.Empty<ClueDefinition>()).Where(c.Clues.Contains))
-                        m.Sources.Add(new ClueSource { ClueId = clue.Id, Kind = SourceKind.Object, Where = $"{name} › {a.Label}", Place = o.DisplayName, Routes = { route } });
+                    foreach (string clueId in Ids(c, a.Clues))
+                        m.Sources.Add(new ClueSource { ClueId = clueId, Kind = SourceKind.Object, Where = $"{name} › {a.Label}", Place = o.DisplayName, Routes = { route } });
                     AddText(m, $"{name} › {a.Label}", a.Text);
                     AddText(m, $"{name} › {a.Label} (unlocked)", a.UnlockText);
                     AddText(m, $"{name} › {a.Label} (look after)", a.LookTextAfter);
@@ -109,14 +107,14 @@ namespace RpgGame.Editor
             foreach (SuspectEntry s in c.Suspects.Where(s => s != null))
                 m.Conclusions.Add(new ConclusionModel
                 {
-                    Question = c.CulpritPrompt, Answer = s.Name, SupportedBy = Ids(s.SupportedBy),
+                    Question = c.CulpritPrompt, Answer = s.Name, SupportedBy = Ids(c, s.SupportedBy),
                     NeededForRightEnding = right.Any(r => r.Culprits.Contains(s.Id)),
                 });
             foreach (MethodQuestion q in c.MethodQuestions.Where(q => q?.Options != null))
             foreach (MethodOption o in q.Options.Where(o => o != null))
                 m.Conclusions.Add(new ConclusionModel
                 {
-                    Question = q.Prompt, Answer = o.Label, SupportedBy = Ids(o.SupportedBy),
+                    Question = q.Prompt, Answer = o.Label, SupportedBy = Ids(c, o.SupportedBy),
                     NeededForRightEnding = right.Any(r => r.Conditions.Any(k => k.Question == q.Id && k.AnyOf.Contains(o.Id))),
                 });
 
@@ -177,10 +175,11 @@ namespace RpgGame.Editor
         }
 
         private static List<string> TopicClues(CaseDefinition c, string topicId) =>
-            c.FindTopic(topicId)?.Lines?.Where(x => x != null).Select(x => x.Id).ToList() ?? new List<string>();
+            Ids(c, c.FindTopic(topicId)?.Lines);
 
-        private static List<string> Ids(IEnumerable<ClueDefinition> clues) =>
-            clues?.Where(x => x != null).Select(x => x.Id).ToList() ?? new List<string>();
+        /// <summary>Those of <paramref name="clueIds"/> that are clues of the case (a wrong one is the case validation's to report).</summary>
+        private static List<string> Ids(CaseDefinition c, IEnumerable<string> clueIds) =>
+            clueIds?.Where(id => c.FindClue(id) != null).ToList() ?? new List<string>();
 
         private static IEnumerable<T> Assets<T>() where T : UnityEngine.Object =>
             AssetDatabase.FindAssets($"t:{typeof(T).Name}")

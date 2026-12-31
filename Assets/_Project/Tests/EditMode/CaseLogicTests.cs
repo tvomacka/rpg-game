@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using RpgGame.Investigation;
 using UnityEngine;
@@ -233,7 +234,7 @@ namespace RpgGame.Tests.EditMode
         {
             ClueDefinition[] abnormal = { Clue("withered_herbs"), Clue("tarnished_inkstand"), Clue("stopped_clock") };
             ClueDefinition healthy = Clue("healthy_herbs");
-            healthy.RecordedOnlyAfterAnyOf.AddRange(abnormal);
+            healthy.RecordedOnlyAfterAnyOf.AddRange(abnormal.Select(c => c.Id));
             return (healthy, abnormal);
         }
 
@@ -299,7 +300,7 @@ namespace RpgGame.Tests.EditMode
         {
             (ClueDefinition healthy, ClueDefinition[] abnormal) = FarWindow();
             Assert.That(CaseValidation.Validate(Case(healthy, abnormal[0], abnormal[1], abnormal[2])), Is.Empty);
-            Assert.That(CaseValidation.Validate(Case(healthy, abnormal[0])), Has.Some.Contains("recorded only after"));
+            Assert.That(CaseValidation.Validate(Case(healthy, abnormal[0])), Has.Some.Contains("RecordedOnlyAfterAnyOf: no clue").And.Some.Contains("'stopped_clock'"));
         }
 
         // ---------- Validation (catches broken case data) ----------
@@ -311,7 +312,7 @@ namespace RpgGame.Tests.EditMode
             c.Clues.AddRange(clues);
             foreach (ClueDefinition clue in clues) // #29: every clue is a line of one topic; here, one topic each
                 if (clue != null && c.TopicOf(clue) == null)
-                    c.Topics.Add(new JournalTopic { Id = "topic_" + clue.Id + c.Topics.Count, Title = "The " + clue.Id, Lines = { clue } });
+                    c.Topics.Add(new JournalTopic { Id = "topic_" + clue.Id + c.Topics.Count, Title = "The " + clue.Id, Lines = { clue.Id } });
             _created.Add(c);
             return c;
         }
@@ -358,7 +359,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(CaseValidation.Validate(c), Has.Some.Contains("'b' is a line of no topic"));
 
             c = Case(Clue("a"));
-            c.Topics.Add(new JournalTopic { Id = "again", Title = "Again", Lines = { c.Clues[0] } });
+            c.Topics.Add(new JournalTopic { Id = "again", Title = "Again", Lines = { c.Clues[0].Id } });
             Assert.That(CaseValidation.Validate(c), Has.Some.Contains("line of both topic"));
 
             c = Case(Clue("a"));
@@ -369,12 +370,12 @@ namespace RpgGame.Tests.EditMode
             said.Speaker = "Hollen";
             said.Text = "Hollen says it.";
             both.Text = "Hollen said it.\nIt was seen.";
-            both.SideBySide.Add(said);
-            both.SideBySide.Add(seen);
+            both.SideBySide.Add(said.Id);
+            both.SideBySide.Add(seen.Id);
             c = Case(said, seen, both);
             Assert.That(CaseValidation.Validate(c), Has.Some.Contains("which is in another topic"));
             c.Topics.Clear();
-            c.Topics.Add(new JournalTopic { Id = "one", Title = "One", Lines = { said, seen, both } });
+            c.Topics.Add(new JournalTopic { Id = "one", Title = "One", Lines = { said.Id, seen.Id, both.Id } });
             Assert.That(CaseValidation.Validate(c), Is.Empty);
 
             both.Text = "Hollen said it; it was seen.";

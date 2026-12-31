@@ -205,9 +205,9 @@ namespace RpgGame.Tests.EditMode
             foreach (ClueDefinition c in contradictions)
             {
                 Assert.That(c.SideBySide.Count, Is.EqualTo(2), c.Id);
-                foreach (ClueDefinition side in c.SideBySide)
+                foreach (ClueDefinition side in c.SideBySide.Select(_case.FindClue))
                 {
-                    Assert.That(_case.Clues, Does.Contain(side), $"{c.Id} names an entry outside the case");
+                    Assert.That(side, Is.Not.Null, $"{c.Id} names an entry outside the case");
                     Assert.That(CaseValidation.PlaceholderKeys(c.Text).Any(k => CaseValidation.ShowsFact(side, k)), Is.True,
                         $"{c.Id} doesn't quote anything '{side.Id}' says from the data");
                 }
@@ -246,8 +246,8 @@ namespace RpgGame.Tests.EditMode
             {
                 ClueDefinition said = Make("said", "He said it."), seen = Make("seen", "It was seen.");
                 ClueDefinition both = Make("both", "He said; it was seen.");
-                both.SideBySide.Add(said);
-                both.SideBySide.Add(seen);
+                both.SideBySide.Add(said.Id);
+                both.SideBySide.Add(seen.Id);
                 var caseDef = ScriptableObject.CreateInstance<CaseDefinition>();
                 created.Add(caseDef);
                 caseDef.Clues.AddRange(new[] { said, seen, both });

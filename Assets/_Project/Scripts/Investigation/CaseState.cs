@@ -55,8 +55,8 @@ namespace RpgGame.Investigation
         public bool HasTopic(JournalTopic topic)
         {
             if (topic?.Lines == null) return false;
-            foreach (ClueDefinition clue in topic.Lines)
-                if (HasClue(clue)) return true;
+            foreach (string clueId in topic.Lines)
+                if (HasClue(clueId)) return true;
             return false;
         }
 
@@ -91,7 +91,7 @@ namespace RpgGame.Investigation
         public bool IsRecordable(ClueDefinition clue)
         {
             if (clue?.RecordedOnlyAfterAnyOf == null || clue.RecordedOnlyAfterAnyOf.Count == 0) return true;
-            foreach (ClueDefinition other in clue.RecordedOnlyAfterAnyOf)
+            foreach (string other in clue.RecordedOnlyAfterAnyOf)
                 if (HasClue(other)) return true;
             return false;
         }
@@ -123,7 +123,7 @@ namespace RpgGame.Investigation
         public bool HasBothSides(ClueDefinition clue)
         {
             if (clue == null || !clue.IsContradiction) return true;
-            foreach (ClueDefinition side in clue.SideBySide)
+            foreach (string side in clue.SideBySide)
                 if (!HasClue(side)) return false;
             return true;
         }
@@ -132,11 +132,11 @@ namespace RpgGame.Investigation
         public bool IsPending(ClueDefinition clue) => _pending.Contains(clue);
 
         /// <summary>Grants what the player finds on an inspected object (<see cref="Notice"/>) and returns the popup body.</summary>
-        public string Inspect(string inspectText, IReadOnlyList<ClueDefinition> clues, PlayerSkills skills)
+        public string Inspect(string inspectText, IReadOnlyList<string> clueIds, PlayerSkills skills)
         {
-            if (clues != null)
-                foreach (ClueDefinition clue in clues)
-                    Notice(clue, skills);
+            List<ClueDefinition> clues = Definition != null ? Definition.FindClues(clueIds) : new List<ClueDefinition>();
+            foreach (ClueDefinition clue in clues)
+                Notice(clue, skills);
             return ClueText.Inspect(inspectText, clues, this);
         }
 

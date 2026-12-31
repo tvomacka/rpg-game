@@ -12,7 +12,7 @@ namespace RpgGame.Investigation
     [CreateAssetMenu(menuName = "RpgGame/Clue", fileName = "Clue")]
     public sealed class ClueDefinition : ScriptableObject
     {
-        [Tooltip("Stable id, unique within the case: the journal line's id. Dialogue (M4) refers to clues by it.")]
+        [Tooltip("Stable id, unique within the case: the journal line's id. Dialogue (M4), objects, topics and other clues refer to it by this (#52).")]
         public string Id;
 
         [Tooltip("Who said it, for a statement (a witness's name); its text names them too. Empty: an observation.")]
@@ -24,9 +24,9 @@ namespace RpgGame.Investigation
         [Tooltip("Values its texts (and its objects' inspect texts) insert as {key}, so each is written once.")]
         public List<ClueFact> Facts = new();
 
-        [Tooltip("An ordinary sight (healthy plants): only recorded once the player has found at least one of these. " +
+        [Tooltip("Clue ids. An ordinary sight (healthy plants): only recorded once the player has found at least one of these. " +
                  "Before that, inspecting just shows the popup and nothing is remembered. Empty: always recorded.")]
-        public List<ClueDefinition> RecordedOnlyAfterAnyOf = new();
+        public List<string> RecordedOnlyAfterAnyOf = new();
 
         [Tooltip("Not needed for the right ending.")]
         public bool Optional;
@@ -45,10 +45,10 @@ namespace RpgGame.Investigation
         public TraceData Trace = new();
 
         [Header("Side by side (#24)")]
-        [Tooltip("A contradiction entry: the two entries whose statements it puts side by side (\"one witness said …; another said …\"). " +
+        [Tooltip("A contradiction entry: the ids of the two entries whose statements it puts side by side (\"one witness said …; another said …\"). " +
                  "Recorded only once both are in the journal, and only when a reaction in dialogue records it. It observes, never " +
                  "concludes. Empty: an ordinary clue.")]
-        public List<ClueDefinition> SideBySide = new();
+        public List<string> SideBySide = new();
 
         /// <summary>This entry puts two others side by side: a contradiction the player exposed, as an observation.</summary>
         public bool IsContradiction => SideBySide != null && SideBySide.Count > 0;

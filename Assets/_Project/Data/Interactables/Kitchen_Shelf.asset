@@ -22,7 +22,7 @@ MonoBehaviour:
     Label: Look at the bread
     Text: The bread is furred with mould.
     Clues:
-    - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
+    - mouldy_shelf
     UnlockedBy: []
     UnlockText: 
     Skill:
@@ -36,7 +36,7 @@ MonoBehaviour:
     Label: Look at the herbs
     Text: The herbs have dried to dust.
     Clues:
-    - {fileID: 11400000, guid: 5dbae7f424f0405f99199c3e30254f68, type: 2}
+    - mouldy_shelf
     UnlockedBy: []
     UnlockText: 
     Skill:

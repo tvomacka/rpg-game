@@ -62,7 +62,7 @@ namespace RpgGame.Tests.EditMode
             {
                 JournalTopic t = _case.FindTopic(id);
                 Assert.That(t.Title, Is.EqualTo(title), id);
-                Assert.That(t.Lines.Select(c => c.Id), Is.EqualTo(lines), $"{id}'s lines");
+                Assert.That(t.Lines, Is.EqualTo(lines), $"{id}'s lines");
             }
         }
 
@@ -72,7 +72,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(_case.Clues.Count, Is.EqualTo(24), "The former clue list, #30's rug and skill lines, and #69's Mira on how she found him");
             foreach (ClueDefinition clue in _case.Clues)
                 Assert.That(_case.Topics.Count(t => t.Contains(clue)), Is.EqualTo(1), $"'{clue.Id}' must be in exactly one topic");
-            Assert.That(_case.Topics.SelectMany(t => t.Lines), Is.EquivalentTo(_case.Clues), "A topic lists something that isn't a clue of the case");
+            Assert.That(_case.Topics.SelectMany(t => t.Lines), Is.EquivalentTo(_case.Clues.Select(c => c.Id)), "A topic lists something that isn't a clue of the case");
             Assert.That(CaseValidation.Validate(_case), Is.Empty);
         }
 

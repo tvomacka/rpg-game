@@ -22,7 +22,7 @@ MonoBehaviour:
     Text: The potted herbs are withered and brown, and their leaves crumble at a
       touch.
     Clues:
-    - {fileID: 11400000, guid: 88ef8009153246cf8fde7c4f914fcf8f, type: 2}
+    - withered_herbs
     UnlockedBy: []
     UnlockText: 
     Skill:

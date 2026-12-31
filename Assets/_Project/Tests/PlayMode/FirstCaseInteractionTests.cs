@@ -144,7 +144,7 @@ namespace RpgGame.Tests.PlayMode
             // M3 appends what the player's skills notice (the clock's Arcane Sense reading) after the object's own text.
             // Facts like the stop time are filled in from the clue data.
             Assert.That(_ui.PopupBody, Does.StartWith(RpgGame.Investigation.ClueFacts.Resolve(
-                clock.Definition.InspectText, null, clock.Definition.Clues)));
+                clock.Definition.InspectText, caseRunner.Definition, clock.Definition.Clues)));
             Assert.That(_ui.PopupBody, Does.Not.Contain("{"), "A placeholder was left in the popup");
             Assert.That(FirstCaseMovementTests.FlatDistance(_mover.transform.position, clock.InteractionPoint.position),
                 Is.LessThan(0.6f), "Popup opened before the player got there");

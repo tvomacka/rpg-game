@@ -161,13 +161,9 @@ namespace RpgGame.Tests.PlayMode
             foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (it.Definition == null) continue;
-                if (it.Definition.Clues != null)
-                    foreach (ClueDefinition c in it.Definition.Clues)
-                        if (c != null) granted.Add(c.Id);
+                if (it.Definition.Clues != null) granted.UnionWith(it.Definition.Clues);
                 foreach (ObjectAction a in it.Definition.Actions) // #30: Lift the rug, [Medicine] on the drops
-                    if (a?.Clues != null)
-                        foreach (ClueDefinition c in a.Clues)
-                            if (c != null) granted.Add(c.Id);
+                    if (a?.Clues != null) granted.UnionWith(a.Clues);
             }
 
             // What people say and show is granted by their dialogue (M4).

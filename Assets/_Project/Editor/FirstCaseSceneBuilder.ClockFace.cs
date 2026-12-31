@@ -78,7 +78,7 @@ namespace RpgGame.Editor
         public static Transform ClockOf(ClueDefinition clue)
         {
             foreach (Interactable it in Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (it.Definition != null && it.Definition.Clues != null && Array.IndexOf(it.Definition.Clues, clue) >= 0)
+                if (it.Definition != null && it.Definition.Clues != null && Array.IndexOf(it.Definition.Clues, clue.Id) >= 0)
                     return it.transform;
             return null;
         }

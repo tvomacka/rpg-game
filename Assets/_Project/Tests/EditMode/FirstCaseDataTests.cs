@@ -54,9 +54,9 @@ namespace RpgGame.Tests.EditMode
         [Test]
         public void EveryClue_PointsToAnAnswer()
         {
-            var pointing = new HashSet<ClueDefinition>(_case.Suspects.SelectMany(s => s.SupportedBy)
+            var pointing = new HashSet<string>(_case.Suspects.SelectMany(s => s.SupportedBy)
                 .Concat(_case.MethodQuestions.SelectMany(q => q.Options).SelectMany(o => o.SupportedBy)));
-            Assert.That(_case.Clues.Where(c => !pointing.Contains(c)).Select(c => c.Id), Is.Empty);
+            Assert.That(_case.Clues.Where(c => !pointing.Contains(c.Id)).Select(c => c.Id), Is.Empty);
         }
 
         [Test]
@@ -251,7 +251,7 @@ namespace RpgGame.Tests.EditMode
 
             ClueDefinition healthy = _case.FindClue("healthy_herbs");
             Assert.That(healthy.IsMagical, Is.False, "Untouched herbs are not a trace");
-            Assert.That(healthy.RecordedOnlyAfterAnyOf.Select(c => c.Id),
+            Assert.That(healthy.RecordedOnlyAfterAnyOf,
                 Is.EquivalentTo(new[] { "withered_herbs", "tarnished_inkstand", "stopped_clock" }));
 
             var owners = new System.Collections.Generic.Dictionary<string, string>
@@ -262,7 +262,7 @@ namespace RpgGame.Tests.EditMode
             {
                 var d = AssetDatabase.LoadAssetAtPath<RpgGame.Interaction.InteractableDefinition>($"Assets/_Project/Data/Interactables/{kv.Key}.asset");
                 // Owner (PR #33): these are containers now; each trace is one thing on them, found from their menu.
-                var found = d.Clues.Concat(d.Actions.SelectMany(x => x.Clues)).Select(c => c.Id).Distinct();
+                var found = d.Clues.Concat(d.Actions.SelectMany(x => x.Clues)).Distinct();
                 Assert.That(found, Does.Contain(kv.Value), kv.Key);
                 Assert.That(found.Where(id => owners.ContainsValue(id)), Is.EqualTo(new[] { kv.Value }), $"{kv.Key} holds another of the traces");
             }
@@ -283,8 +283,7 @@ namespace RpgGame.Tests.EditMode
 
             foreach (RpgGame.Interaction.InteractableDefinition d in definitions)
             {
-                var onIt = new System.Collections.Generic.List<ClueDefinition>(d.Clues);
-                Assert.That(CaseValidation.Unresolved(ClueFacts.Resolve(d.InspectText, _case, onIt)), Is.Null,
+                Assert.That(CaseValidation.Unresolved(ClueFacts.Resolve(d.InspectText, _case, d.Clues)), Is.Null,
                     $"{d.name}'s inspect text has a placeholder its clues don't fill");
             }
 
@@ -296,7 +295,7 @@ namespace RpgGame.Tests.EditMode
                 checkedFindings++;
                 var seen = new System.Text.StringBuilder(ClueText.BaseText(clue, _case));
                 foreach (RpgGame.Interaction.InteractableDefinition d in definitions)
-                    if (System.Array.IndexOf(d.Clues, clue) >= 0)
+                    if (System.Array.IndexOf(d.Clues, clue.Id) >= 0)
                         seen.Append(' ').Append(ClueFacts.Resolve(d.InspectText, _case, d.Clues));
                 Assert.That(CaseValidation.FindingRepeats(finding, seen.ToString(), values), Is.Empty,
                     $"'{clue.Id}' finding \"{finding}\" repeats what the player already reads");

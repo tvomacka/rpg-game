@@ -43,6 +43,10 @@ namespace RpgGame.Investigation
             });
         }
 
+        /// <summary>The same, for an object's texts: <paramref name="localIds"/> are the ids of the clues on it.</summary>
+        public static string Resolve(string text, CaseDefinition caseDef, IEnumerable<string> localIds) =>
+            Resolve(text, caseDef, caseDef != null ? caseDef.FindClues(localIds) : null);
+
         /// <summary>Every value a case's texts can contain: facts, trace ages and layer counts. For duplication checks.</summary>
         public static IEnumerable<string> AllValues(CaseDefinition caseDef)
         {

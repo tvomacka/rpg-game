@@ -34,8 +34,8 @@ namespace RpgGame.Interaction
         [Tooltip("What the popup shows when it's done. Facts as {key}, filled in from its clues and the case.")]
         [TextArea(2, 6)] public string Text;
 
-        [Tooltip("Clues the player meets by doing it.")]
-        public ClueDefinition[] Clues = new ClueDefinition[0];
+        [Tooltip("The ids of the clues the player meets by doing it.")]
+        public string[] Clues = new string[0];
 
         [Tooltip("Journal topic ids: presenting any of them to the object unlocks this action. Empty: not hidden.")]
         public List<string> UnlockedBy = new();
@@ -79,8 +79,8 @@ namespace RpgGame.Interaction
         [Tooltip("Inspect only: the text \"Look\" shows.")]
         [TextArea(2, 6)] public string InspectText;
 
-        [Tooltip("Inspect only: clues the player finds by looking at this. Several objects may grant the same clue; it's found once.")]
-        public ClueDefinition[] Clues = new ClueDefinition[0];
+        [Tooltip("Inspect only: the ids of the clues the player finds by looking at this. Several objects may grant the same clue; it's found once.")]
+        public string[] Clues = new string[0];
 
         [Tooltip("Inspect only (#30): what else the action menu offers besides \"Look\" (hidden, skill or plain actions).")]
         public List<ObjectAction> Actions = new();

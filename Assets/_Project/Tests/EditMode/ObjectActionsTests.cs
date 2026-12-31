@@ -190,7 +190,7 @@ namespace RpgGame.Tests.EditMode
                     Assert.That(a.Label, Is.Not.Empty, who);
                     if (ObjectActions.IsSkillLook(a)) Assert.That(d.FindAction(a.LooksAt), Is.Not.Null, $"{who}: looks at no action '{a.LooksAt}'"); // its text is the plain look's
                     else Assert.That(a.Text, Is.Not.Empty, who);
-                    foreach (ClueDefinition clue in a.Clues) Assert.That(c.Clues, Does.Contain(clue), who);
+                    foreach (string id in a.Clues) Assert.That(c.FindClue(id), Is.Not.Null, $"{who}: {id}");
                     foreach (string topic in a.UnlockedBy) Assert.That(c.FindTopic(topic), Is.Not.Null, $"{who}: no topic '{topic}'");
                     if (a.IsHidden) Assert.That(a.UnlockText, Is.Not.Empty, $"{who}: unlocked with no line");
                     foreach (string t in new[] { a.Text, a.UnlockText })
@@ -211,7 +211,7 @@ namespace RpgGame.Tests.EditMode
         {
             CaseDefinition c = Case;
             InteractableDefinition rug = Definitions().Single(d => d.name == "Study_Rug");
-            Assert.That(rug.Clues.Select(x => x.Id), Is.EqualTo(new[] { "rug_askew" }), "Look must not find the circle");
+            Assert.That(rug.Clues, Is.EqualTo(new[] { "rug_askew" }), "Look must not find the circle");
             Assert.That(rug.InspectText, Does.Contain("askew").And.Contain("{powder}"));
             Assert.That(c.FindClue("rug_askew").Text, Does.Contain("{powder}"));
             Assert.That(c.TopicOf("rug_askew").Id, Is.EqualTo("rug"));
@@ -220,7 +220,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(lift, Is.Not.Null);
             Assert.That(lift.Label, Is.EqualTo("Lift the rug"));
             Assert.That(lift.UnlockedBy, Is.EquivalentTo(new[] { "rug", "dust_boots" }));
-            Assert.That(lift.Clues.Select(x => x.Id), Is.EqualTo(new[] { "chalk_circle" }));
+            Assert.That(lift.Clues, Is.EqualTo(new[] { "chalk_circle" }));
             Assert.That(lift.Skill.HasCheck, Is.False);
 
             // Once lifted, Look describes the rug as it is now: folded back, the circle beneath. Observation only, the
@@ -233,10 +233,10 @@ namespace RpgGame.Tests.EditMode
             foreach (InteractableDefinition d in Definitions())
             {
                 if (d.name == "Study_ChalkCircle") continue; // only reachable once the rug is lifted
-                Assert.That(d.Clues.Select(x => x.Id), Has.None.EqualTo("chalk_circle"), $"Looking at {d.name} finds the circle");
+                Assert.That(d.Clues, Has.None.EqualTo("chalk_circle"), $"Looking at {d.name} finds the circle");
                 foreach (ObjectAction a in d.Actions)
                     if (!(d == rug && a == lift))
-                        Assert.That(a.Clues.Select(x => x.Id), Has.None.EqualTo("chalk_circle"), $"{d.name}/{a.Id} finds the circle");
+                        Assert.That(a.Clues, Has.None.EqualTo("chalk_circle"), $"{d.name}/{a.Id} finds the circle");
             }
         }
 
@@ -254,7 +254,7 @@ namespace RpgGame.Tests.EditMode
             Assert.That(examine.Skill.HasCheck && examine.Skill.Skill == Skill.Medicine, Is.True);
             Assert.That(examine.IsHidden, Is.False);
             Assert.That(examine.LooksAt, Is.EqualTo("bottle"), "It is the skill way of looking at the bottle (owner, PR #34)");
-            ClueDefinition strength = examine.Clues.Single();
+            ClueDefinition strength = c.FindClue(examine.Clues.Single());
             Assert.That(strength.Id, Is.EqualTo("drops_strength"));
             Assert.That(strength.FoundOnlyIfCheckPasses && strength.Check.Skill == Skill.Medicine, Is.True);
             Assert.That(c.TopicOf(strength).Id, Is.EqualTo("aldric_heart"));
@@ -313,10 +313,10 @@ namespace RpgGame.Tests.EditMode
                     Assert.That(untrained, Has.Member(plain).And.No.Member(a), $"{d.name}: untrained, only the plain look");
                     Assert.That(trained.IndexOf(a), Is.EqualTo(untrained.IndexOf(plain)), $"{d.name}: the skill look takes the plain look's place");
 
-                    (string text, ClueDefinition[] clues) = ObjectActions.Result(d, a);
+                    (string text, string[] clues) = ObjectActions.Result(d, a);
                     Assert.That(text, Is.EqualTo(plain.Text));
                     Assert.That(clues, Is.EquivalentTo(plain.Clues.Concat(a.Clues).Distinct()));
-                    foreach (ClueDefinition c in a.Clues)
+                    foreach (ClueDefinition c in Case.FindClues(a.Clues))
                         Assert.That(ClueFacts.Resolve(plain.Text, Case, plain.Clues), Does.Not.Contain(c.Text), $"{d.name}/{a.Id}: the finding repeats the look");
                 }
             Assert.That(skillLooks, Is.GreaterThanOrEqualTo(1));
