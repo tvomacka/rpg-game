@@ -71,6 +71,6 @@ the main story arc is written. The outline exists already, because the early cas
 
 | Decision | Made by |
 |---|---|
-| Races, attributes and skills ([#9](https://github.com/tvomacka/rpg-game/issues/9)) | The first case that needs them |
+| Attributes and skills ([#9](https://github.com/tvomacka/rpg-game/issues/9)) | The first case that needs them |
 | The game's title ([#35](https://github.com/tvomacka/rpg-game/issues/35)) | Before testing goes beyond friends |
 | A Mac build for playtesters ([#59](https://github.com/tvomacka/rpg-game/issues/59)) | Not scheduled yet |

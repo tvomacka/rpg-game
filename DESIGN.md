@@ -365,6 +365,8 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 4. **Main story:** outlined in [Docs/MainPlot.md](Docs/MainPlot.md) (spoilers), not written yet. Owner's note (2026-12-14): it should use travel time (§8, *Travel between
    regions*, 5) for hard choices, e.g. saving a loved one from certain death or losing a clue needed to find the main
    villain.
+5. **Drained lands:** drained places recover in weeks (§3, 4), so what makes land stay dead? And what does living there do to
+   people, when a drained person today only greys, ages and tires (§3, 6)?
 
 ## 13. Decision log
 
