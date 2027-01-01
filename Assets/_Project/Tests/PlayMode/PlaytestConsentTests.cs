@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using RpgGame.Investigation;
+using RpgGame.Localization;
 using RpgGame.Playtest;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -63,8 +64,8 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(ui.IsShown, Is.True);
             Assert.That(ui.VersionText, Is.EqualTo(GameVersion.Label));
             Assert.That(ui.BodyText, Is.EqualTo(PlaytestConsent.Body(_folder)), "The disclaimer, with the real folder");
-            Assert.That(ui.LogOnButton.GetComponentInChildren<Text>().text, Is.EqualTo(PlaytestConsent.LogOnLabel));
-            Assert.That(ui.LogOffButton.GetComponentInChildren<Text>().text, Is.EqualTo(PlaytestConsent.LogOffLabel));
+            Assert.That(ui.LogOnButton.GetComponentInChildren<Text>().text, Is.EqualTo(GameText.Get("first.log_on")));
+            Assert.That(ui.LogOffButton.GetComponentInChildren<Text>().text, Is.EqualTo(GameText.Get("first.log_off")));
             foreach (Text t in ui.GetComponentsInChildren<Text>(true))
                 Assert.That(t.fontSize, Is.EqualTo(UiStyle.FontSize), $"'{t.name}' isn't the shared size");
 
@@ -209,7 +210,7 @@ namespace RpgGame.Tests.PlayMode
             yield return FirstCaseMovementTests.LoadScene();
             yield return null;
             PlaytestConsentUi consent = Consent();
-            Assert.That(consent.CreditsButton.GetComponentInChildren<Text>().text, Is.EqualTo(GameCredits.OpenLabel));
+            Assert.That(consent.CreditsButton.GetComponentInChildren<Text>().text, Is.EqualTo(GameText.Get("credits.open")));
             consent.CreditsButton.onClick.Invoke();
             AssertCreditsShown(consent.Credits);
             Assert.That(consent.IsShown, Is.False, "One window at a time: the first screen hides under the credits");

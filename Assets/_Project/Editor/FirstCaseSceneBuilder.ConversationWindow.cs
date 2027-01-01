@@ -76,13 +76,13 @@ namespace RpgGame.Editor
 
             if (withContinue)
             {
-                (Button continueButton, _) = UiButton("Continue", panel, "Continue (Space)", font);
+                (Button continueButton, _) = UiTextButton("Continue", panel, "window.continue", font);
                 continueButton.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(44f);
                 w.Continue = continueButton;
             }
 
             // Presenting (#24): a way to the journal; the whole window takes dropped entries.
-            (Button journalButton, _) = UiButton("PresentFromJournal", panel, "Present something from the journal (J)", font);
+            (Button journalButton, _) = UiTextButton("PresentFromJournal", panel, "window.present", font);
             journalButton.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(38f);
             journalButton.GetComponent<Image>().color = new Color(0.16f, 0.13f, 0.09f, 1f);
             w.PresentButton = journalButton;
@@ -117,7 +117,6 @@ namespace RpgGame.Editor
             markerSize.preferredWidth = 260f;
             markerSize.preferredHeight = UiStyle.Px(32f);
             Text markerLabel = UiText("Label", marker, font, FontStyle.Italic, new Color(1f, 0.85f, 0.45f));
-            markerLabel.text = ConversationHistoryView.MarkerLabel;
             markerLabel.alignment = TextAnchor.MiddleCenter;
             var labelRect = (RectTransform)markerLabel.transform;
             labelRect.anchorMin = Vector2.zero;

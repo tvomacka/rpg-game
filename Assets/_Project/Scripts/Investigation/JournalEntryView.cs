@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using RpgGame.Dialogue;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,7 +17,7 @@ namespace RpgGame.Investigation
     /// </summary>
     public sealed class JournalEntryView : MonoBehaviour
     {
-        public const string PresentedMark = "(shown)";
+        public static string PresentedMark => GameText.Get("journal.shown");
         public const string PresentedColour = "#9E9A8F";
         public const string Bullet = "• ";
         public const string HighlightMark = "» ";

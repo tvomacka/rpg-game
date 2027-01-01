@@ -59,7 +59,9 @@ namespace RpgGame.Editor
             var go = new GameObject("Dialogue");
             var storage = go.AddComponent<InMemoryVariableStorage>();
             var runner = go.AddComponent<DialogueRunner>();
+            var lines = go.AddComponent<TableLineProvider>(); // lines in the game's language (#43)
             var so = new SerializedObject(runner);
+            (so.FindProperty("lineProvider") ?? throw new InvalidOperationException("DialogueRunner has no 'lineProvider'.")).objectReferenceValue = lines;
             (so.FindProperty("yarnProject") ?? throw new InvalidOperationException("DialogueRunner has no 'yarnProject'.")).objectReferenceValue = project;
             (so.FindProperty("variableStorage") ?? throw new InvalidOperationException("DialogueRunner has no 'variableStorage'.")).objectReferenceValue = storage;
             SerializedProperty presenters = so.FindProperty("dialoguePresenters") ?? throw new InvalidOperationException("DialogueRunner has no 'dialoguePresenters'.");

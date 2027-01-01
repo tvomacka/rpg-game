@@ -1,0 +1,73 @@
+# The game's UI labels in English, and the list of keys every other language translates (#43).
+# One "key = text" per line; \n is a line break; {0} is filled in by the game. Docs/Localization.md has the rules.
+# Texts of the case's assets and the dialogue are not here: their English stays in the assets and the Yarn scripts.
+
+@code = en
+@name = English
+@system = English
+@released = yes
+@gendered = no
+
+# The first screen
+first.title = Before you play: the playtest log
+first.version = Version {0}
+first.log_on = Play with the log on
+first.log_off = Play with the log off
+gender.question = Which forms should the game use for you?
+gender.male = Masculine
+gender.female = Feminine
+
+# The introduction
+intro.next = Next
+intro.begin = Begin
+intro.back = Back
+intro.skip = Skip the introduction
+intro.page = {0} of {1}
+
+# The credits
+credits.title = Credits
+credits.open = Credits
+credits.back = Back
+
+# Quit Game
+quit.button = Quit Game
+quit.question = Quit the game?
+quit.confirm = Quit
+quit.cancel = Cancel
+
+# The conversation and object windows
+window.continue = Continue (Space)
+window.present = Present something from the journal (J)
+options.asked = (asked)
+options.step_away = Step away
+history.you = You:
+history.presents = (Presents) {0}
+history.noted = (noted in journal)
+
+# The journal
+journal.button = Journal (J)
+journal.title = Journal
+journal.notes = Notes
+journal.conversations = Conversations
+journal.no_conversations = You haven't talked to anyone yet.
+journal.empty = Nothing noted yet. Inspect things and talk to people.
+journal.presenting_to = Presenting to: {0}
+journal.shown = (shown)
+journal.side_by_side = Side by side:
+journal.updated = Journal updated: {0}
+journal.more = {0} and {1} more
+
+# The skills (the key's end is the skill's name in code)
+skill.ArcaneSense = Arcane Sense
+skill.Medicine = Medicine
+
+# Closing the case, and the ending
+close.title = Close the case
+close.hint = Name who is responsible and how it was done: one answer in each row. Once you close the case, it stays closed.
+close.not_yet = Not yet
+close.confirm = Close the case
+close.question = Are you sure? The case will be closed.
+close.no = No, go back
+close.yes = Yes, close it
+ending.restart = Start again
+ending.exit = Exit

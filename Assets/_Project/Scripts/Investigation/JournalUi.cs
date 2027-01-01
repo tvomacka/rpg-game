@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -58,7 +59,7 @@ namespace RpgGame.Investigation
         [SerializeField] private Text _presentTargetText;
 
         /// <summary>The prefix of the current Present target's label.</summary>
-        public const string PresentTargetPrefix = "Presenting to: ";
+        public static string PresentTarget(string name) => GameText.Get("journal.presenting_to", name);
 
         public enum Tab { Notes, Conversations }
 
@@ -216,7 +217,7 @@ namespace RpgGame.Investigation
             if (_presentTargetText != null)
             {
                 bool shown = _presentState.Person != null;
-                _presentTargetText.text = shown ? PresentTargetPrefix + _presentState.Person : string.Empty;
+                _presentTargetText.text = shown ? PresentTarget(_presentState.Person) : string.Empty;
                 _presentTargetText.gameObject.SetActive(shown);
             }
 

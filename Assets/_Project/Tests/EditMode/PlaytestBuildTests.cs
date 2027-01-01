@@ -206,13 +206,14 @@ namespace RpgGame.Tests.EditMode
         {
             var start = new DateTime(2026, 12, 6, 14, 0, 0);
             string path = Path.Combine(_folder, PlaytestLog.FileName(start));
-            var log = new PlaytestLog(path, "0.1.0+abc1234", start);
+            var log = new PlaytestLog(path, "0.1.0+abc1234", start, language: "cs, female forms");
             log.Record("Noted", "The rug (rug_askew)", start.AddMinutes(5).AddSeconds(10));
             log.Record("Asked", "Mira: a question\nthat wraps", start.AddHours(1).AddMinutes(2).AddSeconds(3));
 
             string[] lines = File.ReadAllLines(path);
             Assert.That(Path.GetFileName(path), Is.EqualTo("playtest-log-2026-12-06_14-00-00.txt"));
             Assert.That(lines[0], Does.Contain("version 0.1.0+abc1234"), "The version is at the top");
+            Assert.That(lines, Has.Some.EqualTo("Language: cs, female forms"), "#43: the language is in the header");
             Assert.That(lines, Has.Some.EqualTo("14:05:10  +00:05:10  Noted: The rug (rug_askew)"));
             Assert.That(lines, Has.Some.EqualTo("15:02:03  +01:02:03  Asked: Mira: a question that wraps"), "One event, one line");
         }

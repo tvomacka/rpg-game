@@ -6,6 +6,7 @@ using NUnit.Framework;
 using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
+using RpgGame.Localization;
 using UnityEditor;
 
 namespace RpgGame.Tests.EditMode
@@ -370,11 +371,11 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
-        /// The notification naming these topics, built from the same parts the game uses (rule T4): the prefix, each
+        /// The notification naming these topics, built from the same parts the game uses (rule T4): the label, each
         /// topic's title from the case data, the separator.
         /// </summary>
         private string Notice(params string[] topicIds) =>
-            JournalNotifications.Prefix + string.Join(JournalNotifications.Separator, topicIds.Select(id => ClueText.Title(_case.FindTopic(id), _case)));
+            GameText.Get("journal.updated", string.Join(JournalNotifications.Separator, topicIds.Select(id => ClueText.Title(_case.FindTopic(id), _case))));
 
         /// <summary>The trace data stays on the lines (#29 keeps the model ready for the trace simulation).</summary>
         [Test]

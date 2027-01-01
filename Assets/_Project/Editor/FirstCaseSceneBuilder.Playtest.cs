@@ -47,10 +47,10 @@ namespace RpgGame.Editor
             RectTransform screen = FullScreen("ConsentScreen", canvasGo.transform, UiStyle.ScreenColor);
             RectTransform window = CentredWindow("Window", screen, 1200f, UiStyle.Pad(40, 40, 30, 30), 18f);
             Text title = UiText("Title", window, font, FontStyle.Bold, gold);
-            title.text = PlaytestConsent.Title;
             Text version = UiText("Version", window, font, FontStyle.Italic, dim);
             Text body = UiText("Body", window, font, FontStyle.Normal, paper);
             body.lineSpacing = 1.1f;
+            BuildLanguageChoice(canvasGo, window, font);
             var answers = new GameObject("Answers", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             answers.transform.SetParent(window, false);
             var answersLayout = answers.GetComponent<HorizontalLayoutGroup>();
@@ -58,10 +58,10 @@ namespace RpgGame.Editor
             answersLayout.childControlWidth = answersLayout.childControlHeight = true;
             answersLayout.childForceExpandWidth = true;
             answersLayout.childForceExpandHeight = false;
-            (Button creditsButton, _) = UiButton("Credits", answers.transform, GameCredits.OpenLabel, font);
+            (Button creditsButton, _) = UiTextButton("Credits", answers.transform, "credits.open", font);
             creditsButton.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(58f);
-            (Button off, _) = UiButton("LogOff", answers.transform, PlaytestConsent.LogOffLabel, font);
-            (Button on, _) = UiButton("LogOn", answers.transform, PlaytestConsent.LogOnLabel, font);
+            (Button off, _) = UiTextButton("LogOff", answers.transform, "first.log_off", font);
+            (Button on, _) = UiTextButton("LogOn", answers.transform, "first.log_on", font);
             off.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(58f);
             on.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(58f);
 
@@ -77,6 +77,56 @@ namespace RpgGame.Editor
             SetRef(ui, "_creditsButton", creditsButton);
             SetRef(ui, "_credits", credits);
             screen.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// The language choice (#43), above the first screen's answers: a row of languages (made at runtime) and a row asking
+        /// which gendered forms to use. <see cref="LanguageChoiceUi"/> hides each row that has nothing to ask.
+        /// </summary>
+        private static void BuildLanguageChoice(GameObject canvasGo, Transform window, Font font)
+        {
+            GameObject languages = ChoiceRow("Languages", window);
+            (Button template, _) = ChoiceButton("LanguageTemplate", languages.transform, "");
+            template.gameObject.SetActive(false);
+
+            GameObject gender = ChoiceRow("Gender", window);
+            Text question = UiText("Question", gender.transform, font, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
+            question.alignment = TextAnchor.MiddleLeft;
+            question.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            (Button male, Text maleLabel) = ChoiceButton("Male", gender.transform, "");
+            (Button female, Text femaleLabel) = ChoiceButton("Female", gender.transform, "");
+            ShowText(question, "gender.question");
+            ShowText(maleLabel, "gender.male");
+            ShowText(femaleLabel, "gender.female");
+
+            var ui = canvasGo.AddComponent<LanguageChoiceUi>();
+            SetRef(ui, "_languageRow", languages);
+            SetRef(ui, "_languageTemplate", template);
+            SetRef(ui, "_genderRow", gender);
+            SetRef(ui, "_maleButton", male);
+            SetRef(ui, "_femaleButton", female);
+            languages.SetActive(false);
+            gender.SetActive(false);
+
+            static GameObject ChoiceRow(string name, Transform parent)
+            {
+                var row = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+                row.transform.SetParent(parent, false);
+                var layout = row.GetComponent<HorizontalLayoutGroup>();
+                layout.spacing = UiStyle.Px(16f);
+                layout.childControlWidth = layout.childControlHeight = true;
+                layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+                return row;
+            }
+
+            (Button, Text) ChoiceButton(string name, Transform parent, string label)
+            {
+                (Button button, Text text) = UiButton(name, parent, label, font);
+                var size = button.gameObject.AddComponent<LayoutElement>();
+                size.preferredWidth = UiStyle.Px(300f);
+                size.preferredHeight = UiStyle.Px(44f);
+                return (button, text);
+            }
         }
 
         /// <summary>
@@ -135,12 +185,12 @@ namespace RpgGame.Editor
             buttonsLayout.childForceExpandHeight = false;
             // Back on the left; Skip and Next on the right. Fixed widths and a spacer, so no button moves when Back (first
             // screen) or Skip (last screen) hides.
-            (Button back, _) = UiButton("Back", buttons.transform, IntroText.BackLabel, font);
+            (Button back, _) = UiTextButton("Back", buttons.transform, "intro.back", font);
             var spacer = new GameObject("Spacer", typeof(RectTransform), typeof(LayoutElement));
             spacer.transform.SetParent(buttons.transform, false);
             spacer.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            (Button skip, _) = UiButton("Skip", buttons.transform, IntroText.SkipLabel, font);
-            (Button next, Text nextLabel) = UiButton("Next", buttons.transform, IntroText.NextLabel, font);
+            (Button skip, _) = UiTextButton("Skip", buttons.transform, "intro.skip", font);
+            (Button next, Text nextLabel) = UiButton("Next", buttons.transform, "", font);
             foreach ((Button b, float width) in new[] { (back, 240f), (skip, 340f), (next, 240f) })
             {
                 var size = b.gameObject.AddComponent<LayoutElement>();

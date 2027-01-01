@@ -151,6 +151,9 @@ The **Debug (F4)** button under the Journal button (top right), or **F4**, opens
   panel (culprit and each part of the method) and the ending it leads to ("→ ending: right (Right)"), and
   **Open Close the case** opens the panel straight away.
 
+- **Language** (#43): the next language and the other gender, unfinished languages included; the case starts again. See
+  [Localization.md](Localization.md).
+
 The shortcuts work while the panel is collapsed. To start with the panel open, tick **Open At Start** on `DebugPanel`.
 To add a section, call `DebugSection(body, "…")` in `BuildDebugPanel` (`FirstCaseSceneBuilder.DebugPanel.cs`) and add its controls there.
 In a release build the whole panel, its button and its keys are switched off when the scene starts, and ids stay hidden.
@@ -176,6 +179,7 @@ which) and writes PNGs to `TestResults/Screenshots/`:
 | `CaptureCloseCaseInPlayMode` | `M5-CloseCase.png`, `M5-Ending.png` |
 | `CapturePlaytestFirstScreenInPlayMode` | `031-FirstScreen.png` |
 | `CaptureIntroScreensInPlayMode` | `036-Intro-1.png` … `036-Intro-5.png`, and each at 1280×720 (`036-Intro-1-1280x720.png` …) |
+| `CaptureCzechInPlayMode` | `043-Czech-FirstScreen.png`, `043-Czech-Conversation.png` |
 | `CaptureTracesInPlayMode` | `008-Study.png`, `008-StudyRugLifted.png`, `008-Kitchen.png`, `008-Yard.png` |
 
 Copy the ones you want to `Docs/screenshots/`. Overlay UI doesn't render into a RenderTexture, so a capture switches

@@ -12,7 +12,7 @@ namespace RpgGame.Editor
         /// <see cref="DebugPanel"/>, and a collapsible body of labelled sections. Returns the root and the "Skills" and
         /// "Ids" sections. To add a section, call <see cref="DebugSection"/> on the body here.
         /// </summary>
-        private static (RectTransform Root, Transform Skills, Transform Ids, Transform Case) BuildDebugPanel(Transform canvas, Font font)
+        private static (RectTransform Root, Transform Skills, Transform Ids, Transform Case, Transform Language) BuildDebugPanel(Transform canvas, Font font)
         {
             var root = new GameObject("Debug", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
             root.SetParent(canvas, false);
@@ -40,6 +40,7 @@ namespace RpgGame.Editor
             Transform skills = DebugSection(body, "Skills", font);
             Transform ids = DebugSection(body, "Ids", font);
             Transform caseSection = DebugSection(body, "Case", font);
+            Transform languageSection = DebugSection(body, "Language", font);
             Transform versionSection = DebugSection(body, "Version", font); // #31: filled in at runtime
             Text version = UiText("Text", versionSection, font, FontStyle.Normal, new Color(0.92f, 0.9f, 0.86f));
             body.gameObject.SetActive(false); // collapsed by default
@@ -49,7 +50,7 @@ namespace RpgGame.Editor
             SetRef(panel, "_body", body.gameObject);
             SetRef(panel, "_openButton", open);
             SetRef(panel, "_openLabel", openLabel);
-            return (root, skills, ids, caseSection);
+            return (root, skills, ids, caseSection, languageSection);
         }
 
         /// <summary>A labelled section of the Debug panel; its controls go in the returned transform, under the label.</summary>
@@ -64,6 +65,20 @@ namespace RpgGame.Editor
             layout.childForceExpandHeight = false;
             UiText("Heading", section.transform, font, FontStyle.Bold, new Color(1f, 0.7f, 0.6f)).text = title;
             return section.transform;
+        }
+
+        /// <summary>The Debug panel's "Language" section (#43): the next language, the next gender; labelled at runtime.</summary>
+        private static void BuildDebugLanguageSection(Transform section, Font font)
+        {
+            (Button language, Text languageLabel) = UiButton("Language", section, "", font);
+            (Button gender, Text genderLabel) = UiButton("Gender", section, "", font);
+            language.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(40f);
+            gender.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(40f);
+            var debugLanguage = section.gameObject.AddComponent<DebugLanguageSection>();
+            SetRef(debugLanguage, "_languageButton", language);
+            SetRef(debugLanguage, "_languageLabel", languageLabel);
+            SetRef(debugLanguage, "_genderButton", gender);
+            SetRef(debugLanguage, "_genderLabel", genderLabel);
         }
 
         /// <summary>The Debug panel's "Case" section: a toggle, then (collapsed by default) the picks, their ending and a button to the panel.</summary>

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using RpgGame.Localization;
 
 namespace RpgGame.Investigation
 {
@@ -18,7 +19,7 @@ namespace RpgGame.Investigation
         public const string FindingLineSuffix = ".finding";
 
         /// <summary>"Side by side:": how a contradiction line starts. Its two statements follow, one per line.</summary>
-        public const string SideBySideLabel = "Side by side:";
+        public static string SideBySideLabel => GameText.Get("journal.side_by_side");
 
         /// <summary>A topic's title as the journal shows it (facts filled in, though titles should need none).</summary>
         public static string Title(JournalTopic topic, CaseDefinition caseDef) =>

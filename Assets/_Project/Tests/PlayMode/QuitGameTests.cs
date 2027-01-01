@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using NUnit.Framework;
 using RpgGame.Interaction;
+using RpgGame.Localization;
 using RpgGame.Playtest;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -45,7 +46,7 @@ namespace RpgGame.Tests.PlayMode
             Assert.That(ui, Is.Not.Null, "No Quit Game UI in the scene");
 
             Button open = ui.OpenButton;
-            Assert.That(open.GetComponentInChildren<Text>().text, Is.EqualTo(QuitGameUi.ButtonLabel));
+            Assert.That(open.GetComponentInChildren<Text>().text, Is.EqualTo(GameText.Get("quit.button")));
             Button journal = GameObject.Find("JournalButton").GetComponent<Button>();
             Assert.That(open.transform.parent, Is.SameAs(journal.transform.parent), "Next to the Journal button, on the HUD");
             Assert.That(((RectTransform)open.transform).sizeDelta, Is.EqualTo(((RectTransform)journal.transform).sizeDelta), "The Journal button's size");
@@ -54,7 +55,7 @@ namespace RpgGame.Tests.PlayMode
             PlaytestSession.Begin("0.1.0+test");
             open.onClick.Invoke();
             Assert.That(ui.IsAsking, Is.True, "Quit Game should ask first");
-            Assert.That(ui.GetComponentInChildren<Text>().text, Is.EqualTo(QuitGameUi.Question));
+            Assert.That(ui.GetComponentInChildren<Text>().text, Is.EqualTo(GameText.Get("quit.question")));
             ui.CancelButton.onClick.Invoke();
             Assert.That(ui.IsAsking, Is.False);
             Assert.That(_quits, Is.Zero, "Cancel quit the game");

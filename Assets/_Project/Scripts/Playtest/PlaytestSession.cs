@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -111,7 +112,7 @@ namespace RpgGame.Playtest
             DateTime now = DateTime.Now;
             try
             {
-                Current = new PlaytestLog(Path.Combine(Folder, PlaytestLog.FileName(now)), version, now, EngineLogPath);
+                Current = new PlaytestLog(Path.Combine(Folder, PlaytestLog.FileName(now)), version, now, EngineLogPath, Languages.LogText);
             }
             catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && string.IsNullOrEmpty(FolderOverride) &&
                                       DefaultFolder != FallbackFolder)
@@ -121,7 +122,7 @@ namespace RpgGame.Playtest
                 _chosenFolder = FallbackFolder;
                 try
                 {
-                    Current = new PlaytestLog(Path.Combine(Folder, PlaytestLog.FileName(now)), version, now, EngineLogPath);
+                    Current = new PlaytestLog(Path.Combine(Folder, PlaytestLog.FileName(now)), version, now, EngineLogPath, Languages.LogText);
                 }
                 catch (Exception e2) when (e2 is IOException or UnauthorizedAccessException)
                 {

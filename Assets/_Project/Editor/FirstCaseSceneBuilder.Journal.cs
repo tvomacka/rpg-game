@@ -30,14 +30,14 @@ namespace RpgGame.Editor
             var paper = new Color(0.92f, 0.9f, 0.86f);
 
             // Journal button, top right.
-            (Button openButton, _) = UiButton("JournalButton", canvasGo.transform, "Journal (J)", font);
+            (Button openButton, _) = UiTextButton("JournalButton", canvasGo.transform, "journal.button", font);
             var openRect = (RectTransform)openButton.transform;
             openRect.anchorMin = openRect.anchorMax = openRect.pivot = Vector2.one;
             openRect.anchoredPosition = new Vector2(-32f, -32f);
             openRect.sizeDelta = new Vector2(220f, UiStyle.Px(56f));
 
             // Quit Game (owner, PR #34): left of the Journal button, the same style.
-            (Button quitButton, _) = UiButton("QuitGameButton", canvasGo.transform, QuitGameUi.ButtonLabel, font);
+            (Button quitButton, _) = UiTextButton("QuitGameButton", canvasGo.transform, "quit.button", font);
             var quitRect = (RectTransform)quitButton.transform;
             quitRect.anchorMin = quitRect.anchorMax = quitRect.pivot = Vector2.one;
             quitRect.anchoredPosition = new Vector2(-32f - 220f - 16f, -32f);
@@ -45,9 +45,9 @@ namespace RpgGame.Editor
             BuildQuitGameUi(font, quitButton);
 
             // The Debug panel under it (owner, PR #25): a button (and F4) opens and collapses it, one section per thing it debugs.
-            (RectTransform debug, Transform skills, Transform idsSection, Transform caseSection) = BuildDebugPanel(canvasGo.transform, font);
-            (Button arcane, Text arcaneLabel) = UiButton(nameof(Skill.ArcaneSense), skills, SkillNames.Of(Skill.ArcaneSense), font);
-            (Button medicine, Text medicineLabel) = UiButton(nameof(Skill.Medicine), skills, SkillNames.Of(Skill.Medicine), font);
+            (RectTransform debug, Transform skills, Transform idsSection, Transform caseSection, Transform languageSection) = BuildDebugPanel(canvasGo.transform, font);
+            (Button arcane, Text arcaneLabel) = UiButton(nameof(Skill.ArcaneSense), skills, "", font);
+            (Button medicine, Text medicineLabel) = UiButton(nameof(Skill.Medicine), skills, "", font);
             arcane.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(40f);
             medicine.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(40f);
             (Button ids, Text idsLabel) = UiButton("Ids", idsSection, "Ids: hidden (F3)", font);
@@ -95,7 +95,7 @@ namespace RpgGame.Editor
             headerLayout.childForceExpandHeight = false;
             headerLayout.childAlignment = TextAnchor.MiddleLeft;
             Text heading = UiText("Title", header.transform, font, FontStyle.Bold, gold);
-            heading.text = "Journal";
+            ShowText(heading, "journal.title");
             heading.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             (Button closeButton, _) = UiButton("Close", header.transform, "×", font);
             var closeSize = closeButton.gameObject.AddComponent<LayoutElement>();
@@ -109,8 +109,8 @@ namespace RpgGame.Editor
             tabsLayout.childControlWidth = tabsLayout.childControlHeight = true;
             tabsLayout.childForceExpandWidth = true;
             tabsLayout.childForceExpandHeight = false;
-            (Button notesTab, _) = UiButton("NotesTab", tabs.transform, "Notes", font);
-            (Button conversationsTab, _) = UiButton("ConversationsTab", tabs.transform, "Conversations", font);
+            (Button notesTab, _) = UiTextButton("NotesTab", tabs.transform, "journal.notes", font);
+            (Button conversationsTab, _) = UiTextButton("ConversationsTab", tabs.transform, "journal.conversations", font);
             notesTab.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(42f);
             conversationsTab.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(42f);
 
@@ -139,7 +139,7 @@ namespace RpgGame.Editor
             personSize.preferredWidth = 140f;
             personSize.preferredHeight = UiStyle.Px(38f);
             Text noConversations = UiText("NoConversations", conversations.transform, font, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
-            noConversations.text = "You haven't talked to anyone yet.";
+            ShowText(noConversations, "journal.no_conversations");
             ConversationHistoryView journalHistory = BuildHistoryView(conversations.transform, font);
 
             // Scrolling list of entries.
@@ -148,7 +148,7 @@ namespace RpgGame.Editor
             view.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
 
             Text empty = UiText("EmptyHint", content, font, FontStyle.Italic, new Color(0.7f, 0.68f, 0.64f));
-            empty.text = "Nothing noted yet. Inspect things and talk to people.";
+            ShowText(empty, "journal.empty");
             // #8: once everything in the case has been found, a plain line at the top of the notes says so.
             Text everythingFound = UiText("EverythingFound", content, font, FontStyle.Italic, gold);
             everythingFound.gameObject.SetActive(false);
@@ -210,6 +210,7 @@ namespace RpgGame.Editor
             CreditsUi credits = BuildCreditsUi(font); // from the first screen and the ending (owner, PR #37)
             CloseCaseUi close = BuildCloseCaseUi(font, runner, journal, dialogue, credits); // opened at the gate (owner, PR #33)
             BuildDebugCaseSection(caseSection, font, close);
+            BuildDebugLanguageSection(languageSection, font);
             BuildPlaytestConsentUi(font, actions, credits);
         }
     }

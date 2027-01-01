@@ -4,6 +4,7 @@ using NUnit.Framework;
 using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
+using RpgGame.Localization;
 using UnityEditor;
 
 namespace RpgGame.Tests.EditMode
@@ -324,6 +325,25 @@ namespace RpgGame.Tests.EditMode
             Assert.That(Body, Does.StartWith(Look("Study_Rug")).And.Contain(powder));
             Assert.That(JournalLine("rug_askew"), Does.Contain(powder), "The rug's line uses the same powder fact");
             Assert.That(_session.MenuIds, Is.Empty, "Lift the rug is there before anything was presented");
+        }
+
+        /// <summary>#43: a text kept in a data asset shows in the game's language; its English stays in the asset.</summary>
+        [Test]
+        public void TheNeutralLine_IsShownInTheGamesLanguage()
+        {
+            Open("Study_Clock");
+            Open("Study_Rug");
+            Language czech = Languages.All.First(l => l.Code == "cs");
+            Languages.Use(czech, null);
+            try
+            {
+                Assert.That(_session.Present("wall_clock"), Is.True);
+                Assert.That(Body, Is.EqualTo(czech.Find("Interaction.NothingComesOfIt", default)));
+            }
+            finally
+            {
+                Languages.Use(Languages.Source, null);
+            }
         }
 
         /// <summary>Presenting something irrelevant to the rug: the neutral line, nothing unlocked, nothing recorded, no cost.</summary>

@@ -76,6 +76,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `credits-from-first-screen-and-ending` | The credits open from the first screen and the ending, not from the intro. | Log 2026-12-08, PR #37 |
 | `playtest-log-consent` | The tester turns the playtest log on or off on the first screen; it is never sent anywhere. | Log 2026-12-04 (#31) |
 | `logs-next-to-game` | Playtest logs go to a "Game Logs" folder next to rpg-game.exe, made only with the log on; if that can't be written, to the game's LocalLow folder. | PR #38 (#8) |
+| `languages-are-data` | Another language is added with data only, no code. Until it is complete, normal builds don't offer it and never start in it, also on a computer in that language. | Owner, #43 |
 | `errors-in-log-capped` | With the log on, errors in the game are logged, each distinct one at most 20 times, then counted. | Log 2026-12-09, PR #40 |
 | `full-screen-default` | The first start of each version opens borderless full screen at the display's native resolution; Alt+Enter switches to a window, later starts keep the tester's choice, and start arguments win. | PR #34 |
 | `fresh-build-folder` | Each build goes to a fresh folder under `Builds/staging`, so a copy of the game someone is playing never blocks a build. | PR #34 |

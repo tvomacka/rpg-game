@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RpgGame.Localization;
 
 namespace RpgGame.Playtest
 {
@@ -71,10 +72,8 @@ namespace RpgGame.Playtest
     /// </summary>
     public static class IntroText
     {
-        public const string NextLabel = "Next";
-        public const string LastLabel = "Begin";
-        public const string BackLabel = "Back";
-        public const string SkipLabel = "Skip the introduction";
+        public static string NextLabel => GameText.Get("intro.next");
+        public static string LastLabel => GameText.Get("intro.begin");
 
         /// <summary>The playtest log's kind for how the intro ended.</summary>
         public const string LogKind = "Introduction";
@@ -184,9 +183,7 @@ namespace RpgGame.Playtest
     /// </summary>
     public static class GameCredits
     {
-        public const string Title = "Credits";
-        public const string OpenLabel = "Credits";
-        public const string BackLabel = "Back";
+        public static string Title => GameText.Get("credits.title");
 
         public const string Body =
             "3D models and animations: KayKit by Kay Lousberg (kaylousberg.com), CC0 1.0.\n\n" +

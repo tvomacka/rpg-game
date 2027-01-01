@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
+using RpgGame.Localization;
 using RpgGame.Playtest;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -14,30 +16,35 @@ namespace RpgGame.Tests.PlayMode
     /// <summary>
     /// The UI at the shared text size (owner, PR #34: 20 px at 1080p, down from 24): on every screen (the first screen, the credits, each intro screen, the ending, the
     /// HUD and journal, Quit Game, Close the case, a conversation, the debug panel), every fixed-size button's label fits
-    /// on one line inside its button: nothing clipped, nothing wrapped. Option buttons grow with their text by design and
+    /// on one line inside its button: nothing clipped, nothing wrapped. In every language there is a file for (#43); a label
+    /// that isn't translated yet is not checked. Option buttons grow with their text by design and
     /// are checked by <c>FirstCaseFenceAndMenuTests</c>.
     /// </summary>
     public class UiFitTests
     {
-        [UnitySetUp]
-        public IEnumerator SetUp()
+        private static IEnumerable<string> LanguageCodes => Languages.All.Select(l => l.Code);
+
+        [SetUp]
+        public void SetUp()
         {
             PlaytestSession.ResetForTests();
             PlaytestConsentUi.ShowInEditor = true;
-            yield return FirstCaseMovementTests.LoadScene();
-            yield return null; // the first screen shows
         }
 
         [TearDown]
         public void TearDown()
         {
             PlaytestConsentUi.ShowInEditor = false;
+            Languages.Use(Languages.Source, null);
             PlaytestSession.ResetForTests();
         }
 
         [UnityTest, Timeout(90000)]
-        public IEnumerator EveryButtonLabel_FitsOnOneLine_OnEveryScreen()
+        public IEnumerator EveryButtonLabel_FitsOnOneLine_OnEveryScreen([ValueSource(nameof(LanguageCodes))] string language)
         {
+            Languages.Use(Languages.All.First(l => l.Code == language), PlayerGender.Female);
+            yield return FirstCaseMovementTests.LoadScene();
+            yield return null; // the first screen shows
             var failures = new List<string>();
             int buttons = 0;
 
@@ -48,7 +55,7 @@ namespace RpgGame.Tests.PlayMode
                 {
                     if (!b.isActiveAndEnabled || b.GetComponent<HorizontalLayoutGroup>() != null) continue; // options: they grow
                     Text t = b.GetComponentInChildren<Text>();
-                    if (t == null || string.IsNullOrEmpty(t.text)) continue;
+                    if (t == null || string.IsNullOrEmpty(t.text) || t.text.Contains(GameText.MissingMark)) continue;
                     buttons++;
                     Rect r = t.rectTransform.rect;
                     var gen = new TextGenerator();

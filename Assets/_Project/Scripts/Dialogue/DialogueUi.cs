@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -32,9 +33,9 @@ namespace RpgGame.Dialogue
         public const string LastOptionTag = "last";
         /// <summary>The line tag of the hidden option that leads to the person's reaction to a presented entry.</summary>
         public const string PresentOptionTag = "present";
-        public const string AskedMark = OptionStyle.AskedMark;
-        /// <summary>How presenting shows in the history, after "You:".</summary>
-        public const string PresentedPrefix = "(Presents) ";
+        public static string AskedMark => OptionStyle.AskedMark;
+        /// <summary>How presenting shows in the history, after "You:": "(Presents) The rug".</summary>
+        public static string Presented(string title) => GameText.Get("history.presents", title);
 
         [SerializeField] private GameObject? _panel;
         [Tooltip("The person's name, as their hover label shows it (#39). Above the history, so it doesn't scroll.")]
@@ -118,7 +119,7 @@ namespace RpgGame.Dialogue
             if (!CanPresent || !_dialogue!.Bridge.IsInJournal(topicId)) return false;
             _dialogue.Bridge.Presented = topicId;
             Log!.MarkPresented(_person!, topicId);
-            Log.AddChoice(_person!, PresentedPrefix + _dialogue.Bridge.Title(topicId), "present:" + topicId);
+            Log.AddChoice(_person!, Presented(_dialogue.Bridge.Title(topicId)), "present:" + topicId);
             TopicPresented?.Invoke(_person, _dialogue.Bridge.Title(topicId));
             _chosen = _presentOption;
             return true;

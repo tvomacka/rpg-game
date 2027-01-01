@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RpgGame.Localization;
 
 namespace RpgGame.Investigation
 {
@@ -12,12 +13,7 @@ namespace RpgGame.Investigation
 
     public static class SkillNames
     {
-        public static string Of(Skill skill) => skill switch
-        {
-            Skill.ArcaneSense => "Arcane Sense",
-            Skill.Medicine => "Medicine",
-            _ => skill.ToString(),
-        };
+        public static string Of(Skill skill) => GameText.Get("skill." + skill);
     }
 
     /// <summary>"Does the player notice this?" A rank threshold on one skill. No check = always passes.</summary>

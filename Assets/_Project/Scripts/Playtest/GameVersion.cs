@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using RpgGame.Localization;
 using UnityEngine;
 
 namespace RpgGame.Playtest
@@ -18,7 +19,7 @@ namespace RpgGame.Playtest
         public static string Current => Application.version;
 
         /// <summary>How the version is shown on screen ("Version 0.1.0+abc1234").</summary>
-        public static string Label => "Version " + Current;
+        public static string Label => GameText.Get("first.version", Current);
 
         /// <summary>The version with its commit as build metadata; the plain version if there's no commit.</summary>
         public static string WithBuild(string version, string commit) =>

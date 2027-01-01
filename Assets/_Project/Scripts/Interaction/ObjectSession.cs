@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RpgGame.Dialogue;
 using RpgGame.Investigation;
+using RpgGame.Localization;
 
 namespace RpgGame.Interaction
 {
@@ -235,11 +236,11 @@ namespace RpgGame.Interaction
             if (!_state.HasTopic(topic)) return false;
             WindowNeeded?.Invoke();
             string title = ClueText.Title(topic, caseDef);
-            ObjectLog.AddChoice(CurrentKey, DialogueUi.PresentedPrefix + title, "present:" + topicId);
+            ObjectLog.AddChoice(CurrentKey, DialogueUi.Presented(title), "present:" + topicId);
             ObjectPresentOutcome outcome = Objects.Present(CurrentDefinition, topicId, out ObjectAction action);
             bool nothing = outcome == ObjectPresentOutcome.Nothing || action == null;
             TopicPresented?.Invoke(title, CurrentName, outcome, nothing ? null : action);
-            Describe(nothing ? _settings.NothingComesOfIt : ClueFacts.Resolve(action.UnlockText, caseDef, action.Clues));
+            Describe(nothing ? GameText.Of(_settings, nameof(InteractionSettings.NothingComesOfIt), _settings.NothingComesOfIt) : ClueFacts.Resolve(action.UnlockText, caseDef, action.Clues));
             RefreshActions();
             return true;
         }

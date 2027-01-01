@@ -5,6 +5,7 @@ using NUnit.Framework;
 using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -99,7 +100,7 @@ namespace RpgGame.Tests.PlayMode
             yield return Inspect("Study_Clock");
             yield return Inspect("Study_Rug");
             yield return null;
-            Assert.That(_journal.PresentTargetLabel, Is.EqualTo(JournalUi.PresentTargetPrefix + Find("Study_Rug").DisplayName));
+            Assert.That(_journal.PresentTargetLabel, Is.EqualTo(JournalUi.PresentTarget(Find("Study_Rug").DisplayName)));
             Assert.That(_journal.Present("wall_clock"), Is.True, "Presenting from the journal didn't reach the rug");
             Assert.That(_ui.PopupBody, Is.EqualTo(_interactor.Session.Settings.NothingComesOfIt));
             Assert.That(_journal.Present("rug"), Is.True);
@@ -174,7 +175,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             Assert.That(_ui.ActionLabels.Last(), Is.EqualTo(OptionStyle.CloseLabel), "Step away isn't last once more actions appear");
             Assert.That(_ui.ActionLabels.Count(l => l == OptionStyle.CloseLabel), Is.EqualTo(1));
-            Assert.That(_journal.PresentTargetLabel, Is.EqualTo(JournalUi.PresentTargetPrefix + Find("Study_Desk").DisplayName));
+            Assert.That(_journal.PresentTargetLabel, Is.EqualTo(JournalUi.PresentTarget(Find("Study_Desk").DisplayName)));
 
             _ui.ActionButtons.Last().onClick.Invoke(); // Step away
             yield return null;
@@ -313,8 +314,8 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>The "Journal updated" notification naming these topics, built as the game builds it.</summary>
         private string Notice(params string[] topicIds) =>
-            JournalNotifications.Prefix + string.Join(JournalNotifications.Separator,
-                topicIds.Select(id => ClueText.Title(_case.Definition.FindTopic(id), _case.Definition)));
+            GameText.Get("journal.updated", string.Join(JournalNotifications.Separator,
+                topicIds.Select(id => ClueText.Title(_case.Definition.FindTopic(id), _case.Definition))));
 
         internal static Interactable Find(string name, bool includeInactive = false)
         {
