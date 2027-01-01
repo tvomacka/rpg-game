@@ -327,8 +327,12 @@ side case or reward → it feeds back into skills, reputation or future cases.
 - **The academy** (`academy-skill`) teaches every skill. The player picks one: a second trained skill, or the mother's
   skill again to start as an expert in it.
 - **Perks** have no difficulty: a perk adds a line or an observation nobody else gets, and no case needs one. They also
-  work outside the cases, so that all five are about equally useful over the whole game (`perks-equally-useful`): Tracker
-  may help to find hidden places, and Head for Figures may lower prices in shops, once the game has them.
+  work outside the cases, so that all five are about equally useful over the whole game (`perks-equally-useful`):
+  - Raised on the Land calms animals and creatures, and reads the state of the land on the road.
+  - Head for Figures may lower prices in shops, once the game has them.
+  - Behind Closed Doors makes ordinary people trust the character sooner.
+  - False Bottoms knows the black market and who sells there.
+  - Tracker may help to find hidden places.
 - No classes.
 - **One companion at a time** at most, never a party (`one-companion`).
 
