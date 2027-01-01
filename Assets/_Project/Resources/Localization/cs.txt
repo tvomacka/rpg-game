@@ -1,6 +1,6 @@
 # Czech (#43). Not finished, so not released: see "Switching a language on" in Docs/Localization.md.
-# Only plain UI words are here. Everything else waits for the owner's review of the glossary (Docs/CzechGlossary.md)
-# and shows in English with a mark until then.
+# Every UI label is here, with the words settled in Docs/CzechGlossary.md. The case's texts and the dialogue come later
+# and show in English with a mark until then.
 
 @code = cs
 @name = Čeština
@@ -32,13 +32,37 @@ quit.confirm = Ukončit
 quit.cancel = Zrušit
 
 window.continue = Pokračovat (mezerník)
+window.present = Předložit něco z deníku (J)
+options.asked = (už zaznělo)
+options.step_away = Nechat být
+history.you = Vy:
+# "téma" keeps the topic's title in the 1st case.
+history.presents = (Předkládáte téma) {0}
+history.noted = (zapsáno v deníku)
 
+journal.button = Deník (J)
+journal.title = Deník
 journal.notes = Poznámky
 journal.conversations = Rozhovory
+journal.no_conversations = Zatím žádné rozhovory.
+journal.empty = Zatím tu není nic zapsáno. Prohlížejte si věci a mluvte s lidmi.
+# {0} is a person or a thing ("Mira", "Rug"), in the 1st case.
+journal.presenting_to = Komu či čemu předkládáte: {0}
+journal.shown = (předloženo)
+journal.side_by_side = Vedle sebe:
+journal.updated = Zapsáno do deníku: {0}
 journal.more = {0} a ještě {1}
 
+skill.ArcaneSense = Cit pro magii
+skill.Medicine = Lékařství
+
+close.title = Uzavřít případ
+close.hint = Uveďte, kdo je zodpovědný a jak to bylo provedeno: v každém řádku jednu odpověď. Jakmile případ uzavřete, zůstane uzavřený.
 close.not_yet = Ještě ne
+close.confirm = Uzavřít případ
+close.question = Opravdu? Případ bude uzavřen.
 close.no = Ne, zpět
+close.yes = Ano, uzavřít
 ending.restart = Začít znovu
 ending.exit = Konec
 
