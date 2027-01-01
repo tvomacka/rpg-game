@@ -23,7 +23,7 @@ What every feature is measured against. If a feature serves none of these, it wa
    use magic, or find evidence. Not every route is open to every character, but there is never only one.
 3. **A world worth wandering.** No pressure to follow the main case. Side cases, hidden ruins and
    dungeons are found by paying attention — a rumour, a clue, an odd detail — not by map markers.
-4. **Character is skills, not class.** Who you are is your attributes, skills and perks.
+4. **Character is skills, not class.** Who you are is your attributes and skills.
 
 ## Design principles
 
@@ -92,7 +92,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `trip-time-shown` | See §8, *Travel between regions*, 9. | Log 2026-12-14 (#10) |
 | `travel-in-steps` | See §8, *Travel between regions*, 10. | Log 2026-12-14 (#10) |
 | `case-editor-in-unity` | The case editor is a Unity editor window (Tools › Case Report), since its main user for now is the owner, who knows Unity: a read-only report with checks first, editing after. | Owner, 2026-12-16 (#66) |
-| `arcane-sense-is-smell` | Arcane Sense tells only whether something was touched by magic, how strongly and how freshly; reading a diagram (its school, target, trigger) is a separate skill, Diagram lore (working name), not in the MVP (§3.14). | Owner, 2026-12-16 (#69) |
+| `arcane-sense-is-smell` | Reading traces tells only whether something was touched by magic, how strongly and how freshly. In the first case this is the skill Arcane Sense; later it is part of Arcane Investigation, which also reads diagrams (`arcane-investigation`, §3.14). | Owner, 2026-12-16 (#69), changed 2027-01-01 (#9) |
 | `case-tool-apart` | The case model and the case editor stay apart from this game's code: their own folder (`Assets/CaseEditor`) and namespace, no game-specific names, the game giving its cases through `ICaseSource`. So they could be extracted later; nothing is built for the asset store now. | Owner, 2026-12-16 (#66) |
 | `lead-with-forensics` | See §2, pillar 1: the magic is presented as leaving evidence, never as having a cost. | Owner, 2026-12-16 (#72) |
 | `withering-found-after` | See §3, 15, 1. | Owner, 2026-12-16 (#72) |
@@ -107,7 +107,15 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `creatures-show-the-land` | Magical creatures stand for the state of a place: where they live, and where they are missing, tells the investigator about the land (§4). | Owner, 2026-12-31 (#9) |
 | `creatures-cant-cast` | No creature can cast magic (§3, 13). | Owner, 2026-12-31 (#9) |
 | `creatures-born-not-made` | Magical creatures are born, never made: magic doesn't create life (§3, 13). | Owner, 2027-01-01 (#109) |
-| `arcane-sense-ignores-creatures` | Arcane Sense detects the use of magic, so it doesn't react to magical creatures (§3, 14). | Owner, 2027-01-01 (#109) |
+| `arcane-sense-ignores-creatures` | Arcane Sense, and Arcane Investigation after it, detects the use of magic, so it doesn't react to magical creatures (§3, 14). | Owner, 2027-01-01 (#109) |
+| `baseline-attributes` | Six familiar attributes, 1 to 5 points each: Strength, Dexterity, Constitution, Intelligence, Perception, Charisma. They matter in investigation as much as in combat (§7). | Owner, 2027-01-01 (#9) |
+| `nine-skills` | Nine skills: Arcane Investigation, Medicine, Lore, Deduction, Insight, Persuasion, Stealth, Melee, Archery, each untrained, trained or expert (§7). | Owner, 2027-01-01 (#9) |
+| `no-skill-for-everyone` | No skill is given to every character: a skill everybody has is no choice. | Owner, 2027-01-01 (#9) |
+| `anyone-can-try` | A check compares an attribute with a difficulty, without dice. Without the skill it is 2 harder, for an expert 2 easier (§7). | Owner, 2027-01-01 (#9) |
+| `solvable-without-any-skill` | Every case can be solved without any particular skill, Arcane Investigation included. | Owner, 2027-01-01 (#9) |
+| `arcane-investigation` | Arcane Investigation is the skill of reading what magic left behind, traces and diagrams. Arcane Sense is an inborn gift, not taught or learned; it waits with the perks. | Owner, 2027-01-01 (#9) |
+| `deduction-only-compares` | Deduction points out which two things are worth comparing. It never says why, or what follows. | Owner, 2027-01-01 (#9) |
+| `perks-later` | No perks for now; they may be reconsidered. | Owner, 2027-01-01 (#9) |
 | `combat-turn-based` | Combat is an integral part of the game, and it is turn-based (§9). | Owner, 2027-01-01 (#108) |
 | `one-companion` | The main character travels with at most one companion at a time (§7). | Owner, 2027-01-01 (#108) |
 | `fights-have-a-way-out` | Every fight has at least one other way out, such as talking, sneaking or fleeing, so no character needs combat skills to finish a case. | Owner, 2027-01-01 (#108) |
@@ -213,9 +221,11 @@ A working that hides traces draws quintessence too and leaves its own fainter tr
 - **No spell reveals who cast or commissioned a working.** Magic shows *what*, *where*, *when* and *how strongly*. *Who* is always found by investigation.
 
 ### 14. The investigator's senses
-**Arcane Sense** works like a sense of smell: it tells whether something was touched by magic, how strong the trace is and how fresh. Comparing how strong the traces are is how the player works out where a draw was centred; no reading says so. It never reads a diagram, and it never names a person. It detects the use of magic, so it doesn't react to magical creatures.
+**Arcane Investigation** reads what magic left behind: traces and diagrams. In the first case, built before this skill was decided, reading traces is called **Arcane Sense**.
 
-**Diagram lore** (working name; a planned skill, not in the MVP) reads a diagram itself: its school, its target and its trigger.
+**Reading traces** works like a sense of smell: it tells whether something was touched by magic, how strong the trace is and how fresh. Comparing how strong the traces are is how the player works out where a draw was centred; no reading says so. It never names a person. It detects the use of magic, so it doesn't react to magical creatures.
+
+**Reading a diagram** tells its school, its target and its trigger. It is a harder check than reading a trace, and it isn't in the MVP.
 
 **Medicine** reads the signs on a body or a witness.
 
@@ -274,12 +284,32 @@ side case or reward → it feeds back into skills, reputation or future cases.
 ## 7. Player character
 
 - **Human only.** There are no other playable races (`only-humans-playable`).
-- **Attributes:** strength, dexterity, intelligence, … (final list **OPEN**).
-- **Skills:** combat (swords, archery…), movement (running, swimming, riding), stealth, social,
-  and **investigation skills** — e.g. Arcane Sense, Medicine, Diagram lore (working name, after the MVP; §3.14), Lore, Insight. These are what make
-  pillar 1 work and should be designed first.
-- **Perks / special abilities:** picked at creation and earned in play. Some reveal hidden dialogue
-  options or clues (in the spirit of VtM Bloodlines disciplines).
+- **Attributes** (`baseline-attributes`), 1 to 5 points each: Strength, Dexterity, Constitution, Intelligence,
+  Perception, Charisma.
+- **Skills** (`nine-skills`), each untrained, trained or expert:
+
+  | Skill | What it's for |
+  |---|---|
+  | Arcane Investigation | Reading what magic left behind: traces and diagrams (§3.14) |
+  | Medicine | Bodies, wounds, poisons, illness |
+  | Lore | Law, history, customs, creatures |
+  | Deduction | Pointing out which two things are worth comparing, never why or what follows |
+  | Insight | Noticing how people behave, never whether they lie |
+  | Persuasion | Convincing, bargaining, lying |
+  | Stealth | Sneaking, locks, taking things unseen |
+  | Melee | Close fighting |
+  | Archery | Fighting from a distance |
+
+- **Checks** (`anyone-can-try`): a check names an attribute, a skill and a difficulty, and any attribute can go with any
+  skill. It passes when the attribute reaches the difficulty. Without the skill the difficulty is 2 higher, for an
+  expert 2 lower. There are no dice. Example: that magic seized the stopped clock's spring is Perception + Arcane
+  Investigation, difficulty 3, so an untrained character needs Perception 5, a trained one 3 and an expert 1.
+- **A failed check shows the plain fact** anyone can see (the clock has stopped), never something false.
+- **Nobody needs a particular skill** to solve a case (`solvable-without-any-skill`), and no skill is given to everyone
+  (`no-skill-for-everyone`).
+- **The first case is older than these rules:** it has two skills, Arcane Sense and Medicine, both trained
+  (`skills-start-trained`), and no attributes.
+- **Perks** are left out for now (`perks-later`).
 - No classes.
 - **One companion at a time** at most, never a party (`one-companion`).
 
@@ -330,7 +360,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
 | Movement & camera | Click-to-move (NavMesh pathfinding); isometric orthographic camera, smooth follow | MVP |
 | Interaction | Hover highlights interactables; click to walk there and use/inspect/talk | MVP |
 | Clue inspection | Examine objects/people; skill checks reveal traces | MVP |
-| Dialogue | Branching; gated by clues, reputation, skills, perks; changes game state | MVP |
+| Dialogue | Branching; gated by clues, reputation, skills; changes game state | MVP |
 | Case journal | One topic per subject (a person, place or object), gaining lines as the investigation goes on | MVP (minimal) |
 | Combat | Turn-based: the main character and at most one companion; every fight has another way out (`fights-have-a-way-out`) | After MVP |
 | Stealth | Avoid detection as an alternative route | After MVP |
@@ -367,7 +397,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 
 ## 12. Open questions
 
-1. **Final lists** of attributes and skills (investigation skills first).
+1. ~~**Final lists** of attributes and skills.~~ Decided: six attributes and nine skills (§7).
 2. ~~**Deduction UI:** how the player states a conclusion~~ Decided: the "Close the case" panel (Docs/MVP-plan.md, M5), opened at the gate in the MVP.
 3. ~~**Region travel:** walk to the edge, or a travel map between known places?~~ Decided: both. Walking to a
    region's edge (or a dialogue, or an exit point) opens a world map of the roads and places the player knows (§8,
@@ -430,6 +460,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-31 | Humans and creatures (owner, #9): only humans are playable. Other beings aren't races to pick but signs of the land's condition (fairies, wraiths, will-o'-the-wisps, genies), and none of them can cast magic. Totally drained land loses its magical life, and the people living there are disfigured outcasts. Land stays dead only when it is drained again and again for years; living there slowly takes something from people and never adds anything. |
 | 2027-01-01 | Magical creatures (owner, #109, from the idea of a hut that walks on a chicken leg): they are born, not made, because magic doesn't create life. Arcane Sense doesn't react to them: it detects the use of magic, now or from the traces it left, and a creature is neither. |
 | 2027-01-01 | Combat (owner, #108): an integral part of the game, as in Fallout 1 & 2 and Baldur's Gate 1 & 2, without hurting the story. It is turn-based (it was "real-time"), and the main character has at most one companion at a time. Every fight has another way out. |
+| 2027-01-01 | Attributes and skills (owner, #9): six baseline attributes that matter in investigation as much as in combat; nine skills with three levels; checks compare an attribute with a difficulty and the skill changes that difficulty, so anyone can try. No skill is given to everyone, and every case can be solved without any particular one. Arcane Investigation replaces Arcane Sense and Diagram lore as the skill for reading traces and diagrams; Arcane Sense is an inborn gift that waits with the perks, which are left out for now. Reasoning is a skill (Deduction), limited so that it never solves the case. |
 
 ## 14. Influences
 
