@@ -30,11 +30,12 @@ No new gameplay. It makes the base ready for a second case.
 - Ends with [Release v0.2](https://github.com/tvomacka/rpg-game/issues/60).
 - Parked: the layer asmdefs, [#53](https://github.com/tvomacka/rpg-game/issues/53), until a second game system needs them.
 
-## Then: Case 2
+## Then: Case 2, the milkless cow
 
-Mostly the first case's mechanics with new content, to prove that a new case is new data, not new code. Candidates,
-not chosen yet: [#26](https://github.com/tvomacka/rpg-game/issues/26) (the milkless cow) and
-[#27](https://github.com/tvomacka/rpg-game/issues/27) (the flea-less dog). It is also the test of the authoring
+The second case is the milkless cow, [#26](https://github.com/tvomacka/rpg-game/issues/26) (owner, 2027-01-01). Mostly
+the first case's mechanics with new content, to prove that a new case is new data, not new code. Which of the new
+systems it brings in is still open. The flea-less dog, [#27](https://github.com/tvomacka/rpg-game/issues/27), stays an
+idea for later. Case 2 is also the test of the authoring
 tools (below): the first case a person could author without writing code.
 
 ## Later cases
