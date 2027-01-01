@@ -43,6 +43,19 @@ namespace RpgGame.Tests.EditMode
         }
 
         /// <summary>
+        /// Anyone can learn that the study clock still ran that evening, so its stop time counts without Arcane Sense
+        /// (decision: solvable-without-any-skill, #114).
+        /// </summary>
+        [Test]
+        public void MiraSaysTheClockWasRunning_WithoutAnySkill()
+        {
+            _talk.Skills.SetRank(Skill.ArcaneSense, 0);
+            _talk.Talk("Mira");
+            _talk.Choose("mira_ask_evening");
+            Assert.That(_talk.Line("mira_evening_tea").Text, Does.Contain("clock was ticking"));
+        }
+
+        /// <summary>
         /// Optional Arcane Sense on the dust, through the same path as every skill finding: shown as the journal has
         /// it (age from the data), recorded once, kept when the skill goes; untrained, nothing, until looked at again.
         /// A skill look replaces the plain look (owner, PR #34).
