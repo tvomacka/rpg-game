@@ -51,8 +51,7 @@ title: Mira_Ask
 title: Mira_ThatEvening
 ---
 Mira: He worked late in the study. He often did.
-Mira: I took him his tea after supper. He said goodnight without looking up from his books. That was the last I saw of him. #line:mira_evening_tea
-Mira: The study clock was ticking when I set his tea down. #line:mira_evening_clock
+Mira: I took him his tea after supper. The study clock was ticking when I set it down. He said goodnight without looking up from his books. That was the last I saw of him. #line:mira_evening_tea
 -> Did you hear anything after that? #line:mira_ask_heard_after
     Mira: Nothing. I finished the dishes and went to bed.
 -> Who found him?

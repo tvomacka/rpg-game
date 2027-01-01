@@ -52,7 +52,7 @@ namespace RpgGame.Tests.EditMode
             _talk.Skills.SetRank(Skill.ArcaneSense, 0);
             _talk.Talk("Mira");
             _talk.Choose("mira_ask_evening");
-            Assert.That(_talk.Conversation.Select(l => l.Id), Is.SupersetOf(new[] { "line:mira_evening_tea", "line:mira_evening_clock" }));
+            Assert.That(_talk.Line("mira_evening_tea").Text, Does.Contain("clock was ticking"));
         }
 
         /// <summary>
