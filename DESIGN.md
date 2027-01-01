@@ -119,6 +119,7 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `perks-equally-useful` | The perks are about equally useful over the whole game. A case doesn't need something for each of them, because a perk can also pay off outside the cases. | Owner, 2027-01-01 (#93) |
 | `mother-is-the-background` | The background the player picks is who their mother is, by her own trade. She gives a skill, an attribute point and a perk, no two the same, and she is alive (§7). | Owner, 2027-01-01 (#93) |
 | `academy-skill` | The player also picks the skill they studied at the academy, any of the nine. Picking the mother's skill again makes them an expert in it. | Owner, 2027-01-01 (#93) |
+| `starting-attributes` | Every attribute starts at 2, the mother adds 1, and the player places 4 more points. No attribute starts above 4 (§7). | Owner, 2027-01-01 (#93) |
 | `combat-turn-based` | Combat is an integral part of the game, and it is turn-based (§9). | Owner, 2027-01-01 (#108) |
 | `one-companion` | The main character travels with at most one companion at a time (§7). | Owner, 2027-01-01 (#108) |
 | `fights-have-a-way-out` | Every fight has at least one other way out, such as talking, sneaking or fleeing, so no character needs combat skills to finish a case. | Owner, 2027-01-01 (#108) |
@@ -326,6 +327,18 @@ side case or reward → it feeds back into skills, reputation or future cases.
 
 - **The academy** (`academy-skill`) teaches every skill. The player picks one: a second trained skill, or the mother's
   skill again to start as an expert in it.
+- **Starting attributes** (`starting-attributes`): every attribute starts at 2, the mother adds 1, and the player places 4
+  more points, with none above 4. So a new character is good at two or three things and can still grow to 5. Someone
+  average without the skill passes no check; that is fine, because the plain facts are free and no case needs a skill.
+
+  | At the start | Hardest check it passes |
+  |---|---|
+  | Attribute 2, untrained | None |
+  | Attribute 2, trained | 2 |
+  | Attribute 4, untrained | 2 |
+  | Attribute 4, trained | 4 |
+  | Attribute 4, expert | 6 |
+
 - **Perks** have no difficulty: a perk adds a line or an observation nobody else gets, and no case needs one. They also
   work outside the cases, so that all five are about equally useful over the whole game (`perks-equally-useful`):
   - Raised on the Land calms animals and creatures, and reads the state of the land on the road.
@@ -485,6 +498,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2027-01-01 | Combat (owner, #108): an integral part of the game, as in Fallout 1 & 2 and Baldur's Gate 1 & 2, without hurting the story. It is turn-based (it was "real-time"), and the main character has at most one companion at a time. Every fight has another way out. |
 | 2027-01-01 | Attributes and skills (owner, #9): six baseline attributes that matter in investigation as much as in combat; nine skills with three levels; checks compare an attribute with a difficulty and the skill changes that difficulty, so anyone can try. No skill is given to everyone, and every case can be solved without any particular one. Arcane Investigation replaces Arcane Sense and Diagram lore as the skill for reading traces and diagrams; Arcane Sense is an inborn gift that waits with the perks, which are left out for now. Reasoning is a skill (Deduction), limited so that it never solves the case. |
 | 2027-01-01 | Character creation (owner, #93): the background is the mother, described by her own trade (milkmaid, wealthy merchant, midwife, smuggler, huntress), each with her own skill, attribute point and perk. The academy gives a second skill, any of the nine; the same skill again means expert. Perks come back in this small form only. They needn't appear in every case, but must be about equally useful over the whole game, also outside the cases. |
+| 2027-01-01 | Starting attributes (owner, #93): 2 in each, 1 more from the mother and 4 placed by the player, none above 4. A new character is good at two or three things and has room to grow. |
 
 ## 14. Influences
 
