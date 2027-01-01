@@ -135,6 +135,7 @@ flowchart TB
 - `Docs/MVP-plan.md`: the first case's content draft and milestone history, no decisions.
 - `Docs/Releasing.md`: how a playtest build is made, versioned and published.
 - `Docs/LevelDesign.md`: how a level designer moves or adds things in a scene, and what not to edit by hand.
+- `Docs/CzechGlossary.md`: the fixed Czech words the translation uses, settled by the owner (#43).
 - CHANGELOG.md: what changed for players, per version.
 - README.md: what the project is and how to open it, linking to DESIGN.md.
 - CREDITS.md: third-party assets and their licences.
