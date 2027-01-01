@@ -34,7 +34,7 @@ quit.cancel = Zrušit
 window.continue = Pokračovat (mezerník)
 window.present = Předložit něco z deníku (J)
 options.asked = (už zaznělo)
-options.step_away = Odejít
+options.step_away = Nechat být
 history.you = Vy:
 # "téma" keeps the topic's title in the 1st case.
 history.presents = (Předkládáte téma) {0}
