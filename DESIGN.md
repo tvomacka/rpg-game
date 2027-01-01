@@ -23,7 +23,7 @@ What every feature is measured against. If a feature serves none of these, it wa
    use magic, or find evidence. Not every route is open to every character, but there is never only one.
 3. **A world worth wandering.** No pressure to follow the main case. Side cases, hidden ruins and
    dungeons are found by paying attention — a rumour, a clue, an odd detail — not by map markers.
-4. **Character is skills, not class.** Who you are is your attributes and skills.
+4. **Character is skills, not class.** Who you are is your attributes, skills and where you come from.
 
 ## Design principles
 
@@ -113,9 +113,12 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `no-skill-for-everyone` | No skill is given to every character: a skill everybody has is no choice. | Owner, 2027-01-01 (#9) |
 | `anyone-can-try` | A check compares an attribute with a difficulty, without dice. Without the skill it is 2 harder, for an expert 2 easier (§7). | Owner, 2027-01-01 (#9) |
 | `solvable-without-any-skill` | Every case can be solved without any particular skill, Arcane Investigation included. | Owner, 2027-01-01 (#9) |
-| `arcane-investigation` | Arcane Investigation is the skill of reading what magic left behind, traces and diagrams. Arcane Sense is an inborn gift, not taught or learned; it waits with the perks. | Owner, 2027-01-01 (#9) |
+| `arcane-investigation` | Arcane Investigation is the skill of reading what magic left behind, traces and diagrams. Arcane Sense is an inborn gift, not taught or learned; it isn't available for now. | Owner, 2027-01-01 (#9) |
 | `deduction-only-compares` | Deduction points out which two things are worth comparing. It never says why, or what follows. | Owner, 2027-01-01 (#9) |
-| `perks-later` | No perks for now; they may be reconsidered. | Owner, 2027-01-01 (#9) |
+| `one-perk-from-the-mother` | Each character has one perk, and it comes from the mother. No other perks are picked or earned for now (§7). | Owner, 2027-01-01 (#93) |
+| `perks-equally-useful` | The perks are about equally useful over the whole game. A case doesn't need something for each of them, because a perk can also pay off outside the cases. | Owner, 2027-01-01 (#93) |
+| `mother-is-the-background` | The background the player picks is who their mother is, by her own trade. She gives a skill, an attribute point and a perk, no two the same, and she is alive (§7). | Owner, 2027-01-01 (#93) |
+| `academy-skill` | The player also picks the skill they studied at the academy, any of the nine. Picking the mother's skill again makes them an expert in it. | Owner, 2027-01-01 (#93) |
 | `combat-turn-based` | Combat is an integral part of the game, and it is turn-based (§9). | Owner, 2027-01-01 (#108) |
 | `one-companion` | The main character travels with at most one companion at a time (§7). | Owner, 2027-01-01 (#108) |
 | `fights-have-a-way-out` | Every fight has at least one other way out, such as talking, sneaking or fleeing, so no character needs combat skills to finish a case. | Owner, 2027-01-01 (#108) |
@@ -309,7 +312,27 @@ side case or reward → it feeds back into skills, reputation or future cases.
   (`no-skill-for-everyone`).
 - **The first case is older than these rules:** it has two skills, Arcane Sense and Medicine, both trained
   (`skills-start-trained`), and no attributes.
-- **Perks** are left out for now (`perks-later`).
+- **Character creation** (#93): the player picks a name, a gender, a ready-made portrait, their mother and the skill they
+  studied at the academy.
+- **The mother** (`mother-is-the-background`) gives one trained skill, one attribute point and one perk:
+
+  | Mother | Skill | +1 to | Perk | What it opens |
+  |---|---|---|---|---|
+  | Milkmaid on the baron's estate | Lore | Constitution | Raised on the Land | Sick animals, spoiled food, dying soil |
+  | Wealthy merchant | Persuasion | Charisma | Head for Figures | Prices, contracts, debts |
+  | Midwife | Medicine | Intelligence | Behind Closed Doors | What families hide about births, illness and deaths |
+  | Smuggler | Stealth | Dexterity | False Bottoms | Hiding places and smuggled goods |
+  | Huntress | Archery | Perception | Tracker | Tracks, and what doesn't belong there |
+
+- **The academy** (`academy-skill`) teaches every skill. The player picks one: a second trained skill, or the mother's
+  skill again to start as an expert in it.
+- **Perks** have no difficulty: a perk adds a line or an observation nobody else gets, and no case needs one. They also
+  work outside the cases, so that all five are about equally useful over the whole game (`perks-equally-useful`):
+  - Raised on the Land calms animals and creatures, and reads the state of the land on the road.
+  - Head for Figures may lower prices in shops, once the game has them.
+  - Behind Closed Doors makes ordinary people trust the character sooner.
+  - False Bottoms knows the black market and who sells there.
+  - Tracker may help to find hidden places.
 - No classes.
 - **One companion at a time** at most, never a party (`one-companion`).
 
@@ -461,6 +484,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2027-01-01 | Magical creatures (owner, #109, from the idea of a hut that walks on a chicken leg): they are born, not made, because magic doesn't create life. Arcane Sense doesn't react to them: it detects the use of magic, now or from the traces it left, and a creature is neither. |
 | 2027-01-01 | Combat (owner, #108): an integral part of the game, as in Fallout 1 & 2 and Baldur's Gate 1 & 2, without hurting the story. It is turn-based (it was "real-time"), and the main character has at most one companion at a time. Every fight has another way out. |
 | 2027-01-01 | Attributes and skills (owner, #9): six baseline attributes that matter in investigation as much as in combat; nine skills with three levels; checks compare an attribute with a difficulty and the skill changes that difficulty, so anyone can try. No skill is given to everyone, and every case can be solved without any particular one. Arcane Investigation replaces Arcane Sense and Diagram lore as the skill for reading traces and diagrams; Arcane Sense is an inborn gift that waits with the perks, which are left out for now. Reasoning is a skill (Deduction), limited so that it never solves the case. |
+| 2027-01-01 | Character creation (owner, #93): the background is the mother, described by her own trade (milkmaid, wealthy merchant, midwife, smuggler, huntress), each with her own skill, attribute point and perk. The academy gives a second skill, any of the nine; the same skill again means expert. Perks come back in this small form only. They needn't appear in every case, but must be about equally useful over the whole game, also outside the cases. |
 
 ## 14. Influences
 

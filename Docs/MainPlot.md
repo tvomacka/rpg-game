@@ -76,5 +76,5 @@ The player decides what happens to the director, and that decision shapes the en
 3. Who are the other victims in act two, and which clues point each way?
 4. In which act one cases does the player meet the friend?
 5. What happens when the player closes a main case wrongly?
-6. Can the player choose the main character's gender? (The race is settled: human.)
+6. Where does the main character's mother appear? She is alive, and the player chooses who she is (DESIGN.md §7).
 7. How long is each act?
