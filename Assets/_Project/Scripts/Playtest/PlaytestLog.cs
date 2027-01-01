@@ -16,9 +16,9 @@ namespace RpgGame.Playtest
 
         /// <summary>
         /// Starts the file. <paramref name="engineLogPath"/> (owner, PR #40): where Unity's own log of this run is
-        /// (Player.log), so a crash the game itself can't record can be matched with it; written in the header.
+        /// (Player.log), so a crash the game itself can't record can be matched with it; written in the header. <paramref name="language"/> (#43): the language the game is shown in.
         /// </summary>
-        public PlaytestLog(string path, string version, DateTime start, string engineLogPath = null)
+        public PlaytestLog(string path, string version, DateTime start, string engineLogPath = null, string language = null)
         {
             Path = path;
             Version = version;
@@ -31,6 +31,7 @@ namespace RpgGame.Playtest
             File.WriteAllText(path,
                 $"rpg-game playtest log, version {version}{Environment.NewLine}" +
                 $"Started {start.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} (local time).{Environment.NewLine}" +
+                (string.IsNullOrEmpty(language) ? "" : $"Language: {language}{Environment.NewLine}") +
                 engineLog +
                 $"Each line: local time, time since the start, what happened.{Environment.NewLine}{Environment.NewLine}");
         }

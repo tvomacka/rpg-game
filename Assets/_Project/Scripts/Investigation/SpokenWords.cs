@@ -1,15 +1,20 @@
+using RpgGame.Localization;
+
 namespace RpgGame.Investigation
 {
     /// <summary>
     /// How one language speaks the facts a clue's texts are filled with: times, rough ages and small numbers (C4: one
-    /// formatter per language, in one place). They can't be plain data, because grammar differs per language (Czech has
-    /// three plural forms). <see cref="ClueFacts"/> uses <see cref="Current"/>; English (<see cref="EnglishWords"/>) is
-    /// the only language until the translation (#43).
+    /// formatter, in one place). English builds them (<see cref="EnglishWords"/>). Grammar differs per language (Czech has
+    /// three plural forms), so every other language writes out the ones the case uses (<see cref="TableWords"/>, #43).
+    /// <see cref="ClueFacts"/> uses <see cref="Current"/>.
     /// </summary>
     public abstract class SpokenWords
     {
         /// <summary>The language the game speaks now.</summary>
-        public static SpokenWords Current { get; set; } = new EnglishWords();
+        public static SpokenWords Current => Languages.Current.IsSource ? English : Translated;
+
+        private static readonly SpokenWords English = new EnglishWords();
+        private static readonly SpokenWords Translated = new TableWords(English);
 
         /// <summary>A 24-hour time (0–23, 0–59) spoken as people say it ("twenty to ten").</summary>
         public abstract string Time(int hour, int minute);

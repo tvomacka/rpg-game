@@ -1,0 +1,47 @@
+# Czech (#43). Not finished, so not released: see "Switching a language on" in Docs/Localization.md.
+# Only plain UI words are here. Everything else waits for the owner's review of the glossary (Docs/CzechGlossary.md)
+# and shows in English with a mark until then.
+
+@code = cs
+@name = Čeština
+@system = Czech
+@released = no
+@gendered = yes
+
+first.title = Před hraním: záznam z testování
+first.version = Verze {0}
+first.log_on = Hrát se záznamem
+first.log_off = Hrát bez záznamu
+gender.question = Jaké tvary má hra používat?
+gender.male = Mužské (přišel jsem)
+gender.female = Ženské (přišla jsem)
+
+intro.next = Další
+intro.begin = Začít
+intro.back = Zpět
+intro.skip = Přeskočit úvod
+intro.page = {0} z {1}
+
+credits.title = Autoři
+credits.open = Autoři
+credits.back = Zpět
+
+quit.button = Ukončit hru
+quit.question = Ukončit hru?
+quit.confirm = Ukončit
+quit.cancel = Zrušit
+
+window.continue = Pokračovat (mezerník)
+
+journal.notes = Poznámky
+journal.conversations = Rozhovory
+journal.more = {0} a ještě {1}
+
+close.not_yet = Ještě ne
+close.no = Ne, zpět
+ending.restart = Začít znovu
+ending.exit = Konec
+
+# One text from a data asset (Data/Interaction.asset) and one line of dialogue (Mira.yarn), to show that both work.
+Interaction.NothingComesOfIt = K ničemu to nevede.
+line:mira_ask_rest = Měla byste si odpočinout.

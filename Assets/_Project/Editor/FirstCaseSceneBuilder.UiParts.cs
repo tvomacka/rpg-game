@@ -1,5 +1,6 @@
 using System;
 using RpgGame.Dialogue;
+using RpgGame.Localization;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -124,6 +125,28 @@ namespace RpgGame.Editor
             t.offsetMin = t.offsetMax = Vector2.zero;
             return (button, text);
         }
+
+        /// <summary>A button whose label is a text of the game: <paramref name="key"/> in Resources/Localization (#43).</summary>
+        private static (Button, Text) UiTextButton(string name, Transform parent, string key, Font font)
+        {
+            (Button button, Text label) = UiButton(name, parent, "", font);
+            ShowText(label, key);
+            return (button, label);
+        }
+
+        /// <summary>The label shows the text of <paramref name="key"/> in the game's language; the scene file holds the English.</summary>
+        private static void ShowText(Text label, string key)
+        {
+            var file = AssetDatabase.LoadAssetAtPath<TextAsset>(EnglishTexts);
+            var localized = label.gameObject.AddComponent<LocalizedText>();
+            var so = new SerializedObject(localized);
+            so.FindProperty("_key").stringValue = key;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            label.text = new Language(file.text).Find(key, default)
+                         ?? throw new InvalidOperationException($"{EnglishTexts} has no text '{key}'.");
+        }
+
+        private const string EnglishTexts = "Assets/_Project/Resources/" + Languages.ResourceFolder + "/" + Language.SourceCode + ".txt";
 
         private static RectTransform UiPanel(string name, Transform parent, Color color, bool raycastTarget)
         {

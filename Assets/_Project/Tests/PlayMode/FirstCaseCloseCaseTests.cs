@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using RpgGame.Investigation;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -156,7 +157,7 @@ namespace RpgGame.Tests.PlayMode
             yield return null;
             Assert.That(ui.IsConfirming, Is.True, "Closing must ask once more");
             Text question = ui.GetComponentsInChildren<Text>().Single(t => t.name == "Question");
-            Assert.That(question.text, Is.EqualTo(CloseCaseUi.ConfirmQuestion));
+            Assert.That(question.text, Is.EqualTo(GameText.Get("close.question")));
             Assert.That(ui.IsEndingShown, Is.False, "Ended before the player said yes");
 
             Click(ui.GetComponentsInChildren<Button>().Single(b => b.name == "No"));
@@ -326,7 +327,7 @@ namespace RpgGame.Tests.PlayMode
                 Button exit = ui.EndingExitButton, credits = ui.EndingCreditsButton;
                 Button restart = ui.GetComponentsInChildren<Button>().Single(b => b.name == "Restart");
                 Assert.That(exit, Is.Not.Null, "The ending has no Exit button");
-                Assert.That(exit.GetComponentInChildren<Text>().text, Is.EqualTo(CloseCaseUi.ExitLabel));
+                Assert.That(exit.GetComponentInChildren<Text>().text, Is.EqualTo(GameText.Get("ending.exit")));
                 Assert.That(exit.transform.parent, Is.SameAs(credits.transform.parent), "Exit isn't beside Credits");
                 Assert.That(exit.transform.GetSiblingIndex(), Is.GreaterThan(restart.transform.GetSiblingIndex()), "Exit should come last");
                 Assert.That(exit.targetGraphic.color, Is.EqualTo(credits.targetGraphic.color), "Not the other buttons' style");

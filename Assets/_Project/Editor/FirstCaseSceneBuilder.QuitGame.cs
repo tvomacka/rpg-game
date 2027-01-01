@@ -24,7 +24,7 @@ namespace RpgGame.Editor
             box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             Text question = UiText("Question", box, font, FontStyle.Bold, new Color(1f, 0.85f, 0.45f));
             question.alignment = TextAnchor.MiddleCenter;
-            question.text = QuitGameUi.Question;
+            ShowText(question, "quit.question");
             var answers = new GameObject("Answers", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             answers.transform.SetParent(box, false);
             var answersLayout = answers.GetComponent<HorizontalLayoutGroup>();
@@ -32,8 +32,8 @@ namespace RpgGame.Editor
             answersLayout.childControlWidth = answersLayout.childControlHeight = true;
             answersLayout.childForceExpandWidth = true;
             answersLayout.childForceExpandHeight = false;
-            (Button cancel, _) = UiButton("Cancel", answers.transform, QuitGameUi.CancelLabel, font);
-            (Button quit, _) = UiButton("Quit", answers.transform, QuitGameUi.QuitLabel, font);
+            (Button cancel, _) = UiTextButton("Cancel", answers.transform, "quit.cancel", font);
+            (Button quit, _) = UiTextButton("Quit", answers.transform, "quit.confirm", font);
             quit.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 1f);
             cancel.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(54f);
             quit.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(54f);

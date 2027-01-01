@@ -1,3 +1,5 @@
+using RpgGame.Localization;
+
 namespace RpgGame.Playtest
 {
     /// <summary>
@@ -10,9 +12,7 @@ namespace RpgGame.Playtest
     /// </summary>
     public static class PlaytestConsent
     {
-        public const string Title = "Before you play: the playtest log";
-        public const string LogOnLabel = "Play with the log on";
-        public const string LogOffLabel = "Play with the log off";
+        public static string Title => GameText.Get("first.title");
 
         /// <summary>
         /// The text, with <paramref name="folder"/> as where the log goes: the real folder on screen, a general

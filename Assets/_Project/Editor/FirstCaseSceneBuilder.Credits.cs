@@ -29,7 +29,7 @@ namespace RpgGame.Editor
             rowLayout.childControlWidth = rowLayout.childControlHeight = true;
             rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = false;
             rowLayout.childAlignment = TextAnchor.MiddleCenter;
-            (Button back, _) = UiButton("Back", row.transform, GameCredits.BackLabel, font);
+            (Button back, _) = UiTextButton("Back", row.transform, "credits.back", font);
             var backSize = back.gameObject.AddComponent<LayoutElement>();
             backSize.preferredWidth = UiStyle.Px(240f);
             backSize.preferredHeight = UiStyle.Px(58f);

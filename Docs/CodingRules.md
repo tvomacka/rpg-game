@@ -30,9 +30,11 @@ How the rules change is at the end. A rule may be wrong: say so in the PR instea
 - Why: a sentence in code is one the translation misses and the banned-words tests can't see.
 - Not player-facing, so exempt: the playtest log, the debug panel, case validation and other developer messages.
   They're for the owner, and logs stay comparable when they aren't translated.
-- Spoken times and numbers ("twenty to ten") can't be pure data, because grammar differs per language. They may be
-  built by one formatter class per language, all in one place.
-- Checked by: not yet; part of #43.
+- UI labels are in `Resources/Localization/en.txt`, read by key with `GameText`; other texts are in the data assets and
+  the Yarn scripts. How each is translated is in [Localization.md](Localization.md).
+- Spoken times and numbers ("twenty to ten") are built in code for English only (`EnglishWords`). Grammar differs per
+  language, so a translation writes out the ones the case uses.
+- Checked by: `TranslationTests` (#43). The files it lets through are listed there with the reason.
 
 **C5. One source for each fact.**
 - Why: a fact written twice goes out of sync. Where a copy can't be avoided, a test checks they match (as for the
@@ -98,6 +100,8 @@ flowchart TB
 ```
 
 - Arrows mean "uses". Changes travel up as events (C2).
+- `Scripts/Localization` (the game's texts in the current language, #43) is under all four: every layer may use it, and
+  it uses none of them.
 - The game model is the whole game's rules; investigation is one part of it. A new kind of play becomes a new part
   of that layer. New content (a case, a place) changes only data.
 - Where things go: the debug panel and the playtest first screen are Tools (they exist for testing). The bridge
@@ -134,6 +138,7 @@ flowchart TB
 - `Docs/Testing.md`: how to run tests, builds and the smoke test.
 - `Docs/MVP-plan.md`: the first case's content draft and milestone history, no decisions.
 - `Docs/Releasing.md`: how a playtest build is made, versioned and published.
+- `Docs/Localization.md`: how texts are translated, and how a language is added or switched on.
 - `Docs/LevelDesign.md`: how a level designer moves or adds things in a scene, and what not to edit by hand.
 - CHANGELOG.md: what changed for players, per version.
 - README.md: what the project is and how to open it, linking to DESIGN.md.

@@ -18,11 +18,8 @@ namespace RpgGame.Investigation
     /// </summary>
     public sealed class CloseCaseUi : MonoBehaviour
     {
-        public const string ConfirmQuestion = "Are you sure? The case will be closed.";
         public const string CulpritButtonPrefix = "Culprit_";
         public const string OptionButtonPrefix = "Option_";
-        /// <summary>The ending's button that quits the game (owner, PR #40).</summary>
-        public const string ExitLabel = "Exit";
 
         [SerializeField] private CaseRunner _case;
         [SerializeField] private JournalUi _journal;
@@ -43,7 +40,6 @@ namespace RpgGame.Investigation
 
         [Header("Are you sure?")]
         [SerializeField] private GameObject _confirm;
-        [SerializeField] private Text _confirmText;
         [SerializeField] private Button _yesButton;
         [SerializeField] private Button _noButton;
 
@@ -122,7 +118,6 @@ namespace RpgGame.Investigation
             if (_restartButton != null) _restartButton.onClick.AddListener(Restart);
             if (_creditsButton != null) _creditsButton.onClick.AddListener(ShowCredits);
             if (_exitButton != null) _exitButton.onClick.AddListener(Exit);
-            if (_confirmText != null) _confirmText.text = ConfirmQuestion;
             Refresh();
         }
 
@@ -173,14 +168,16 @@ namespace RpgGame.Investigation
             foreach (KeyValuePair<string, List<Button>> row in _buttons)
             {
                 string picked = row.Key == "" ? Answer.Culprit : Answer.Choice(row.Key);
-                foreach (Button b in row.Value)
-                {
-                    bool on = picked != null && b == ButtonFor(row.Key, picked);
-                    b.targetGraphic.color = on ? Picked : NotPicked;
-                    b.GetComponentInChildren<Text>(true).color = on ? PickedLabel : NotPickedLabel; // dark on gold reads better
-                }
+                foreach (Button b in row.Value) ShowPicked(b, picked != null && b == ButtonFor(row.Key, picked));
             }
             if (_closeCaseButton != null) _closeCaseButton.interactable = Answer.IsComplete && ClosedWith == null;
+        }
+
+        /// <summary>How a picked option looks next to the ones not picked; the first screen's language choice looks the same.</summary>
+        public static void ShowPicked(Button b, bool on)
+        {
+            b.targetGraphic.color = on ? Picked : NotPicked;
+            b.GetComponentInChildren<Text>(true).color = on ? PickedLabel : NotPickedLabel; // dark on gold reads better
         }
 
         /// <summary>The button for a culprit (<paramref name="questionId"/> null or "") or a question's option; null if there's none.</summary>

@@ -28,9 +28,8 @@ namespace RpgGame.Editor
             // The panel: a backdrop over the whole screen (blocks clicks on the world), a window in the middle.
             RectTransform backdrop = FullScreen("CloseCasePanel", canvasGo.transform, new Color(0f, 0f, 0f, 0.6f));
             RectTransform window = CentredWindow("Window", backdrop, 1200f, UiStyle.Pad(36, 36, 26, 28), 14f);
-            UiText("Title", window, font, FontStyle.Bold, gold).text = "Close the case";
-            UiText("Hint", window, font, FontStyle.Italic, dim).text =
-                "Name who is responsible and how it was done: one answer in each row. Once you close the case, it stays closed.";
+            ShowText(UiText("Title", window, font, FontStyle.Bold, gold), "close.title");
+            ShowText(UiText("Hint", window, font, FontStyle.Italic, dim), "close.hint");
 
             var rows = new GameObject("Rows", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
             rows.SetParent(window, false);
@@ -71,8 +70,8 @@ namespace RpgGame.Editor
             actionsLayout.childControlWidth = actionsLayout.childControlHeight = true;
             actionsLayout.childForceExpandWidth = actionsLayout.childForceExpandHeight = false;
             actionsLayout.childAlignment = TextAnchor.MiddleRight;
-            (Button cancel, _) = UiButton("Cancel", actions.transform, "Not yet", font);
-            (Button closeCase, _) = UiButton("CloseTheCase", actions.transform, "Close the case", font);
+            (Button cancel, _) = UiTextButton("Cancel", actions.transform, "close.not_yet", font);
+            (Button closeCase, _) = UiTextButton("CloseTheCase", actions.transform, "close.confirm", font);
             closeCase.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 1f);
             foreach (Button b in new[] { cancel, closeCase })
             {
@@ -87,7 +86,7 @@ namespace RpgGame.Editor
             box.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             Text question = UiText("Question", box, font, FontStyle.Bold, gold);
             question.alignment = TextAnchor.MiddleCenter;
-            question.text = CloseCaseUi.ConfirmQuestion;
+            ShowText(question, "close.question");
             var answers = new GameObject("Answers", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             answers.transform.SetParent(box, false);
             var answersLayout = answers.GetComponent<HorizontalLayoutGroup>();
@@ -95,8 +94,8 @@ namespace RpgGame.Editor
             answersLayout.childControlWidth = answersLayout.childControlHeight = true;
             answersLayout.childForceExpandWidth = true;
             answersLayout.childForceExpandHeight = false;
-            (Button no, _) = UiButton("No", answers.transform, "No, go back", font);
-            (Button yes, _) = UiButton("Yes", answers.transform, "Yes, close it", font);
+            (Button no, _) = UiTextButton("No", answers.transform, "close.no", font);
+            (Button yes, _) = UiTextButton("Yes", answers.transform, "close.yes", font);
             yes.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.08f, 1f);
             no.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(54f);
             yes.gameObject.AddComponent<LayoutElement>().preferredHeight = UiStyle.Px(54f);
@@ -117,16 +116,16 @@ namespace RpgGame.Editor
             restartLayout.childForceExpandWidth = restartLayout.childForceExpandHeight = false;
             restartLayout.childAlignment = TextAnchor.MiddleCenter;
             restartLayout.spacing = UiStyle.Px(16f);
-            (Button endingCredits, _) = UiButton("Credits", restartRow.transform, GameCredits.OpenLabel, font);
+            (Button endingCredits, _) = UiTextButton("Credits", restartRow.transform, "credits.open", font);
             var endingCreditsSize = endingCredits.gameObject.AddComponent<LayoutElement>();
             endingCreditsSize.preferredWidth = 280f;
             endingCreditsSize.preferredHeight = UiStyle.Px(58f);
-            (Button restart, _) = UiButton("Restart", restartRow.transform, "Start again", font);
+            (Button restart, _) = UiTextButton("Restart", restartRow.transform, "ending.restart", font);
             var restartSize = restart.gameObject.AddComponent<LayoutElement>();
             restartSize.preferredWidth = 280f;
             restartSize.preferredHeight = UiStyle.Px(58f);
             // Exit (owner, PR #40): quits the game, with no question first, since the case is over.
-            (Button exit, _) = UiButton("Exit", restartRow.transform, CloseCaseUi.ExitLabel, font);
+            (Button exit, _) = UiTextButton("Exit", restartRow.transform, "ending.exit", font);
             var exitSize = exit.gameObject.AddComponent<LayoutElement>();
             exitSize.preferredWidth = 280f;
             exitSize.preferredHeight = UiStyle.Px(58f);
@@ -143,7 +142,6 @@ namespace RpgGame.Editor
             SetRef(ui, "_closeCaseButton", closeCase);
             SetRef(ui, "_cancelButton", cancel);
             SetRef(ui, "_confirm", confirm.gameObject);
-            SetRef(ui, "_confirmText", question);
             SetRef(ui, "_yesButton", yes);
             SetRef(ui, "_noButton", no);
             SetRef(ui, "_ending", ending.gameObject);

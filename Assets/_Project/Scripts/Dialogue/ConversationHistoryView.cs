@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,7 +18,7 @@ namespace RpgGame.Dialogue
     [DefaultExecutionOrder(100)] // LateUpdate after the ScrollRect's, so positions are settled
     public sealed class ConversationHistoryView : MonoBehaviour
     {
-        public const string MarkerLabel = "(noted in journal)";
+        public static string MarkerLabel => GameText.Get("history.noted");
         private const string SpeakerColour = "#FFD873";
         private const string PlayerColour = "#A9C7E8";
 
@@ -211,7 +212,7 @@ namespace RpgGame.Dialogue
                 case ConversationEntryKind.Break:
                     return rich ? "<color=#8A8478>· · ·</color>" : "· · ·";
                 case ConversationEntryKind.Choice:
-                    return rich ? $"<color={PlayerColour}><b>You:</b> {e.Text}</color>" : $"You: {e.Text}";
+                    return rich ? $"<color={PlayerColour}><b>{GameText.Get("history.you")}</b> {e.Text}</color>" : $"{GameText.Get("history.you")} {e.Text}";
                 default:
                     if (string.IsNullOrEmpty(e.Speaker)) return rich ? $"<i>{e.Text}</i>" : e.Text;
                     return rich ? $"<color={SpeakerColour}><b>{e.Speaker}:</b></color> {e.Text}" : $"{e.Speaker}: {e.Text}";

@@ -118,7 +118,7 @@ namespace RpgGame.Dialogue
         {
             string wanted = Normalise(name);
             foreach (Skill s in Enum.GetValues(typeof(Skill)))
-                if (Normalise(SkillNames.Of(s)) == wanted || Normalise(s.ToString()) == wanted)
+                if (Normalise(s.ToString()) == wanted)
                     return s;
             throw new ArgumentException($"Dialogue asked about an unknown skill '{name}'.");
         }

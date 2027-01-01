@@ -1,3 +1,4 @@
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,9 +12,9 @@ namespace RpgGame.Dialogue
     /// </summary>
     public static class OptionStyle
     {
-        public const string AskedMark = "(asked)";
+        public static string AskedMark => GameText.Get("options.asked");
         /// <summary>The object window's closing option, in the slot of the dialogue's "That's all for now": always last.</summary>
-        public const string CloseLabel = "Step away";
+        public static string CloseLabel => GameText.Get("options.step_away");
 
         public static readonly Color AskedColor = new(0.62f, 0.6f, 0.56f, 1f);
         public static readonly Color OptionColor = new(1f, 0.92f, 0.7f, 1f);

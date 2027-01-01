@@ -5,6 +5,7 @@ using NUnit.Framework;
 using RpgGame.Dialogue;
 using RpgGame.Interaction;
 using RpgGame.Investigation;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
@@ -307,14 +308,14 @@ namespace RpgGame.Tests.PlayMode
 
         /// <summary>The "Journal updated" notification naming these topics, built as the game builds it.</summary>
         private string Notice(params string[] topicIds) =>
-            JournalNotifications.Prefix + string.Join(JournalNotifications.Separator,
-                topicIds.Select(id => ClueText.Title(_case.Definition.FindTopic(id), _case.Definition)));
+            GameText.Get("journal.updated", string.Join(JournalNotifications.Separator,
+                topicIds.Select(id => ClueText.Title(_case.Definition.FindTopic(id), _case.Definition))));
 
         /// <summary>How presenting <paramref name="topicId"/> reads in the history: the player's choice, "(Presents)" and the topic's title.</summary>
         private string PresentedLine(string topicId) => ConversationHistoryView.Render(new ConversationEntry
         {
             Kind = ConversationEntryKind.Choice,
-            Text = DialogueUi.PresentedPrefix + ClueText.Title(_case.Definition.FindTopic(topicId), _case.Definition),
+            Text = DialogueUi.Presented(ClueText.Title(_case.Definition.FindTopic(topicId), _case.Definition)),
         }, false);
 
         private IEnumerator UntilEnded()

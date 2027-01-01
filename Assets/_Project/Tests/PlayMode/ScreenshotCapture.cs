@@ -1,8 +1,10 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using RpgGame.Interaction;
 using RpgGame.Movement;
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -560,6 +562,56 @@ namespace RpgGame.Tests.PlayMode
             }
             finally
             {
+                RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = false;
+                RpgGame.Playtest.PlaytestSession.ResetForTests();
+            }
+        }
+
+        /// <summary>
+        /// #43: the first screen and a conversation with Mira in Czech as far as it is translated, 1920×1080. Texts marked
+        /// with the missing mark are still in English.
+        /// </summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator CaptureCzechInPlayMode()
+        {
+            RequireGraphics();
+            RpgGame.Playtest.PlaytestSession.ResetForTests();
+            RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = true;
+            Languages.Use(Languages.All.First(l => l.Code == "cs"), PlayerGender.Female);
+            try
+            {
+                yield return FirstCaseMovementTests.LoadScene();
+                yield return null; // Start shows the first screen
+                var consent = Object.FindAnyObjectByType<RpgGame.Playtest.PlaytestConsentUi>();
+                var dialogue = Object.FindAnyObjectByType<RpgGame.Dialogue.DialogueUi>();
+                var journal = Object.FindAnyObjectByType<RpgGame.Investigation.JournalUi>();
+                Camera cam = Camera.main;
+                float distance = 0.8f;
+                foreach (Component ui in new Component[] { consent, journal, dialogue })
+                {
+                    var canvas = ui.GetComponent<Canvas>();
+                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    canvas.worldCamera = cam;
+                    canvas.planeDistance = distance += 0.1f;
+                }
+                yield return null;
+                yield return Capture(cam, "043-Czech-FirstScreen.png", width: 1920, height: 1080);
+
+                consent.ChooseAndSkipIntro(false);
+                Object.FindAnyObjectByType<RpgGame.Dialogue.CaseDialogue>().Begin("Mira");
+                float deadline = Time.time + 20f;
+                while (!dialogue.IsWaitingOnOptions && Time.time < deadline)
+                {
+                    if (dialogue.IsWaitingOnLine) dialogue.Advance();
+                    yield return null;
+                }
+                journal.Open();
+                yield return new WaitForSeconds(0.5f);
+                yield return Capture(cam, "043-Czech-Conversation.png", width: 1920, height: 1080);
+            }
+            finally
+            {
+                Languages.Use(Languages.Source, null);
                 RpgGame.Playtest.PlaytestConsentUi.ShowInEditor = false;
                 RpgGame.Playtest.PlaytestSession.ResetForTests();
             }

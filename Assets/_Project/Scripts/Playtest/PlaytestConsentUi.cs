@@ -1,3 +1,4 @@
+using RpgGame.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -66,6 +67,9 @@ namespace RpgGame.Playtest
             if (_title != null) _title.text = PlaytestConsent.Title;
             if (_version != null) _version.text = GameVersion.Label;
             if (_body != null) _body.text = PlaytestConsent.Body(PlaytestSession.FolderForDisclaimer);
+            // A language with gendered texts first needs to know which ones (#43, LanguageChoiceUi).
+            if (_logOnButton != null) _logOnButton.interactable = !Languages.NeedsGender;
+            if (_logOffButton != null) _logOffButton.interactable = !Languages.NeedsGender;
             if (_screen != null) _screen.SetActive(true);
             PauseGameplayKeys();
         }

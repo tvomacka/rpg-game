@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RpgGame.Localization;
 
 namespace RpgGame.Investigation
 {
@@ -13,7 +14,6 @@ namespace RpgGame.Investigation
     /// </summary>
     public sealed class JournalNotifications
     {
-        public const string Prefix = "Journal updated: ";
         public const string Separator = " · ";
 
         private readonly List<JournalTopic> _pending = new();
@@ -45,9 +45,9 @@ namespace RpgGame.Investigation
                 if (_shown.Count == 0) return string.Empty;
                 var titles = new List<string>();
                 for (int i = 0; i < _shown.Count && i < MaxNamed; i++) titles.Add(ClueText.Title(_shown[i], _case));
-                string text = Prefix + string.Join(Separator, titles);
+                string text = string.Join(Separator, titles);
                 int more = _shown.Count - titles.Count;
-                return more > 0 ? $"{text} and {more} more" : text;
+                return GameText.Get("journal.updated", more > 0 ? GameText.Get("journal.more", text, more) : text);
             }
         }
 

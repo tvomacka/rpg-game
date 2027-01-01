@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RpgGame.Localization;
 
 namespace RpgGame.Playtest
 {
@@ -31,10 +32,10 @@ namespace RpgGame.Playtest
         public bool IsLast => Index == Count - 1;
 
         /// <summary>"2 of 5".</summary>
-        public string PageLabel => $"{Index + 1} of {Count}";
+        public string PageLabel => GameText.Get("intro.page", Index + 1, Count);
 
         /// <summary>What the playtest log records once it ends: "read to the end", or "skipped at 2 of 5 (The world and magic)".</summary>
-        public string Outcome => Skipped ? $"skipped at {PageLabel} ({Current.Title})" : "read to the end";
+        public string Outcome => Skipped ? $"skipped at {Index + 1} of {Count} ({Current.Title})" : "read to the end";
 
         /// <summary>The next screen; on the last one, the end.</summary>
         public void Next()

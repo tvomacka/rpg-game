@@ -11,11 +11,6 @@ namespace RpgGame.Interaction
     /// </summary>
     public sealed class QuitGameUi : MonoBehaviour
     {
-        public const string ButtonLabel = "Quit Game";
-        public const string Question = "Quit the game?";
-        public const string QuitLabel = "Quit";
-        public const string CancelLabel = "Cancel";
-
         [SerializeField] private Button _openButton;
         [SerializeField] private GameObject _confirm;
         [SerializeField] private Button _quitButton;
