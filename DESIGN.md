@@ -108,6 +108,9 @@ What every feature is measured against. If a feature serves none of these, it wa
 | `creatures-cant-cast` | No creature can cast magic (§3, 13). | Owner, 2026-12-31 (#9) |
 | `creatures-born-not-made` | Magical creatures are born, never made: magic doesn't create life (§3, 13). | Owner, 2027-01-01 (#109) |
 | `arcane-sense-ignores-creatures` | Arcane Sense detects the use of magic, so it doesn't react to magical creatures (§3, 14). | Owner, 2027-01-01 (#109) |
+| `combat-turn-based` | Combat is an integral part of the game, and it is turn-based (§9). | Owner, 2027-01-01 (#108) |
+| `one-companion` | The main character travels with at most one companion at a time (§7). | Owner, 2027-01-01 (#108) |
+| `fights-have-a-way-out` | Every fight has at least one other way out, such as talking, sneaking or fleeing, so no character needs combat skills to finish a case. | Owner, 2027-01-01 (#108) |
 | `wasteland-takes-years` | Land stays dead only after being drained again and again for years; one working never does it (§3, 4). | Owner, 2026-12-31 (#9) |
 | `case-graph-drawn` | The case report's Graph tab is the evidence flow (where → clue → side by side → answer → ending) in fixed columns, with highlight, "what if missed" and a skill filter, drawn by the tool itself (UI Toolkit in the window, inline SVG in the export), not Unity's GraphView or Mermaid. Its reachability is the report checks' own (`CaseReachability`). | Owner, 2026-12-16 (#70) |
 
@@ -278,6 +281,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
 - **Perks / special abilities:** picked at creation and earned in play. Some reveal hidden dialogue
   options or clues (in the spirit of VtM Bloodlines disciplines).
 - No classes.
+- **One companion at a time** at most, never a party (`one-companion`).
 
 ## 8. World map and exploration
 
@@ -328,7 +332,7 @@ side case or reward → it feeds back into skills, reputation or future cases.
 | Clue inspection | Examine objects/people; skill checks reveal traces | MVP |
 | Dialogue | Branching; gated by clues, reputation, skills, perks; changes game state | MVP |
 | Case journal | One topic per subject (a person, place or object), gaining lines as the investigation goes on | MVP (minimal) |
-| Combat | Real-time | After MVP |
+| Combat | Turn-based: the main character and at most one companion; every fight has another way out (`fights-have-a-way-out`) | After MVP |
 | Stealth | Avoid detection as an alternative route | After MVP |
 | Magic (player) | Spells, including investigative ones | After MVP |
 | Reputation | Affects dialogue and outcomes | After MVP |
@@ -425,6 +429,7 @@ The case content, milestones and verification steps are in **[Docs/MVP-plan.md](
 | 2026-12-16 | Case graph (owner, #70, after trying a mockup): the case report gets a Graph tab, the evidence-flow graph with highlight, "what if missed" and a skill filter, drawn by the tool itself (decision `case-graph-drawn`). |
 | 2026-12-31 | Humans and creatures (owner, #9): only humans are playable. Other beings aren't races to pick but signs of the land's condition (fairies, wraiths, will-o'-the-wisps, genies), and none of them can cast magic. Totally drained land loses its magical life, and the people living there are disfigured outcasts. Land stays dead only when it is drained again and again for years; living there slowly takes something from people and never adds anything. |
 | 2027-01-01 | Magical creatures (owner, #109, from the idea of a hut that walks on a chicken leg): they are born, not made, because magic doesn't create life. Arcane Sense doesn't react to them: it detects the use of magic, now or from the traces it left, and a creature is neither. |
+| 2027-01-01 | Combat (owner, #108): an integral part of the game, as in Fallout 1 & 2 and Baldur's Gate 1 & 2, without hurting the story. It is turn-based (it was "real-time"), and the main character has at most one companion at a time. Every fight has another way out. |
 
 ## 14. Influences
 
